@@ -204,7 +204,7 @@ sequenceDiagram
 * **Behavior under load (user-selectable):**
   * **Accurate** (default): full precision. If the circuit is too heavy, the simulation runs in slow motion and the real-time indicator shows it.
   * **Real-time:** the worker limits the timestep to keep pace with the clock, with reduced accuracy. Its exact mechanism depends on the simulation spike below.
-* **Technical spike first:** before `specs/modules/sim.md` is frozen, a minimal `zener-spice-worker` prototype must validate external-source inputs, convergence with abrupt switching, wall-clock pacing and the real-time mode on the reference circuits.
+* **Technical spike first:** before `openspec/specs/sim/spec.md` is frozen, a minimal `zener-spice-worker` prototype must validate external-source inputs, convergence with abrupt switching, wall-clock pacing and the real-time mode on the reference circuits.
 * **Batch mode:** operating point (`.op`), DC sweep (`.dc`), frequency analysis (`.ac`) and transient (`.tran`), with several simulations or sweeps in parallel.
 * **Digital and mixed-signal simulation:** logic gates, flip-flops, counters and buses through ngspice's built-in event-driven **XSPICE** models, combined with the analog circuit.
 
@@ -313,7 +313,7 @@ flowchart BT
 
 ## 5. Project Structure (SDD + ODD)
 
-Formal specifications (`specs/`), the source of truth, are kept separate from the modular C++20 implementation (`modules/`). Code, specs and developer documentation are written in English.
+Formal specifications (`openspec/` and `specs/schemas/`), the source of truth, are kept separate from the modular C++20 implementation (`modules/`). Code, specs and developer documentation are written in English.
 
 ```text
 zener/
@@ -326,20 +326,23 @@ zener/
 ├── tools/                          # Schema codegen and validation, AppImage packaging
 ├── .github/workflows/              # CI: build, tests, AppImage on release
 ├── docs/                           # Product, architecture documentation and agent context
-├── specs/                          # [SDD] Formal specifications and contracts
-│   ├── schemas/                    # JSON Schemas (Commands, Project, CircuitIR, BoardDoc, SimStream, MCP)
-│   └── modules/                    # Functional spec and acceptance criteria, one file per module
-│       ├── contracts.md
-│       ├── session.md
-│       ├── schematic.md
-│       ├── library.md
-│       ├── sim.md
-│       ├── instruments.md
-│       ├── calc.md
-│       ├── ui.md
-│       ├── ai_bridge.md
-│       ├── pcb.md
-│       └── render3d.md
+├── openspec/                       # [SDD] OpenSpec: functional specs and change workflow
+│   ├── config.yaml                 # Project context and artifact rules
+│   ├── specs/                      # Requirements and scenarios, one folder per module
+│   │   ├── contracts/spec.md
+│   │   ├── session/spec.md
+│   │   ├── schematic/spec.md
+│   │   ├── library/spec.md
+│   │   ├── sim/spec.md
+│   │   ├── instruments/spec.md
+│   │   ├── calc/spec.md
+│   │   ├── ui/spec.md
+│   │   ├── ai_bridge/spec.md
+│   │   ├── pcb/spec.md
+│   │   └── render3d/spec.md
+│   └── changes/                    # Proposed changes (proposal, design, tasks); archive/ when done
+├── specs/                          # [SDD] Formal contracts
+│   └── schemas/                    # JSON Schemas (Commands, Project, CircuitIR, BoardDoc, SimStream, MCP)
 ├── apps/                           # Executables (thin entry points)
 │   ├── zener/                      # Desktop application
 │   ├── zener-mcp/                  # MCP server (relay / headless)
@@ -368,7 +371,7 @@ zener/
 ```
 
 * **`assets/sample_projects/` vs `tests/reference_circuits/`:** sample projects are educational and demo material shipped to users. Reference circuits are minimal circuits with known analytical results, used only for numerical regression testing.
-* **Spec naming:** each file in `specs/modules/` maps 1-to-1 to a folder in `modules/`, with no numeric prefixes, so specs can be added or split without breaking links.
+* **Spec naming:** each folder in `openspec/specs/` maps 1-to-1 to a folder in `modules/`, with no numeric prefixes, so specs can be added or split without breaking links.
 
 ### 5.1 Module Layout
 
@@ -390,7 +393,7 @@ modules/schematic/
 
 * **Build-enforced encapsulation:** other modules only see `include/` (`target_include_directories(<module> PUBLIC include PRIVATE src)`). Using another module's internals does not compile, which backs the dependency rules in [Section 4.3](#43-module-dependencies).
 * **Unambiguous includes:** headers are namespaced by module, e.g. `#include <zener/schematic/Erc.hpp>`, so the origin of every type is explicit. C++ namespaces mirror the path (`zener::schematic`).
-* **Tests next to the code:** each module's unit tests live in its own `tests/` and trace back to its spec in `specs/modules/`. Cross-module tests stay in the top-level `tests/`.
+* **Tests next to the code:** each module's unit tests live in its own `tests/` and trace back to its spec in `openspec/specs/`. Cross-module tests stay in the top-level `tests/`.
 * **Thin executables:** `apps/<name>/` contains only the entry point (`main.cpp`) and wiring. All logic lives in modules, so it can be tested and reused by the other executables.
 
 ---
@@ -399,7 +402,7 @@ modules/schematic/
 
 Quality is part of every phase from the first commit:
 
-* **Unit tests per module:** each module's tests trace back to the acceptance criteria in its spec (`specs/modules/`), following SDD.
+* **Unit tests per module:** each module's tests trace back to the requirements and scenarios in its spec (`openspec/specs/`), following SDD.
 * **Reference circuits:** a suite of known circuits (voltage divider, RC charge, rectifier, op-amp amplifier, logic counter…) whose simulated results are compared against analytical or validated values within defined tolerances.
 * **Headless end-to-end tests through MCP:** the MCP server in headless mode drives complete workflows (create → ERC → simulate → measure), using the same interface AI agents use.
 * **Continuous integration (GitHub Actions):** build and run all tests on every pull request; build the **AppImage** on every release.

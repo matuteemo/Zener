@@ -11,8 +11,8 @@ Agent-specific role and guidelines for **Antigravity**. Shared project rules are
    * Focus on visual feedback for interactive simulation (animated components, clear probes/instruments, speed indicators, AI session approval/status UX).
    * Keep `zener-ui` strictly as an adapter over `zener-session` (never mutate domain state directly).
 2. **Auditing & Quality Assurance**:
-   * Review architecture, folder structure, specs (`specs/`), module boundaries, and MVP scope for gaps, contradictions, or scope creep.
-   * Audit implementations against `docs/Proposal.md`, `specs/modules/`, and the invariants in `AGENTS.md`.
+   * Review architecture, folder structure, specs (`openspec/`, `specs/schemas/`), module boundaries, and MVP scope for gaps, contradictions, or scope creep.
+   * Audit implementations against `docs/Proposal.md`, `openspec/specs/`, and the invariants in `AGENTS.md`.
    * Verify visual polish, UX consistency, and cross-module cleanliness.
 
 ## Collaboration with Claude
