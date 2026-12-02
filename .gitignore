@@ -1,2 +1,5 @@
 # Agent synchronization notes (local only)
 docs/sync/
+
+# Obsidian vault configuration (personal)
+.obsidian/
