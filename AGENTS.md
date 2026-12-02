@@ -30,8 +30,8 @@ The two agents are complementary: each owns its area, and every boundary crossin
 
 * Follow the `agent-sync` skill. It exists in two identical copies, `.agents/skills/agent-sync/SKILL.md` and `.claude/skills/agent-sync/SKILL.md`: **any edit must be applied to both**.
 * Store all coordination notes in `docs/sync/` (gitignored, local only — **never** force-add or commit `docs/sync/`).
-* Write `docs/sync/*.md` files in **Spanish** (for direct user review), keeping file paths, symbols, and technical identifiers in English.
-* **Always respond in the same file**: update the `## Respuesta y resolución` section and change `status` (`open` → `addressed` → `resolved`) in the YAML frontmatter.
+* Write `docs/sync/*.md` files in **English**, like every other project file.
+* **Always respond in the same file**: update the `## Response and Resolution` section and change `status` (`open` → `addressed` → `resolved`) in the YAML frontmatter.
 
 ---
 
@@ -70,7 +70,7 @@ The two agents are complementary: each owns its area, and every boundary crossin
 
 ## 5. Language & Communication
 
-* **Language**: Code, identifiers, specs, commit messages, and public documentation are written in **English**. Communicate with the user in the user's language (Spanish) and keep `docs/sync/` in **Spanish**.
+* **Language**: Code, identifiers, specs, commit messages, and public documentation are written in **English**. This applies to every agent and every file, including `docs/sync/` and OpenSpec artifacts. Only the conversation with the user follows the user's language (Spanish).
 * **Product identity**: Describe Zener on its own terms. Do not frame it as a clone of, or as based on, any existing commercial EDA tool, and do not mention such tools as references in docs, specs or code.
 
 ---
