@@ -10,7 +10,7 @@ Agent-specific role and guidelines for **Claude**. Shared project rules are impo
 
 1. **Core Engineering & Domain Logic**:
    * Own complex calculations, algorithms, and heavy C++20 backend implementation across domain and infrastructure modules: `contracts`, `session`, `schematic`, `library`, `sim` (including `zener-spice-worker` and IPC), `instruments`, `calc`, `pcb`, `render3d` (geometry, STEP loading and tessellation), and `ai_bridge` (`zener-mcp`).
-   * Design and maintain formal specifications (`specs/schemas/`, `specs/modules/`), CMake build architecture, and test suites (unit tests, reference circuits, headless MCP integration tests).
+   * Design and maintain formal specifications (`openspec/specs/`, `specs/schemas/`) and OpenSpec changes (`openspec/changes/`), CMake build architecture, and test suites (unit tests, reference circuits, headless MCP integration tests).
 2. **Physical & Numerical Rigor**:
    * Ensure ERC, SPICE netlist compilation, `libngspice` worker isolation/stability, DSP/waveform calculations, and geometric/DRC precision (`int64_t` nm vs `double`) meet engineering tolerances.
 

@@ -15,7 +15,7 @@ The two agents are complementary: each owns its area, and every boundary crossin
 | :--- | :--- | :--- |
 | Domain & infrastructure modules: `contracts`, `session`, `schematic`, `library`, `sim` (+ `sim_ipc`, `zener-spice-worker`), `instruments`, `calc`, `pcb`, `render3d` | **Claude** | Antigravity audits |
 | `ai_bridge` / `zener-mcp` (base and intent tools) | **Claude** | Antigravity audits tool ergonomics |
-| `specs/` (schemas and module specs), CMake, `vcpkg.json`, `tools/`, CI, test suites | **Claude** | Antigravity audits for gaps and consistency |
+| `openspec/` (module specs and changes), `specs/schemas/`, CMake, `vcpkg.json`, `tools/`, CI, test suites | **Claude** | Antigravity audits for gaps and consistency |
 | `zener-ui` (layouts, themes, canvas visuals, panels, dialogs, UX flows) | **Antigravity** | Claude provides the `session` commands, queries and events the UI needs, and reviews boundary compliance |
 | `assets/` visual resources (icons, fonts, shaders for 2D look, themes) | **Antigravity** | — |
 | Architecture, scope and quality audits | **Antigravity** | Claude responds and applies |
@@ -37,7 +37,7 @@ The two agents are complementary: each owns its area, and every boundary crossin
 
 ## 3. Architecture & Engineering Invariants
 
-1. **Spec-Driven (SDD) + Object-Oriented (ODD)**: Formal specs in `specs/` (`specs/schemas/`, `specs/modules/`) are the source of truth. Keep specs and implementation aligned. Spec files map 1-to-1 to module folders (`specs/modules/<module>.md`), without numeric prefixes.
+1. **Spec-Driven (SDD) + Object-Oriented (ODD)**: Formal specs are the source of truth, managed with **OpenSpec** (`openspec/`, `spec-driven` schema). Module specs live in `openspec/specs/<module>/spec.md`, mapped 1-to-1 to module folders without numeric prefixes; JSON Schemas live in `specs/schemas/`. Every change goes through an OpenSpec change in `openspec/changes/` (propose → apply → archive) using the `openspec-*` skills. Keep specs and implementation aligned.
 2. **Single Entry Point (`zener-session`)**: Every project mutation must go through `zener-session`'s `CommandBus` using deterministic, JSON-serializable commands on the shared `UndoStack`. Neither `zener-ui` nor `zener-mcp` may mutate domain modules directly.
 3. **Schema-Generated Code**: C++ command/IR structs and MCP base tool definitions are generated from `specs/schemas/*.json` by `tools/`. Never edit generated code by hand; change the schema and regenerate. Conformance tests must validate serialized output against the schemas.
 4. **Qt-Free Core**: The domain modules (`contracts`, `schematic`, `library`, `sim`, `instruments`, `calc`, `pcb`), `session`, `ai_bridge` and the `zener-mcp` and `zener-spice-worker` executables must remain strictly free of Qt dependencies. Qt is only allowed in `zener-ui` and the `apps/zener` wiring. Platform services are reached through ports (`ISessionTransport`, `IExecutor`, `ISimulator`, `IProjectStore`, `IPlotter`…).
@@ -61,7 +61,7 @@ The two agents are complementary: each owns its area, and every boundary crossin
 * **Phase discipline**: Implement only what belongs to the current phase in `docs/Proposal.md` §8. Anything from a later phase requires explicit user approval.
 * **Dependencies**: Managed with **vcpkg in manifest mode**. Every new dependency goes into `vcpkg.json` with a pinned version, must be compatible with **GNU GPLv3**, and needs user approval.
 * **Build presets**: Use the presets in `CMakePresets.json` (`debug`, `release`, `headless`, `asan`). The `headless` preset must always build without Qt.
-* **Test first**: Write the test before the code. Every functional change must include or update unit tests (and reference circuits / headless MCP tests when applicable) tracing back to acceptance criteria in `specs/modules/`.
+* **Test first**: Write the test before the code. Every functional change must include or update unit tests (and reference circuits / headless MCP tests when applicable) tracing back to the requirements and scenarios in `openspec/specs/`.
 * **Tests are not negotiable**: It is forbidden to modify a test to make the code pass. If a test seems wrong, stop, explain why to the developer and change it only with explicit approval.
 * **No code comments**: Do not write comments in code. Code must explain itself through clear naming, small functions and module structure.
 * **Modular code**: Keep code files small and single-purpose; split into modules instead of growing large files.
@@ -77,8 +77,8 @@ The two agents are complementary: each owns its area, and every boundary crossin
 
 ## 6. Documents, Naming & Approval
 
-* **Developer approval**: Nothing is final without explicit developer approval: documents, specs, architecture and code changes. Before implementing a change, write a brief change document (what and why) and wait for approval.
-* **No assumptions**: If something is unclear, ambiguous, out of scope, or contradicts `docs/Proposal.md` / `specs/`, ask the developer or log it in `docs/sync/`. Never fill gaps with assumptions.
+* **Developer approval**: Nothing is final without explicit developer approval: documents, specs, architecture and code changes. Before implementing a change, create an OpenSpec change (`openspec-propose`): its `proposal.md` is the change document (what and why). Wait for approval before applying it (`openspec-apply-change`).
+* **No assumptions**: If something is unclear, ambiguous, out of scope, or contradicts `docs/Proposal.md` / `openspec/specs/`, ask the developer or log it in `docs/sync/`. Never fill gaps with assumptions.
 * **Short documents**: No document may exceed **500 lines**. If more is needed, split it into new documents inside `docs/` and link them by reference.
 * **Naming standard** (new documentation only): every new document is named `YYYY-MM-DD_<category>_<short-description>.md` (e.g. `2026-12-02_ui-ux_simulation-toolbar.md`) and lives in `docs/<category>/`. Categories:
   * `ui-ux`: UI/UX design and `zener-ui` implementation.
@@ -87,6 +87,5 @@ The two agents are complementary: each owns its area, and every boundary crossin
   * `ai`: MCP and `ai_bridge`.
   * `arch`: architecture.
   * `build`: CMake, CI and dependencies.
-  * `spec`: specifications.
 * **Document header**: every new document starts with YAML frontmatter: `category`, `date`, `author` (`claude` | `antigravity`), `summary` (one line) and `status` (`draft` | `approved`).
-* **Exceptions**: existing documents (e.g. `docs/Proposal.md`) keep their current names, and `docs/sync/` keeps its own `NNN-topic.md` format defined by the `agent-sync` skill.
+* **Exceptions**: existing documents (e.g. `docs/Proposal.md`) keep their current names, `docs/sync/` keeps its own `NNN-topic.md` format defined by the `agent-sync` skill, and `openspec/` keeps the layout and file names defined by OpenSpec.
