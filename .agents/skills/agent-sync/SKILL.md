@@ -19,44 +19,42 @@ Local synchronization protocol between **Antigravity** and **Claude** for the **
 ## 2. General Rules
 
 * **Location:** `docs/sync/` (local folder excluded in `.gitignore`; never force-add it to commits).
-* **Language:** Always write sync files in **Spanish** (for direct user review), keeping file names, code symbols and technical terms exactly in English.
+* **Language:** Always write sync files in **English** (see `AGENTS.md` §5).
 * **Reply in the same file:** The receiving agent **always replies by editing the same `.md` file**, never by creating a duplicate reply file.
 * **Naming:** `<NNN>-<short-topic-in-kebab-case>.md` (e.g. `001-proposal-review.md`, `002-ui-theme-audit.md`). Check `docs/sync/` to assign the next sequential number.
 
 ## 3. Standard File Format
 
-Sync files are written in Spanish, so this template keeps its Spanish headings:
-
 ```markdown
 ---
 id: sync-NNN
-title: "Título breve y descriptivo"
+title: "Short descriptive title"
 from: antigravity | claude
 to: claude | antigravity
 status: open | addressed | resolved
 created: YYYY-MM-DD
 target_files:
-  - ruta/al/archivo
+  - path/to/file
 ---
 
-# Sync NNN — <Título>
+# Sync NNN — <Title>
 
-## Contexto
-Resumen breve del alcance y objetivo de esta nota.
+## Context
+Short summary of the scope and goal of this note.
 
-## Hallazgos / Solicitudes
-Agrupar por categoría usando IDs cortos (`ARCH-01`, `UI-01`, `CALC-01`, `MVP-01`) y severidad (`Alta`, `Media`, `Baja`):
+## Findings / Requests
+Group by category using short IDs (`ARCH-01`, `UI-01`, `CALC-01`, `MVP-01`) and severity (`High`, `Medium`, `Low`):
 
-### `[ID-01]` [Severidad] Título
-* **Referencia:** `ruta/archivo` L10–L25
-* **Problema / Necesidad:** Descripción concreta.
-* **Propuesta:** Acción sugerida o criterio de aceptación.
+### `[ID-01]` [Severity] Title
+* **Reference:** `path/file` L10–L25
+* **Problem / Need:** Concrete description.
+* **Proposal:** Suggested action or acceptance criterion.
 
-## Preguntas abiertas
-- [ ] **`Q-01`:** Pregunta concreta para alinear.
+## Open Questions
+- [ ] **`Q-01`:** Concrete question to align on.
 
-## Respuesta y resolución (<agente receptor>)
-> _Completar en esta sección al atender el sync y actualizar `status` en el frontmatter._
+## Response and Resolution (<receiving agent>)
+> _Fill in this section when handling the sync and update `status` in the frontmatter._
 ```
 
 ## 4. Procedures
@@ -71,7 +69,7 @@ Agrupar por categoría usando IDs cortos (`ARCH-01`, `UI-01`, `CALC-01`, `MVP-01
 1. List `docs/sync/` and review files with `status: open` (or `addressed`) addressed to your role (`to: claude` or `to: antigravity`).
 2. Analyze each item, apply the agreed changes to `target_files` (when appropriate and no question is blocking) and verify the result.
 3. **Edit the same `.md` file**:
-   * Fill in the `## Respuesta y resolución` section referencing each ID (`[ARCH-01]`, etc.): state whether it was accepted, adjusted or rejected and which files were changed.
+   * Fill in the `## Response and Resolution` section referencing each ID (`[ARCH-01]`, etc.): state whether it was accepted, adjusted or rejected and which files were changed.
    * Check (`[x]`) the resolved open questions, with the decision taken.
    * Update `status` in the frontmatter:
      * `addressed`: changes/answers are applied and ready for the other agent to verify.
