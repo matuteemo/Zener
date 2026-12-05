@@ -15,12 +15,13 @@ The two agents are complementary: each owns its area, and every boundary crossin
 | :--- | :--- | :--- |
 | Domain & infrastructure modules: `contracts`, `session`, `schematic`, `library`, `sim` (+ `sim_ipc`, `zener-spice-worker`), `instruments`, `calc`, `pcb`, `render3d` | **Claude** | Antigravity audits |
 | `ai_bridge` / `zener-mcp` (base and intent tools) | **Claude** | Antigravity audits tool ergonomics |
-| `openspec/` (module specs and changes), `specs/schemas/`, CMake, `vcpkg.json`, `tools/`, CI, test suites | **Claude** | Antigravity audits for gaps and consistency |
+| `openspec/config.yaml`, `specs/schemas/`, CMake, `vcpkg.json`, `tools/`, CI, cross-module test suites (`tests/`) | **Claude** | Antigravity audits for gaps and consistency |
 | `zener-ui` (layouts, themes, canvas visuals, panels, dialogs, UX flows) | **Antigravity** | Claude provides the `session` commands, queries and events the UI needs, and reviews boundary compliance |
 | `assets/` visual resources (icons, fonts, shaders for 2D look, themes) | **Antigravity** | — |
 | Architecture, scope and quality audits | **Antigravity** | Claude responds and applies |
 | `docs/Proposal.md` | Shared | Changes require user approval; record the rationale in `docs/sync/` |
 
+* **OpenSpec is agent-neutral:** the ownership table applies to OpenSpec and tests too. Each agent writes the changes, module specs and tests for the areas it owns, and implements them itself.
 * **Cross-boundary needs:** if a change requires work in the other agent's area (e.g., the UI needs a new query or event in `session`, or a domain change affects the UI), do not implement it yourself: open a `docs/sync/` note addressed to the owner, unless the user explicitly asks you to do it.
 * **Product decisions** (scope, phases, UX direction, dependencies) belong to the user. Agents propose; the user decides.
 
@@ -37,7 +38,7 @@ The two agents are complementary: each owns its area, and every boundary crossin
 
 ## 3. Architecture & Engineering Invariants
 
-1. **Spec-Driven (SDD) + Object-Oriented (ODD)**: Formal specs are the source of truth, managed with **OpenSpec** (`openspec/`, `spec-driven` schema). Module specs live in `openspec/specs/<module>/spec.md`, mapped 1-to-1 to module folders without numeric prefixes; JSON Schemas live in `specs/schemas/`. Every change goes through an OpenSpec change in `openspec/changes/` (propose → apply → archive) using the `openspec-*` skills. Keep specs and implementation aligned.
+1. **Spec-Driven (SDD) + Object-Oriented (ODD)**: Formal specs are the source of truth, managed with **OpenSpec** (`openspec/`, `spec-driven` schema). Module specs live in `openspec/specs/<module>/spec.md`, mapped 1-to-1 to module folders without numeric prefixes; JSON Schemas live in `specs/schemas/`. Large changes go through an OpenSpec change in `openspec/changes/` (propose → apply → archive) using the `openspec-*` skills; small changes do not need one (§6). Keep specs and implementation aligned.
 2. **Single Entry Point (`zener-session`)**: Every project mutation must go through `zener-session`'s `CommandBus` using deterministic, JSON-serializable commands on the shared `UndoStack`. Neither `zener-ui` nor `zener-mcp` may mutate domain modules directly.
 3. **Schema-Generated Code**: C++ command/IR structs and MCP base tool definitions are generated from `specs/schemas/*.json` by `tools/`. Never edit generated code by hand; change the schema and regenerate. Conformance tests must validate serialized output against the schemas.
 4. **Qt-Free Core**: The domain modules (`contracts`, `schematic`, `library`, `sim`, `instruments`, `calc`, `pcb`), `session`, `ai_bridge` and the `zener-mcp` and `zener-spice-worker` executables must remain strictly free of Qt dependencies. Qt is only allowed in `zener-ui` and the `apps/zener` wiring. Platform services are reached through ports (`ISessionTransport`, `IExecutor`, `ISimulator`, `IProjectStore`, `IPlotter`…).
@@ -77,7 +78,11 @@ The two agents are complementary: each owns its area, and every boundary crossin
 
 ## 6. Documents, Naming & Approval
 
-* **Developer approval**: Nothing is final without explicit developer approval: documents, specs, architecture and code changes. Before implementing a change, create an OpenSpec change (`openspec-propose`): its `proposal.md` is the change document (what and why). Wait for approval before applying it (`openspec-apply-change`).
+* **Developer approval**: Nothing is final without explicit developer approval: documents, specs, architecture and code changes.
+* **Change workflow** (same for every agent):
+  * **Large changes** require OpenSpec. Before implementing, create an OpenSpec change (`openspec-propose`): its `proposal.md` is the change document (what and why). Wait for approval before applying it (`openspec-apply-change`). Large means new features, schema changes, new dependencies and changes of similar weight.
+  * **Small changes** (such as bug fixes, internal refactors, docs or config tweaks) need no OpenSpec change: a well-written commit is enough (imperative subject, body explaining what and why).
+  * If unsure which one applies, ask the developer.
 * **No assumptions**: If something is unclear, ambiguous, out of scope, or contradicts `docs/Proposal.md` / `openspec/specs/`, ask the developer or log it in `docs/sync/`. Never fill gaps with assumptions.
 * **Short documents**: No document may exceed **500 lines**. If more is needed, split it into new documents inside `docs/` and link them by reference.
 * **Naming standard** (new documentation only): every new document is named `YYYY-MM-DD_<category>_<short-description>.md` (e.g. `2026-12-02_ui-ux_simulation-toolbar.md`) and lives in `docs/<category>/`. Categories:
