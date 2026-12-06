@@ -23,6 +23,7 @@ Implement, without `libngspice`, the SPSC shared-memory ring buffer and the JSON
 * **In scope:**
   * Lock-free SPSC ring over a mapped file descriptor. The producer never blocks: when full it drops the new sample and increments a drop counter.
   * Protocol version in the shared-memory header and in the first control message; a mismatch is an error.
+  * Run-status block in the shared-memory header, written by the worker and read by the client without the socket. It holds independent lock-free atomics (`std::atomic<double>` for `percentRealTime`, `std::atomic<std::uint32_t>` for the `RunState` value), because `std::atomic<RunStatus>` is not lock-free and plain concurrent access is a data race. The reader builds a `RunStatus` snapshot and validates it with the `TASK-002` helper. No seqlock unless the spike shows a tearing problem.
   * Messages: `start`, `pause`, `set_input`, `stop`, `error`, and a channel table (channel id to vector name) sent by the worker before the first sample.
   * JSON serialization with `nlohmann-json`, rejecting malformed or unknown messages.
 * **Out of scope:**
@@ -39,6 +40,7 @@ Implement, without `libngspice`, the SPSC shared-memory ring buffer and the JSON
 ## Test First
 Write unit tests before implementing (`AGENTS.md` §4):
 * Ring: FIFO order across wrap-around, drop count when full, concurrent producer/consumer with no torn sample, version mismatch rejected.
+* Status block: a concurrent writer and reader exchange `RunStatus` snapshots under `tsan`, and a snapshot with a non-finite or negative `percentRealTime` or an out-of-range state is rejected.
 * Protocol: round-trip of every message; malformed, unknown, and non-finite inputs rejected.
 * Verification command: `cmake --build --preset headless && ctest --preset headless -R "ShmRingBufferTests|ControlProtocolTests" --output-on-failure`
 
@@ -53,3 +55,4 @@ Write unit tests before implementing (`AGENTS.md` §4):
 
 ## Status Log
 * 2026-12-05 | todo | @claude — Split from TASK-006 after developer-approved audit
+* 2026-12-06 | todo | @claude — Scope gains the run-status block of lock-free atomics (sync-005 `SIM-02`)
