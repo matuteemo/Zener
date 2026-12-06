@@ -3,3 +3,6 @@ docs/sync/
 
 # Obsidian vault configuration (personal)
 .obsidian/
+
+# CMake build trees and vcpkg_installed (presets use build/<preset>)
+build/

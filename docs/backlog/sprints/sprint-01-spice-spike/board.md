@@ -65,10 +65,10 @@ flowchart TD
 * [TASK-009](../../tasks/TASK-009-sim-ipc-ring-buffer-and-protocol.md) — Build the sim_ipc ring buffer and JSON control protocol | owner: `claude` | auditor: `antigravity` | status: `todo` (2026-12-05, @claude)
 
 ### In Progress
-* [TASK-001](../../tasks/TASK-001-headless-cmake-vcpkg.md) — Bootstrap headless CMake build, presets, vcpkg manifest and system libngspice | owner: `claude` | auditor: `antigravity` | status: `todo` (2026-12-05, @claude)
+* *(empty)*
 
 ### Audit
-* *(empty)*
+* [TASK-001](../../tasks/TASK-001-headless-cmake-vcpkg.md) — Bootstrap headless CMake build, presets, vcpkg manifest and system libngspice | owner: `claude` | auditor: `antigravity` | status: `audit` (2026-12-05, @antigravity)
 
 ### Blocked
 * *(empty)*

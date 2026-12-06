@@ -368,6 +368,7 @@ zener/
 │   ├── library/                    # Base component library
 │   └── sample_projects/            # Example and demo projects for users
 └── tests/
+    ├── smoke/                      # Build bootstrap checks: dependencies and system libngspice discovery
     ├── reference_circuits/         # Minimal circuits with expected analytical results
     └── integration/                # Headless end-to-end tests through MCP
 ```

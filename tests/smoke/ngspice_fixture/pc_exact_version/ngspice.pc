@@ -1,0 +1,8 @@
+prefix=/usr
+libdir=${prefix}/lib
+
+Name: libngspice
+Description: Fixture
+Version: 45.2
+Libs: -L${libdir} -lngspice
+Cflags: -I${prefix}/include

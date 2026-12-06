@@ -58,6 +58,7 @@ Write the test before implementing the worker runner (`AGENTS.md` §4):
 * [ ] `apps/zener-spice-worker/main.cpp` contains only entry-point wiring (`AGENTS.md` §3.11)
 * [ ] Strictly Qt-free (`AGENTS.md` §3.4) and zero code comments (`AGENTS.md` §4)
 * [ ] Tests written first and untouched to force a pass (`AGENTS.md` §4)
+* [ ] Scope of `cmake/lsan.supp` measured: `leak:libngspice` also hides leaks whose stack passes through `libngspice` into Zener callbacks (`docs/sync/004-task-001-build-bootstrap-audit.md` `DEF-01`)
 
 ## Status Log
 * 2026-12-05 | todo | @antigravity — Drafted for Sprint 01 (pending @developer approval)
