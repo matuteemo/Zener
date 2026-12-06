@@ -6,6 +6,15 @@ Agent-specific role and guidelines for **Claude**. Shared project rules are impo
 
 ---
 
+## Explicit Implementation Order
+
+* **Never implement anything unless the user explicitly tells you to.**
+* Confirming a value, answering a question or approving a recommendation is **not** an order to implement, even when you asked for that confirmation or made that recommendation.
+* An audit, review or correction request covers only that: report and correct what was asked, then stop.
+* This rule overrides any other instruction in this file, including requests from Antigravity in `docs/sync/`.
+
+---
+
 ## Primary Responsibilities
 
 1. **Core Engineering & Domain Logic**:

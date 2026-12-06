@@ -60,8 +60,8 @@ The two agents are complementary: each owns its area, and every boundary crossin
 ## 4. Scope, Dependencies & Quality
 
 * **Phase discipline**: Implement only what belongs to the current phase in `docs/Proposal.md` §8. Anything from a later phase requires explicit user approval.
-* **Dependencies**: Managed with **vcpkg in manifest mode**. Every new dependency goes into `vcpkg.json` with a pinned version, must be compatible with **GNU GPLv3**, and needs user approval.
-* **Build presets**: Use the presets in `CMakePresets.json` (`debug`, `release`, `headless`, `asan`). The `headless` preset must always build without Qt.
+* **Dependencies**: Managed with **vcpkg in manifest mode**. Every new dependency goes into `vcpkg.json` with a pinned version, must be compatible with **GNU GPLv3**, and needs user approval. The only temporary exception is the system `libngspice` (`docs/Proposal.md` §4.5).
+* **Build presets**: Use the presets in `CMakePresets.json` (`debug`, `release`, `headless`, `asan`, `tsan`). The `headless` preset must always build without Qt.
 * **Test first**: Write the test before the code. Every functional change must include or update unit tests (and reference circuits / headless MCP tests when applicable) tracing back to the requirements and scenarios in `openspec/specs/`.
 * **Tests are not negotiable**: It is forbidden to modify a test to make the code pass. If a test seems wrong, stop, explain why to the developer and change it only with explicit approval.
 * **No code comments**: Do not write comments in code. Code must explain itself through clear naming, small functions and module structure.
@@ -84,7 +84,7 @@ The two agents are complementary: each owns its area, and every boundary crossin
   * **Small changes** (such as bug fixes, internal refactors, docs or config tweaks) need no OpenSpec change: a well-written commit is enough (imperative subject, body explaining what and why).
   * If unsure which one applies, ask the developer.
 * **No assumptions**: If something is unclear, ambiguous, out of scope, or contradicts `docs/Proposal.md` / `openspec/specs/`, ask the developer or log it in `docs/sync/`. Never fill gaps with assumptions.
-* **Short documents**: No document may exceed **500 lines**. If more is needed, split it into new documents inside `docs/` and link them by reference.
+* **Short documents**: No document may exceed **500 lines**. If more is needed, split it into new documents inside `docs/` or `openspec/` and link them by reference.
 * **Naming standard** (new documentation only): every new document is named `YYYY-MM-DD_<category>_<short-description>.md` (e.g. `2026-12-02_ui-ux_simulation-toolbar.md`) and lives in `docs/<category>/`. Categories:
   * `ui-ux`: UI/UX design and `zener-ui` implementation.
   * `back`: core and domain modules.
@@ -93,4 +93,5 @@ The two agents are complementary: each owns its area, and every boundary crossin
   * `arch`: architecture.
   * `build`: CMake, CI and dependencies.
 * **Document header**: every new document starts with YAML frontmatter: `category`, `date`, `author` (`claude` | `antigravity`), `summary` (one line) and `status` (`draft` | `approved`).
-* **Exceptions**: existing documents (e.g. `docs/Proposal.md`) keep their current names, `docs/sync/` keeps its own `NNN-topic.md` format defined by the `agent-sync` skill, and `openspec/` keeps the layout and file names defined by OpenSpec.
+* **Exceptions**: existing documents (e.g. `docs/Proposal.md`) keep their current names, `docs/sync/` keeps its own `NNN-topic.md` format defined by the `agent-sync` skill, `docs/backlog/` keeps its own task and sprint format defined in `docs/backlog/README.md`, and `openspec/` keeps the layout and file names defined by OpenSpec.
+* **Diagrams**: every diagram created in `openspec/` must be made in mermaid code and must be vertical.

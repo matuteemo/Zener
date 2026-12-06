@@ -261,7 +261,7 @@ Zener is a **hexagonal modular monolith with isolated simulation workers**: a si
 | :--- | :--- | :--- |
 | `zener` | Desktop application. Hosts `zener-session` and the session server. | ui, session, domain |
 | `zener-mcp` | MCP server over stdio. Relay to a running `zener`, or headless host when no GUI is open. | ai_bridge, session, domain (no Qt GUI) |
-| `zener-spice-worker` | One simulation per process, wrapping `libngspice`. | contracts, sim_ipc, libngspice |
+| `zener-spice-worker` | One simulation per process, wrapping `libngspice`. | contracts, sim_ipc, sim_worker, libngspice |
 
 ### 4.3 Module Dependencies
 
@@ -275,6 +275,7 @@ flowchart BT
     calc --> contracts
     sim_ipc["sim_ipc"] --> contracts
     sim --> sim_ipc
+    sim_worker["sim_worker<br/>(libngspice)"] --> sim_ipc
     instruments --> sim
     instruments --> calc
     pcb --> schematic
@@ -287,6 +288,7 @@ flowchart BT
     ai_bridge --> session
 ```
 
+* `sim_worker` is a sub-target inside `modules/sim/`, linked only by `zener-spice-worker`. It is the only target that links `libngspice`, so the `sim` client never does.
 * `schematic` and `library` do not depend on each other: the netlist compiler receives an `IComponentResolver` (defined in `contracts`, implemented by `library`, injected by `session`).
 * **Optional heavy modules:** `pcb` and `render3d` are behind CMake options `ZENER_ENABLE_PCB` and `ZENER_ENABLE_RENDER3D` (dashed edges), **off by default until Phase 3**. Phases 1 and 2 never pull in Clipper2, Boost.Geometry, OpenCASCADE or Assimp.
 
@@ -299,8 +301,8 @@ flowchart BT
 
 ### 4.5 Build, Dependencies & Schema Sync
 
-* **Dependencies:** **vcpkg in manifest mode** (`vcpkg.json` with pinned versions), integrated with `CMakePresets.json`. Reproducible builds locally and in CI, and the same setup for Windows/macOS in Phase 4.
-* **Presets:** `debug`, `release`, `headless` (no Qt GUI: builds only `zener-mcp`, `zener-spice-worker` and the domain) and `asan` (sanitizers).
+* **Dependencies:** **vcpkg in manifest mode** (`vcpkg.json` with pinned versions), integrated with `CMakePresets.json`. Reproducible builds locally and in CI, and the same setup for Windows/macOS in Phase 4. **Temporary exception:** `libngspice` comes from the system package (Ubuntu `libngspice0-dev` 45.2), because the vcpkg `ngspice` port does not support Linux; an overlay port must replace it before CI and AppImage packaging.
+* **Presets:** `debug`, `release`, `headless` (no Qt GUI: builds only `zener-mcp`, `zener-spice-worker` and the domain), `asan` (address and undefined-behavior sanitizers) and `tsan` (thread sanitizer).
 * **Schema → code:** `specs/schemas/*.json` is the source of truth. A **code generator** in `tools/` produces, at build time, the C++ command/IR structs with their JSON serialization and the MCP base tool definitions. **Conformance tests** validate that everything serialized by the C++ code matches the schemas. Generated code is never edited by hand.
 
 ### 4.6 Rejected Alternatives
@@ -320,7 +322,7 @@ zener/
 ├── LICENSE                         # GNU GPLv3
 ├── README.md                       # Overview and documentation
 ├── CMakeLists.txt                  # Modular build orchestration
-├── CMakePresets.json               # Presets: debug, release, headless, asan
+├── CMakePresets.json               # Presets: debug, release, headless, asan, tsan
 ├── vcpkg.json                      # Dependency manifest (pinned versions)
 ├── cmake/                          # CMake modules: options, warnings, sanitizers, Find*.cmake
 ├── tools/                          # Schema codegen and validation, AppImage packaging
@@ -402,7 +404,7 @@ modules/schematic/
 
 Quality is part of every phase from the first commit:
 
-* **Unit tests per module:** each module's tests trace back to the requirements and scenarios in its spec (`openspec/specs/`), following SDD.
+* **Unit tests per module:** written with **GoogleTest**; each module's tests trace back to the requirements and scenarios in its spec (`openspec/specs/`), following SDD.
 * **Reference circuits:** a suite of known circuits (voltage divider, RC charge, rectifier, op-amp amplifier, logic counter…) whose simulated results are compared against analytical or validated values within defined tolerances.
 * **Headless end-to-end tests through MCP:** the MCP server in headless mode drives complete workflows (create → ERC → simulate → measure), using the same interface AI agents use.
 * **Continuous integration (GitHub Actions):** build and run all tests on every pull request; build the **AppImage** on every release.
@@ -434,4 +436,3 @@ Development is incremental: each phase delivers a usable product that extends th
 
 * **Microcontrollers:** which families (AVR, ESP32, 8051, ARM…) and which emulation strategy, when that phase arrives.
 * **Embedded terminal:** deferred. For now users run AI CLIs in their own terminal; revisit after the MVP based on feedback.
-* **Unit test framework:** Catch2 or GoogleTest, to be decided when the build system is set up.
