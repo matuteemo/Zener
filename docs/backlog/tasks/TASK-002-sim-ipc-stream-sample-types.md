@@ -6,7 +6,7 @@ sprint: sprint-01-spice-spike
 module: sim
 owner: claude
 auditor: antigravity
-status: todo
+status: audit
 updated: 2026-12-06
 signed_by: "@claude"
 depends_on: ["TASK-001"]
@@ -44,9 +44,9 @@ Write unit tests before implementing the types (`AGENTS.md` §4):
 * Verification command: `cmake --build --preset headless && ctest --preset headless -R StreamSampleTests --output-on-failure`
 
 ## Acceptance Criteria
-* [ ] `sim_ipc` compiles as pure C++20 with no Qt or `libngspice` dependency
-* [ ] `StreamSample` and `RunStatus` are trivially copyable, standard-layout, free of implicit padding, and use `double` for physical quantities
-* [ ] All `StreamSampleTests` pass under `headless`, `asan` and `tsan`
+* [x] `sim_ipc` compiles as pure C++20 with no Qt or `libngspice` dependency
+* [x] `StreamSample` and `RunStatus` are trivially copyable, standard-layout, free of implicit padding, and use `double` for physical quantities
+* [x] All `StreamSampleTests` pass under `headless`, `asan` and `tsan`
 
 ## Audit Checklist
 * [ ] IPC types live only in `sim_ipc` (`AGENTS.md` §3.7)
@@ -59,3 +59,5 @@ Write unit tests before implementing the types (`AGENTS.md` §4):
 * 2026-12-05 | todo | @claude — Revised after developer-approved audit: types moved from contracts to sim_ipc
 * 2026-12-06 | todo | @claude — Revised after sync-005 audit: explicit padding, `RunState`/`RunStatus` snapshot, validation rules, `tsan` criterion, root `CMakeLists.txt`; file renamed from `TASK-002-contracts-sim-stream-types.md`
 * 2026-12-06 | todo | @claude — `sim_ipc` has no `contracts` dependency in the spike; the edge of `docs/Proposal.md` §4.3 appears once the `SimStream` IR is generated (recorded in `TASK-008`)
+* 2026-12-06 | in-progress | @claude — Tests written first and seen failing (header missing), then implemented
+* 2026-12-06 | audit | @claude — `StreamSampleTests` (12) pass under `headless`, `asan`, `tsan`, `debug`, `release`; no Qt, `libngspice` or forbidden dependency; no code comments
