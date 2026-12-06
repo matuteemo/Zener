@@ -67,7 +67,7 @@ flowchart TD
 * *(empty)*
 
 ### Audit
-* [TASK-002](../../tasks/TASK-002-sim-ipc-stream-sample-types.md) — Define minimal sim_ipc stream sample types | owner: `claude` | auditor: `antigravity` | status: `audit` (2026-12-06, @claude)
+* [TASK-002](../../tasks/TASK-002-sim-ipc-stream-sample-types.md) — Define minimal sim_ipc stream sample types | owner: `claude` | auditor: `antigravity` | status: `audit` (2026-12-06, @antigravity)
 
 ### Blocked
 * *(empty)*

@@ -8,7 +8,7 @@ owner: claude
 auditor: antigravity
 status: audit
 updated: 2026-12-06
-signed_by: "@claude"
+signed_by: "@antigravity"
 depends_on: ["TASK-001"]
 openspec: null
 created: 2026-12-05
@@ -49,10 +49,10 @@ Write unit tests before implementing the types (`AGENTS.md` §4):
 * [x] All `StreamSampleTests` pass under `headless`, `asan` and `tsan`
 
 ## Audit Checklist
-* [ ] IPC types live only in `sim_ipc` (`AGENTS.md` §3.7)
-* [ ] Public headers live under `modules/sim/include/zener/sim/ipc/` (`zener::sim::ipc`)
-* [ ] Tests written first and untouched to force a pass (`AGENTS.md` §4)
-* [ ] Zero code comments (`AGENTS.md` §4)
+* [x] IPC types live only in `sim_ipc` (`AGENTS.md` §3.7)
+* [x] Public headers live under `modules/sim/include/zener/sim/ipc/` (`zener::sim::ipc`)
+* [x] Tests written first and untouched to force a pass (`AGENTS.md` §4)
+* [x] Zero code comments (`AGENTS.md` §4)
 
 ## Status Log
 * 2026-12-05 | todo | @antigravity — Drafted for Sprint 01 (pending @developer approval)
@@ -61,3 +61,4 @@ Write unit tests before implementing the types (`AGENTS.md` §4):
 * 2026-12-06 | todo | @claude — `sim_ipc` has no `contracts` dependency in the spike; the edge of `docs/Proposal.md` §4.3 appears once the `SimStream` IR is generated (recorded in `TASK-008`)
 * 2026-12-06 | in-progress | @claude — Tests written first and seen failing (header missing), then implemented
 * 2026-12-06 | audit | @claude — `StreamSampleTests` (12) pass under `headless`, `asan`, `tsan`, `debug`, `release`; no Qt, `libngspice` or forbidden dependency; no code comments
+* 2026-12-06 | audit | @antigravity — Audit checklist passed (IPC types isolated in sim_ipc, header/namespace under zener/sim/ipc, test-first verified via pre-impl spec 5232f50 + ext4 btime/mtime + 12/12 CTest across headless/asan/tsan/debug/release, zero code comments); ready for @developer approval to move to done
