@@ -83,6 +83,7 @@ The two agents are complementary: each owns its area, and every boundary crossin
   * **Large changes** require OpenSpec. Before implementing, create an OpenSpec change (`openspec-propose`): its `proposal.md` is the change document (what and why). Wait for approval before applying it (`openspec-apply-change`). Large means new features, schema changes, new dependencies and changes of similar weight.
   * **Small changes** (such as bug fixes, internal refactors, docs or config tweaks) need no OpenSpec change: a well-written commit is enough (imperative subject, body explaining what and why).
   * If unsure which one applies, ask the developer.
+* **Branch and PR per change**: every change (large or small) is made on its own new branch created from `develop`, never directly on `develop` or `main`. When the changes are done, open a pull request targeting `develop`.
 * **No assumptions**: If something is unclear, ambiguous, out of scope, or contradicts `docs/Proposal.md` / `openspec/specs/`, ask the developer or log it in `docs/sync/`. Never fill gaps with assumptions.
 * **Short documents**: No document may exceed **500 lines**. If more is needed, split it into new documents inside `docs/` or `openspec/` and link them by reference.
 * **Naming standard** (new documentation only): every new document is named `YYYY-MM-DD_<category>_<short-description>.md` (e.g. `2026-12-02_ui-ux_simulation-toolbar.md`) and lives in `docs/<category>/`. Categories:

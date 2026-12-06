@@ -19,4 +19,5 @@ find_package(nlohmann_json CONFIG REQUIRED)
 include(ZenerTesting)
 
 enable_testing()
+add_subdirectory(modules/sim)
 add_subdirectory(tests)

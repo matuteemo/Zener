@@ -57,3 +57,4 @@ Write integration tests before implementing the client (`AGENTS.md` §4):
 ## Status Log
 * 2026-12-05 | todo | @antigravity — Drafted for Sprint 01 (pending @developer approval)
 * 2026-12-05 | todo | @claude — Revised after developer-approved audit: ring buffer and protocol split into TASK-009
+* 2026-12-06 | todo | @claude — File renamed from `TASK-006-sim-ipc-ring-buffer-and-control.md` to match the title (sync-005 `SIM-04`)
