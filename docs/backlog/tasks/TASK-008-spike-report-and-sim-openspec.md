@@ -1,0 +1,56 @@
+---
+id: TASK-008
+title: "Document SPICE spike findings and propose openspec/specs/sim/spec.md"
+phase: mvp
+sprint: sprint-01-spice-spike
+module: sim
+owner: claude
+auditor: antigravity
+status: todo
+updated: 2026-12-05
+signed_by: "@claude"
+depends_on: ["TASK-004", "TASK-005", "TASK-006", "TASK-007"]
+openspec: "define-sim-module-spec"
+created: 2026-12-05
+---
+
+# TASK-008 — Document SPICE spike findings and propose openspec/specs/sim/spec.md
+
+## Goal
+Record empirical measurements from the SPICE worker spike in `docs/sim/` and create the formal OpenSpec change proposal (`openspec-propose`) to freeze `openspec/specs/sim/spec.md`, closing the mandatory spike gate in `docs/Proposal.md` §3 (`zener-sim`).
+
+## Scope
+* **In scope:**
+  * Spike results report in `docs/sim/YYYY-MM-DD_sim_ngspice-spike-results.md` covering external-source convergence limits, `sim_ipc` throughput/latency, wall-clock pacing accuracy, continuous-run memory behavior and strategy, and the chosen *Real-time* mode mechanism.
+  * OpenSpec change `openspec/changes/define-sim-module-spec/` (`proposal.md`, `design.md`, `specs/sim/spec.md`, `tasks.md`) tracing every requirement to automated tests. It ratifies the spike code as the production base, and its `tasks.md` references backlog TASK ids instead of duplicating them. It records that `sim_ipc` links `contracts` once the `SimStream` IR is generated (`docs/Proposal.md` §4.3) and is dependency-free until then.
+* **Out of scope:**
+  * Applying or archiving the OpenSpec change before `@developer` explicitly approves `proposal.md` (`AGENTS.md` §6).
+
+## Target Files
+* `docs/sim/YYYY-MM-DD_sim_ngspice-spike-results.md`
+* `openspec/changes/define-sim-module-spec/proposal.md`
+* `openspec/changes/define-sim-module-spec/design.md`
+* `openspec/changes/define-sim-module-spec/specs/sim/spec.md`
+* `openspec/changes/define-sim-module-spec/tasks.md`
+
+## Test First
+Verification before marking ready for `audit`:
+* Verify every document is $\le 500$ lines (`AGENTS.md` §6).
+* Verify `docs/sim/` report uses the required naming convention and YAML frontmatter (`category: sim`, `date`, `author: claude`, `summary`, `status: draft`).
+* Verify every Mermaid diagram in `openspec/` is vertical (`flowchart TD`/`TB`, `AGENTS.md` §6).
+* Verify 100% traceability between requirements in `specs/sim/spec.md` and automated GTest suites from `TASK-002`–`TASK-007` and `TASK-009`.
+
+## Acceptance Criteria
+* [ ] Spike report documents concrete numbers for convergence, IPC throughput, `% real time` pacing, and *Real-time* mode trade-offs
+* [ ] OpenSpec proposal defines `sim` and `sim_ipc` contracts without leaving `Real-time` mode ambiguous
+* [ ] Every spec requirement maps to at least one automated test scenario
+
+## Audit Checklist
+* [ ] Antigravity audits report and OpenSpec artifacts against `docs/Proposal.md` §3–§4 and `AGENTS.md` §3 invariants
+* [ ] All files written in English (`AGENTS.md` §5) with no commercial EDA tool references
+* [ ] Explicit `@developer` approval recorded before freezing `openspec/specs/sim/spec.md` (`AGENTS.md` §6)
+
+## Status Log
+* 2026-12-05 | todo | @antigravity — Drafted for Sprint 01 (pending @developer approval)
+* 2026-12-05 | todo | @claude — Revised after developer-approved audit
+* 2026-12-06 | todo | @claude — Scope records the deferred `sim_ipc` to `contracts` edge (sync-005 `SIM-05`)
