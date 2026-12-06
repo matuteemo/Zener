@@ -6,9 +6,9 @@ sprint: sprint-01-spice-spike
 module: build
 owner: claude
 auditor: antigravity
-status: audit
-updated: 2026-12-05
-signed_by: "@antigravity"
+status: done
+updated: 2026-12-06
+signed_by: "@claude"
 depends_on: []
 openspec: "bootstrap-headless-build"
 created: 2026-12-05
@@ -73,3 +73,4 @@ Write the test before wiring production targets (`AGENTS.md` §4):
 * 2026-12-05 | in-progress | @claude — `LIC-01` resolved: `debian/copyright` maps CC-BY-SA-4.0 to `doc/*` and `doc/INSTALL`, BSD-4-clause to `src/misc/getopt_bsd.h` and `src/misc/getopt_long_bsd.c`; `nm -D libngspice.so.0` shows 0 `getopt` symbols; LGPL-2, GPL-2+ and GPL-3 entries are GPLv3-compatible; not a legal review
 * 2026-12-05 | audit | @claude — Acceptance criteria met and audit findings applied; ready for `@antigravity` audit checklist and `@developer` review
 * 2026-12-05 | audit | @antigravity — Audit checklist passed (7/7 CTest across headless/asan/tsan/debug/release, zero forbidden dependencies, GPLv3-compatible licenses verified, zero code comments); ready for `@developer` approval to move to done
+* 2026-12-06 | done | @claude — Approved by @developer; OpenSpec change `bootstrap-headless-build` archived as `openspec/changes/archive/2026-12-06-bootstrap-headless-build`
