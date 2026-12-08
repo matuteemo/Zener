@@ -20,4 +20,5 @@ include(ZenerTesting)
 
 enable_testing()
 add_subdirectory(modules/sim)
+add_subdirectory(apps/zener-spice-worker)
 add_subdirectory(tests)
