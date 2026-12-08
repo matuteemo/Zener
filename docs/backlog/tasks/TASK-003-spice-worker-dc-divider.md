@@ -8,7 +8,7 @@ owner: claude
 auditor: antigravity
 status: audit
 updated: 2026-12-08
-signed_by: "@claude"
+signed_by: "@antigravity"
 depends_on: ["TASK-001"]
 openspec: null
 created: 2026-12-05
@@ -67,11 +67,11 @@ Write the test before implementing the worker runner (`AGENTS.md` §4):
 * [x] Tests pass under both `headless` and `asan` presets
 
 ## Audit Checklist
-* [ ] `libngspice` is linked **only** into `sim_worker` and the worker executable, never into client or test binaries (`AGENTS.md` §3.7)
-* [ ] `apps/zener-spice-worker/main.cpp` contains only entry-point wiring (`AGENTS.md` §3.11)
-* [ ] Strictly Qt-free (`AGENTS.md` §3.4) and zero code comments (`AGENTS.md` §4)
-* [ ] Tests written first and untouched to force a pass (`AGENTS.md` §4)
-* [ ] Scope of `cmake/lsan.supp` measured: `leak:libngspice` also hides leaks whose stack passes through `libngspice` into Zener callbacks (`docs/sync/004-task-001-build-bootstrap-audit.md` `DEF-01`)
+* [x] `libngspice` is linked **only** into `sim_worker` and the worker executable, never into client or test binaries (`AGENTS.md` §3.7)
+* [x] `apps/zener-spice-worker/main.cpp` contains only entry-point wiring (`AGENTS.md` §3.11)
+* [x] Strictly Qt-free (`AGENTS.md` §3.4) and zero code comments (`AGENTS.md` §4)
+* [x] Tests written first and untouched to force a pass (`AGENTS.md` §4)
+* [x] Scope of `cmake/lsan.supp` measured: `leak:libngspice` also hides leaks whose stack passes through `libngspice` into Zener callbacks (`docs/sync/004-task-001-build-bootstrap-audit.md` `DEF-01`)
 
 ## Status Log
 * 2026-12-05 | todo | @antigravity — Drafted for Sprint 01 (pending @developer approval)
@@ -79,3 +79,4 @@ Write the test before implementing the worker runner (`AGENTS.md` §4):
 * 2026-12-08 | in-progress | @claude — Implementation ordered by @developer on branch feat/task-003-spice-worker
 * 2026-12-08 | audit | @claude — 17 worker tests pass; full suite passes under headless, asan, tsan (ngspice excluded), debug and release
 * 2026-12-08 | audit | @claude — Removed the libngspice leak suppression, approved by @developer
+* 2026-12-08 | audit | @antigravity — Audit checklist passed (libngspice linked only into sim_worker and zener-spice-worker verified via ldd, thin 6-line main.cpp, Qt-free caches and zero code comments, test-first verified via ext4 btime/mtime + 36/36 CTest across headless/asan/debug/release and 19/19 tsan, LSan callback scope measured and lsan.supp removed per Q-06); ready for @developer approval to move to done

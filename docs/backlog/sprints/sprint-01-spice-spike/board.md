@@ -66,7 +66,7 @@ flowchart TD
 * *(empty)*
 
 ### Audit
-* [TASK-003](../../tasks/TASK-003-spice-worker-dc-divider.md) — Isolate libngspice in zener-spice-worker and simulate a DC voltage divider | owner: `claude` | auditor: `antigravity` | status: `audit` (2026-12-08, @claude)
+* [TASK-003](../../tasks/TASK-003-spice-worker-dc-divider.md) — Isolate libngspice in zener-spice-worker and simulate a DC voltage divider | owner: `claude` | auditor: `antigravity` | status: `audit` (2026-12-08, @antigravity)
 
 ### Blocked
 * *(empty)*
