@@ -15,3 +15,4 @@ rules:
     - Name any new dependency; it needs developer approval and a GPLv3-compatible license
   tasks:
     - Write each test task before the code task it covers
+    - For functional changes, add a task between them to stop until the developer approves the tests (AGENTS.md section 4)

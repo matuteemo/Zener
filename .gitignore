@@ -5,4 +5,4 @@ docs/sync/
 .obsidian/
 
 # CMake build trees and vcpkg_installed (presets use build/<preset>)
-build/
+/build/
