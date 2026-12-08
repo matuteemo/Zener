@@ -6,8 +6,8 @@ sprint: sprint-01-spice-spike
 module: sim
 owner: claude
 auditor: antigravity
-status: audit
-updated: 2026-12-06
+status: done
+updated: 2026-12-08
 signed_by: "@antigravity"
 depends_on: ["TASK-001"]
 openspec: null
@@ -62,3 +62,4 @@ Write unit tests before implementing the types (`AGENTS.md` §4):
 * 2026-12-06 | in-progress | @claude — Tests written first and seen failing (header missing), then implemented
 * 2026-12-06 | audit | @claude — `StreamSampleTests` (12) pass under `headless`, `asan`, `tsan`, `debug`, `release`; no Qt, `libngspice` or forbidden dependency; no code comments
 * 2026-12-06 | audit | @antigravity — Audit checklist passed (IPC types isolated in sim_ipc, header/namespace under zener/sim/ipc, test-first verified via pre-impl spec 5232f50 + ext4 btime/mtime + 12/12 CTest across headless/asan/tsan/debug/release, zero code comments); ready for @developer approval to move to done
+* 2026-12-08 | done | @antigravity — Approved by @developer
