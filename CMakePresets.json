@@ -76,7 +76,6 @@
       "name": "asan",
       "inherits": "base",
       "configurePreset": "asan",
-      "environment": { "LSAN_OPTIONS": "suppressions=${sourceDir}/cmake/lsan.supp" },
       "filter": { "exclude": { "label": "timing|measurement" } }
     },
     {

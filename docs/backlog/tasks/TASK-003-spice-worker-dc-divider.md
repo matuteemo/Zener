@@ -38,7 +38,7 @@ Approved by `@developer` (2026-12-06, `docs/sync/006-task-003-spice-worker-audit
 
 ## Implementation Results
 * **Known limitation:** because of the init isolation, a relative `.include`/`.lib` path fails with a diagnostic; absolute paths work.
-* **LSan (`DEF-01`):** `leak:libngspice` hides leaks in Zener callbacks (10 deliberate allocations, all suppressed). Without suppressions, successful runs report no leaks; only failing runs report allocations made inside `libngspice`, and all tests still pass. Proposal pending `@developer`: remove the suppression.
+* **LSan (`DEF-01`):** `leak:libngspice` hides leaks in Zener callbacks (10 deliberate allocations, all suppressed). Without suppressions, successful runs report no leaks; only failing runs report allocations made inside `libngspice`, and all tests still pass. `@developer` approved removing the suppression (2026-12-08): `cmake/lsan.supp` and its `asan` preset entry are deleted.
 
 ## Target Files
 * `apps/zener-spice-worker/CMakeLists.txt`
@@ -78,3 +78,4 @@ Write the test before implementing the worker runner (`AGENTS.md` §4):
 * 2026-12-05 | todo | @claude — Revised after developer-approved audit: sim_worker isolation and CLI contract
 * 2026-12-08 | in-progress | @claude — Implementation ordered by @developer on branch feat/task-003-spice-worker
 * 2026-12-08 | audit | @claude — 17 worker tests pass; full suite passes under headless, asan, tsan (ngspice excluded), debug and release
+* 2026-12-08 | audit | @claude — Removed the libngspice leak suppression, approved by @developer
