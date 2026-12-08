@@ -67,13 +67,13 @@ flowchart TD
 
 ### Audit
 * [TASK-003](../../tasks/TASK-003-spice-worker-dc-divider.md) — Isolate libngspice in zener-spice-worker and simulate a DC voltage divider | owner: `claude` | auditor: `antigravity` | status: `audit` (2026-12-08, @claude)
-* [TASK-002](../../tasks/TASK-002-sim-ipc-stream-sample-types.md) — Define minimal sim_ipc stream sample types | owner: `claude` | auditor: `antigravity` | status: `audit` (2026-12-06, @antigravity)
 
 ### Blocked
 * *(empty)*
 
 ### Done
 * [TASK-001](../../tasks/TASK-001-headless-cmake-vcpkg.md) — Bootstrap headless CMake build, presets, vcpkg manifest and system libngspice | owner: `claude` | auditor: `antigravity` | status: `done` (2026-12-06, @claude)
+* [TASK-002](../../tasks/TASK-002-sim-ipc-stream-sample-types.md) — Define minimal sim_ipc stream sample types | owner: `claude` | auditor: `antigravity` | status: `done` (2026-12-08, @antigravity)
 
 ## Exit Criteria
 * [ ] All 9 tasks reach `done` with GTest suites passing under `headless` and `asan`; non-`ngspice` tests also under `tsan`
