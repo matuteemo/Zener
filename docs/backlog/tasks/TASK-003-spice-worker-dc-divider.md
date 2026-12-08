@@ -6,7 +6,7 @@ sprint: sprint-01-spice-spike
 module: sim
 owner: claude
 auditor: antigravity
-status: audit
+status: done
 updated: 2026-12-08
 signed_by: "@antigravity"
 depends_on: ["TASK-001"]
@@ -80,3 +80,4 @@ Write the test before implementing the worker runner (`AGENTS.md` §4):
 * 2026-12-08 | audit | @claude — 17 worker tests pass; full suite passes under headless, asan, tsan (ngspice excluded), debug and release
 * 2026-12-08 | audit | @claude — Removed the libngspice leak suppression, approved by @developer
 * 2026-12-08 | audit | @antigravity — Audit checklist passed (libngspice linked only into sim_worker and zener-spice-worker verified via ldd, thin 6-line main.cpp, Qt-free caches and zero code comments, test-first verified via ext4 btime/mtime + 36/36 CTest across headless/asan/debug/release and 19/19 tsan, LSan callback scope measured and lsan.supp removed per Q-06); ready for @developer approval to move to done
+* 2026-12-08 | done | @antigravity — Approved by @developer
