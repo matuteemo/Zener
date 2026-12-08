@@ -3,7 +3,7 @@ category: build
 date: 2026-12-08
 author: claude
 summary: Rules for writing C++ unit tests with GoogleTest.
-status: draft
+status: approved
 ---
 
 # C++ Unit Test Rules (GoogleTest)
@@ -19,7 +19,7 @@ They apply to new tests. Existing tests are adapted only when the developer asks
 
 ## 2. Naming
 
-* Format: `TEST(SuiteName, MethodScenarioExpectedResult)`, for example `TEST(CalculatorTest, DivideByZeroThrows)`.
+* Format: `TEST(SuiteName, MethodScenarioExpectedResult)`, for example `TEST(CalculatorTests, DivideByZeroThrows)`.
 * Use CamelCase. No underscores in suite or test names ([GoogleTest FAQ](https://google.github.io/googletest/faq.html)); the only exception is the `DISABLED_` prefix.
 
 ## 3. Assertions
