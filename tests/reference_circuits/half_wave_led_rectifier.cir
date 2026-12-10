@@ -1,0 +1,9 @@
+Half-wave LED rectifier
+V1 in 0 SIN(0 5 50)
+R1 in anode 220
+D1 anode load DLED
+R2 load 0 1k
+.model DLED D(IS=1e-20 N=2 RS=2)
+.temp 27
+.tran 20u 40m 0 20u
+.end

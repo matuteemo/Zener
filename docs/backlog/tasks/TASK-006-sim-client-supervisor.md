@@ -23,6 +23,7 @@ Add the in-process supervisor client in `modules/sim` that launches and monitors
 * **In scope:**
   * `SimClient`: creates the shared memory with `memfd_create` and a socket pair, passes both descriptors to the child, supervises it.
   * Worker-side handling of `start`, `pause`, `set_input`, `stop`, and error reporting.
+  * Worker-side `SendInitData` (channel table) and `SendData` callbacks that push `StreamSample` entries into the ring buffer during the run.
   * End-to-end lifecycle and crash-isolation integration tests.
 * **Out of scope:**
   * `zener-session` integration, Qt UI consumer, Windows IPC adapters (Phase 4).
