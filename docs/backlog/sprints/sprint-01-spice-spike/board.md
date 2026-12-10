@@ -55,7 +55,6 @@ flowchart TD
 
 ### Todo
 
-* [TASK-004](../../tasks/TASK-004-reference-circuits-rc-and-rectifier.md) — Validate transient accuracy on RC step charge and half-wave diode-LED rectifier | owner: `claude` | auditor: `antigravity` | status: `todo` (2026-12-05, @claude)
 * [TASK-005](../../tasks/TASK-005-interactive-external-sources.md) — Implement hot interactive inputs via ngspice external sources (GetVSRCData / GetISRCData) | owner: `claude` | auditor: `antigravity` | status: `todo` (2026-12-05, @claude)
 * [TASK-006](../../tasks/TASK-006-sim-client-supervisor.md) — Build the SimClient supervisor and connect it to the worker over sim_ipc | owner: `claude` | auditor: `antigravity` | status: `todo` (2026-12-05, @claude)
 * [TASK-007](../../tasks/TASK-007-wall-clock-pacing-and-realtime-mode.md) — Validate wall-clock pacing (% real time) and Real-time mode on an op-amp circuit | owner: `claude` | auditor: `antigravity` | status: `todo` (2026-12-05, @claude)
@@ -66,7 +65,7 @@ flowchart TD
 * *(empty)*
 
 ### Audit
-* *(empty)*
+* [TASK-004](../../tasks/TASK-004-reference-circuits-rc-and-rectifier.md) — Validate transient accuracy on RC step charge and half-wave diode-LED rectifier | owner: `claude` | auditor: `antigravity` | status: `audit` (2026-12-10, @claude)
 
 ### Blocked
 * *(empty)*

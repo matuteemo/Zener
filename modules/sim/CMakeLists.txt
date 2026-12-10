@@ -21,3 +21,11 @@ add_dependencies(WorkerDcDividerTests zener-spice-worker)
 target_compile_definitions(WorkerDcDividerTests PRIVATE
     ZENER_SPICE_WORKER_PATH="$<TARGET_FILE:zener-spice-worker>"
     ZENER_REFERENCE_CIRCUITS_DIR="${PROJECT_SOURCE_DIR}/tests/reference_circuits")
+
+zener_add_gtest(TransientReferenceCircuitTests
+    SOURCES tests/TransientReferenceCircuitTests.cpp
+    LABELS ngspice)
+add_dependencies(TransientReferenceCircuitTests zener-spice-worker)
+target_compile_definitions(TransientReferenceCircuitTests PRIVATE
+    ZENER_SPICE_WORKER_PATH="$<TARGET_FILE:zener-spice-worker>"
+    ZENER_REFERENCE_CIRCUITS_DIR="${PROJECT_SOURCE_DIR}/tests/reference_circuits")

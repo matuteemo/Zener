@@ -1,133 +1,28 @@
+#include "WorkerProcess.hpp"
+
 #include <gtest/gtest.h>
 
-#include <fcntl.h>
-#include <spawn.h>
-#include <sys/wait.h>
-#include <unistd.h>
-
 #include <cstddef>
-#include <cstdlib>
 #include <filesystem>
 #include <fstream>
-#include <iterator>
-#include <sstream>
 #include <string>
-#include <vector>
 
 namespace {
 
 namespace fs = std::filesystem;
 
-std::string readFile(const fs::path& path)
-{
-    std::ifstream stream(path);
-    return {std::istreambuf_iterator<char>(stream), std::istreambuf_iterator<char>()};
-}
+using zener::sim_worker::test::Csv;
+using zener::sim_worker::test::parseCsv;
+using zener::sim_worker::test::readFile;
+using zener::sim_worker::test::WorkerRun;
 
-std::vector<std::string> split(const std::string& text, char separator)
-{
-    std::vector<std::string> parts;
-    std::istringstream stream(text);
-    for (std::string part; std::getline(stream, part, separator);) {
-        parts.push_back(part);
-    }
-    return parts;
-}
-
-struct Csv {
-    std::vector<std::string> header;
-    std::vector<std::vector<double>> rows;
-
-    double at(std::size_t row, const std::string& name) const
-    {
-        for (std::size_t column = 0; column < header.size(); ++column) {
-            if (header[column] == name) {
-                return rows.at(row).at(column);
-            }
-        }
-        ADD_FAILURE() << "missing column " << name;
-        return 0.0;
-    }
-};
-
-Csv parseCsv(const std::string& text)
-{
-    Csv csv;
-    for (const auto& line : split(text, '\n')) {
-        if (csv.header.empty()) {
-            csv.header = split(line, ',');
-            continue;
-        }
-        std::vector<double> row;
-        for (const auto& cell : split(line, ',')) {
-            row.push_back(std::stod(cell));
-        }
-        csv.rows.push_back(row);
-    }
-    return csv;
-}
-
-struct WorkerRun {
-    bool exited{false};
-    int exitCode{-1};
-    std::string errors;
-};
-
-class WorkerDcDividerTests : public ::testing::Test {
+class WorkerDcDividerTests : public zener::sim_worker::test::WorkerProcessTest {
 protected:
-    void SetUp() override
-    {
-        std::string pattern = (fs::temp_directory_path() / "zener-worker-test-XXXXXX").string();
-        ASSERT_NE(mkdtemp(pattern.data()), nullptr);
-        directory = pattern;
-    }
-
-    void TearDown() override { fs::remove_all(directory); }
-
     fs::path writeNetlist(const std::string& body) const
     {
         const fs::path path = directory / "circuit.cir";
         std::ofstream(path) << body;
         return path;
-    }
-
-    fs::path output() const { return directory / "result.csv"; }
-
-    WorkerRun launch(std::vector<std::string> arguments) const
-    {
-        arguments.insert(arguments.begin(), ZENER_SPICE_WORKER_PATH);
-        std::vector<char*> argv;
-        for (auto& argument : arguments) {
-            argv.push_back(argument.data());
-        }
-        argv.push_back(nullptr);
-
-        const fs::path errorLog = directory / "stderr.txt";
-        posix_spawn_file_actions_t actions;
-        posix_spawn_file_actions_init(&actions);
-        posix_spawn_file_actions_addopen(&actions, STDERR_FILENO, errorLog.c_str(),
-                                         O_WRONLY | O_CREAT | O_TRUNC, 0600);
-        posix_spawn_file_actions_addchdir_np(&actions, directory.c_str());
-
-        WorkerRun run;
-        pid_t child = 0;
-        const int spawned = posix_spawn(&child, argv.front(), &actions, nullptr, argv.data(), environ);
-        posix_spawn_file_actions_destroy(&actions);
-        if (spawned != 0) {
-            ADD_FAILURE() << "cannot spawn " << argv.front();
-            return run;
-        }
-        int status = 0;
-        waitpid(child, &status, 0);
-        run.exited = WIFEXITED(status);
-        run.exitCode = run.exited ? WEXITSTATUS(status) : -1;
-        run.errors = readFile(errorLog);
-        return run;
-    }
-
-    WorkerRun simulate(const fs::path& netlist) const
-    {
-        return launch({"--netlist", netlist.string(), "--output", output().string()});
     }
 
     Csv simulateSuccessfully(const std::string& netlist) const
@@ -146,8 +41,6 @@ protected:
         EXPECT_NE(run.errors.find(diagnostic), std::string::npos) << run.errors;
         EXPECT_FALSE(fs::exists(output()));
     }
-
-    fs::path directory;
 };
 
 const std::string divider = "divider\nV1 in 0 DC 10\nR1 in out 1k\nR2 out 0 1k\n";
