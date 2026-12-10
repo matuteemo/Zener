@@ -27,7 +27,7 @@ Validate the numerical accuracy of the transient vectors produced by `zener-spic
   * Automated numerical regression tests comparing simulated waveforms against analytical bounds.
 * **Out of scope:**
   * Phase 2 batch `.dc` / `.ac` sweeps, Bode plots, FFT spectrum analysis, and XSPICE digital circuits.
-  * `SendData` callback capture: moved out by @developer on 2026-12-10; TASK-007 introduces the `SendData` callback.
+  * `SendInitData` / `SendData` live capture: moved out by @developer on 2026-12-10; TASK-006 introduces it for live streaming and TASK-007 adds wall-clock pacing inside `SendData`.
 
 ## Target Files
 * `tests/reference_circuits/rc_step_charge.cir`
