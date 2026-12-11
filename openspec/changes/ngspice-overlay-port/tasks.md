@@ -28,9 +28,9 @@
 
 ## 6. Switch the build
 
-- [ ] 6.1 Replace `find_package(SystemNgspice REQUIRED)` with `include(RequireNgspice)` in `CMakeLists.txt` and delete `cmake/FindSystemNgspice.cmake`. Verify a clean `cmake --preset headless` configures with no `pkg-config` involved, for example with `pkg-config` hidden from `PATH`
-- [ ] 6.2 Verify `cmake --build --preset headless && ctest --preset headless` passes unchanged, and so do `asan` and `tsan` (with `ngspice` excluded). Compare the accuracy results of `TransientReferenceCircuitTests` with the values recorded before the change
-- [ ] 6.3 Verify `ldd` on `zener-spice-worker` resolves `libngspice.so` from `vcpkg_installed` and not from `/usr/lib`, and that no `libgomp` dependency remains
+- [x] 6.1 Replace `find_package(SystemNgspice REQUIRED)` with `include(RequireNgspice)` in `CMakeLists.txt` and delete `cmake/FindSystemNgspice.cmake`. Verify a clean `cmake --preset headless` configures with no `pkg-config` involved, for example with `pkg-config` hidden from `PATH`
+- [x] 6.2 Verify `cmake --build --preset headless && ctest --preset headless` passes unchanged, and so do `asan` and `tsan` (with `ngspice` excluded). Compare the accuracy results of `TransientReferenceCircuitTests` with the values recorded before the change
+- [x] 6.3 Verify `ldd` on `zener-spice-worker` resolves `libngspice.so` from `vcpkg_installed` and not from `/usr/lib`, and that no `libgomp` dependency remains
 
 ## 7. Documentation and follow-up
 

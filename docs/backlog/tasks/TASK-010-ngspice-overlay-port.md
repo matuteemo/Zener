@@ -60,3 +60,4 @@ Write the discovery tests before `cmake/RequireNgspice.cmake` (`AGENTS.md` §4):
 * 2026-12-11 | todo | @claude — Applying started; premises verified against the 45.2 source; @developer accepted the HiSIM license risk in chat, with a license review required before Phase 4 packaging
 * 2026-12-11 | todo | @claude — @developer approved the group 2 discovery tests in chat; implemented cmake/RequireNgspice.cmake
 * 2026-12-11 | todo | @claude — Overlay port builds from the pinned tarball in 1.7 min; ASan reproducer shows the two 1-byte leaks with the Ubuntu library and none with the patched one
+* 2026-12-11 | todo | @claude — Build switched to RequireNgspice; headless 41/41, asan 41/41, tsan 19/19; worker CSVs identical to the system library on the three reference circuits; worker links the vcpkg libngspice and no libgomp
