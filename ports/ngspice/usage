@@ -1,0 +1,4 @@
+ngspice provides CMake targets:
+
+  find_package(Ngspice 45.2 EXACT CONFIG REQUIRED)
+  target_link_libraries(main PRIVATE Ngspice::Ngspice)
