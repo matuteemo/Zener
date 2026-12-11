@@ -1,0 +1,8 @@
+{
+  "name": "ngspice",
+  "version": "45.2",
+  "description": "ngspice circuit simulator built as the libngspice shared library, with the leak of external sources patched",
+  "homepage": "https://ngspice.sourceforge.io/",
+  "license": "BSD-3-Clause AND MIT AND LGPL-2.1-or-later",
+  "supports": "linux"
+}

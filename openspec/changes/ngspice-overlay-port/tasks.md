@@ -21,10 +21,10 @@
 
 ## 5. Overlay port
 
-- [ ] 5.1 Create `ports/ngspice/vcpkg.json` (`"version": "45.2"`, `"supports": "linux"`, license from task 1.2) and `ports/ngspice/usage`, then `vcpkg-configuration.json` with `"overlay-ports": ["./ports"]`. Verify `vcpkg` reads the overlay, for example with `vcpkg list` or a dry run of `vcpkg install` in manifest mode
-- [ ] 5.2 Write `ports/ngspice/portfile.cmake` (D2) and the patch `ports/ngspice/fix-external-source-leak.patch` (D3). Verify the port builds from a clean `vcpkg` buildtree, the patch applies without fuzz, and `include/ngspice/sharedspice.h` and `lib/libngspice.so` are installed
-- [ ] 5.3 Add `ports/ngspice/ngspice-config.cmake.in` and `ngspice-config-version.cmake.in` (D4) and install them into `share/ngspice/`. Verify a fixture that runs `find_package(Ngspice 45.2 EXACT CONFIG REQUIRED)` against the installed prefix gets a usable `Ngspice::Ngspice` target
-- [ ] 5.4 Add `{"name": "ngspice", "platform": "linux"}` to `vcpkg.json`. Verify `cmake --preset headless` installs the port through the toolchain
+- [x] 5.1 Create `ports/ngspice/vcpkg.json` (`"version": "45.2"`, `"supports": "linux"`, license from task 1.2) and `ports/ngspice/usage`, then `vcpkg-configuration.json` with `"overlay-ports": ["./ports"]`. Verify `vcpkg` reads the overlay, for example with `vcpkg list` or a dry run of `vcpkg install` in manifest mode
+- [x] 5.2 Write `ports/ngspice/portfile.cmake` (D2) and the patch `ports/ngspice/fix-external-source-leak.patch` (D3). Verify the port builds from a clean `vcpkg` buildtree, the patch applies without fuzz, and `include/ngspice/sharedspice.h` and `lib/libngspice.so` are installed
+- [x] 5.3 Add `ports/ngspice/ngspice-config.cmake.in` and `ngspice-config-version.cmake.in` (D4) and install them into `share/ngspice/`. Verify a fixture that runs `find_package(Ngspice 45.2 EXACT CONFIG REQUIRED)` against the installed prefix gets a usable `Ngspice::Ngspice` target
+- [x] 5.4 Add `{"name": "ngspice", "platform": "linux"}` to `vcpkg.json`. Verify `cmake --preset headless` installs the port through the toolchain
 
 ## 6. Switch the build
 
