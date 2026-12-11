@@ -9,6 +9,67 @@
             "command": "bash \"$CLAUDE_PROJECT_DIR/.claude/hooks/check-doc-length.sh\""
           }
         ]
+      },
+      {
+        "matcher": "Write",
+        "hooks": [
+          {
+            "type": "agent",
+            "if": "Write(**/tests/**/*.cpp)",
+            "prompt": "Follow .claude/hooks/review-test-rules.md exactly. Hook input: $ARGUMENTS",
+            "model": "claude-sonnet-5-5",
+            "timeout": 180,
+            "statusMessage": "Reviewing test rules"
+          }
+        ]
+      },
+      {
+        "matcher": "Edit",
+        "hooks": [
+          {
+            "type": "agent",
+            "if": "Edit(**/tests/**/*.cpp)",
+            "prompt": "Follow .claude/hooks/review-test-rules.md exactly. Hook input: $ARGUMENTS",
+            "model": "claude-sonnet-5-5",
+            "timeout": 180,
+            "statusMessage": "Reviewing test rules"
+          }
+        ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"$CLAUDE_PROJECT_DIR/.claude/hooks/record-red-tests.sh\"",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/require-green-tests.py\"",
+            "timeout": 900,
+            "statusMessage": "Checking red-then-green tests"
+          }
+        ]
+      }
+    ],
+    "PostToolUseFailure": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"$CLAUDE_PROJECT_DIR/.claude/hooks/record-red-tests.sh\"",
+            "timeout": 10
+          }
+        ]
       }
     ]
   }

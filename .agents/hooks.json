@@ -12,5 +12,47 @@
         ]
       }
     ]
+  },
+  "review-test-rules": {
+    "PostToolUse": [
+      {
+        "matcher": "write_file|edit_file|write_to_file|replace_file_content|multi_replace_file_content",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash ./hooks/review-test-rules.sh",
+            "timeout": 300
+          }
+        ]
+      }
+    ]
+  },
+  "record-red-tests": {
+    "PostToolUse": [
+      {
+        "matcher": "run_command",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash ./hooks/record-red-tests.sh",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  },
+  "require-green-tests": {
+    "PreToolUse": [
+      {
+        "matcher": "run_command",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 ../.claude/hooks/require-green-tests.py",
+            "timeout": 900
+          }
+        ]
+      }
+    ]
   }
 }
