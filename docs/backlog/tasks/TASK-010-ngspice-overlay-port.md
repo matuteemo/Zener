@@ -47,7 +47,7 @@ Write the discovery tests before `cmake/RequireNgspice.cmake` (`AGENTS.md` §4):
 * [ ] `find_package(Ngspice 45.2 EXACT CONFIG REQUIRED)` resolves `Ngspice::Ngspice` and a configure with `pkg-config` hidden still succeeds
 * [ ] The `headless`, `asan` and `tsan` suites pass unchanged on `develop`
 * [ ] `ldd` on `zener-spice-worker` shows `libngspice.so` from `vcpkg_installed` and no `libgomp`
-* [ ] The license of the upstream tarball is audited as GPLv3-compatible
+* [x] The license of the upstream tarball is audited; HiSIM terms accepted by @developer, review due before Phase 4 packaging
 
 ## Audit Checklist
 * [ ] Dependency respects `AGENTS.md` §4 (pinned version, GPLv3-compatible, developer-approved)
@@ -57,3 +57,5 @@ Write the discovery tests before `cmake/RequireNgspice.cmake` (`AGENTS.md` §4):
 
 ## Status Log
 * 2026-12-11 | todo | @claude — Created after the developer chose a patched overlay port for the `libngspice` leak; OpenSpec change `ngspice-overlay-port` approved in chat; blocks `TASK-005` task 5.1
+* 2026-12-11 | todo | @claude — Applying started; premises verified against the 45.2 source; @developer accepted the HiSIM license risk in chat, with a license review required before Phase 4 packaging
+* 2026-12-11 | todo | @claude — @developer approved the group 2 discovery tests in chat; implemented cmake/RequireNgspice.cmake

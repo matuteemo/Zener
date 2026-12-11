@@ -2,22 +2,22 @@
 
 ## 1. Verify the premises (read-only)
 
-- [ ] 1.1 Download `ngspice-45.2.tar.gz` from the official source, record its SHA512, and read the voltage-source and current-source parameter code (`VSRC_EXTERNAL`, `ISRC_EXTERNAL`) and `INPgetValue`. Verify the 1-byte string of the `external` keyword is allocated and never freed, and write the exact files and lines into `design.md` D3. If the cause differs from `docs/sync/009` `[EXT-01]`, stop and tell `@developer`
-- [ ] 1.2 Audit the license of the tarball (`COPYING` and the files the configuration of D2 compiles) against GNU GPLv3 compatibility. Write the result into `design.md` Risks. If a component is not compatible, stop and tell `@developer`
-- [ ] 1.3 Run `./configure --help` on the tarball and write the exact option spellings for D2 into `design.md`. List the host tools the build needs (`make`, compiler, `autoconf`, `bison`, `flex` and any other) and verify that each is installed on the developer machine
+- [x] 1.1 Download `ngspice-45.2.tar.gz` from the official source, record its SHA512, and read the voltage-source and current-source parameter code (`VSRC_EXTERNAL`, `ISRC_EXTERNAL`) and `INPgetValue`. Verify the 1-byte string of the `external` keyword is allocated and never freed, and write the exact files and lines into `design.md` D3. If the cause differs from `docs/sync/009` `[EXT-01]`, stop and tell `@developer`
+- [x] 1.2 Audit the license of the tarball (`COPYING` and the files the configuration of D2 compiles) against GNU GPLv3 compatibility. Write the result into `design.md` Risks. If a component is not compatible, stop and tell `@developer`
+- [x] 1.3 Run `./configure --help` on the tarball and write the exact option spellings for D2 into `design.md`. List the host tools the build needs (`make`, compiler, `autoconf`, `bison`, `flex` and any other) and verify that each is installed on the developer machine
 
 ## 2. Tests first
 
-- [ ] 2.1 Rewrite `tests/smoke/CMakeLists.txt`, `tests/smoke/CheckNgspiceDiscovery.cmake` and `tests/smoke/ngspice_fixture/` for `cmake/RequireNgspice.cmake` (D5): the five cases keep their meaning, the fake prefixes replace the `pkg-config` fixtures, and the reconfigure cases cover a stale `Ngspice_DIR`. Add a stub `cmake/RequireNgspice.cmake` that fails every configure. Verify that `ctest --preset headless -R Ngspice` builds and that the cases expecting success fail
-- [ ] 2.2 Verify that the cases expecting failure fail for the right reason, that is, they match the message of D5 only once it exists, and that `BuildSmokeTests` still passes
+- [x] 2.1 Rewrite `tests/smoke/CMakeLists.txt`, `tests/smoke/CheckNgspiceDiscovery.cmake` and `tests/smoke/ngspice_fixture/` for `cmake/RequireNgspice.cmake` (D5): the five cases keep their meaning, the fake prefixes replace the `pkg-config` fixtures, and the reconfigure cases cover a stale `Ngspice_DIR`. Add a stub `cmake/RequireNgspice.cmake` that fails every configure. Verify that `ctest --preset headless -R Ngspice` builds and that the cases expecting success fail
+- [x] 2.2 Verify that the cases expecting failure fail for the right reason, that is, they match the message of D5 only once it exists, and that `BuildSmokeTests` still passes
 
 ## 3. Approval stop
 
-- [ ] 3.1 Stop and wait until `@developer` approves the tests of group 2 in chat (`AGENTS.md` §4). Record the approval in the status log of the backlog task of this change
+- [x] 3.1 Stop and wait until `@developer` approves the tests of group 2 in chat (`AGENTS.md` §4). Record the approval in the status log of the backlog task of this change
 
 ## 4. Discovery module
 
-- [ ] 4.1 Implement `cmake/RequireNgspice.cmake` (D4, D5): unset the cached `Ngspice_DIR`, call `find_package(Ngspice 45.2 EXACT CONFIG QUIET)` and fail with the message of D5. Verify `ctest --preset headless -R Ngspice` passes with the fake prefixes
+- [x] 4.1 Implement `cmake/RequireNgspice.cmake` (D4, D5): unset the cached `Ngspice_DIR`, call `find_package(Ngspice 45.2 EXACT CONFIG QUIET)` and fail with the message of D5. Verify `ctest --preset headless -R Ngspice` passes with the fake prefixes
 
 ## 5. Overlay port
 

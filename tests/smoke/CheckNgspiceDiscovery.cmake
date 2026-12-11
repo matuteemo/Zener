@@ -1,9 +1,9 @@
-function(configure_fixture pc_dir result_variable errors_variable)
-    file(MAKE_DIRECTORY "${pc_dir}")
+function(configure_fixture prefix_dir result_variable errors_variable)
+    file(MAKE_DIRECTORY "${prefix_dir}")
 
     execute_process(
-        COMMAND ${CMAKE_COMMAND} -E env PKG_CONFIG_LIBDIR=${pc_dir} PKG_CONFIG_PATH=
-                ${CMAKE_COMMAND} -S ${FIXTURE_DIR} -B ${BUILD_DIR} -DZENER_CMAKE_DIR=${ZENER_CMAKE_DIR}
+        COMMAND ${CMAKE_COMMAND} -S ${FIXTURE_DIR} -B ${BUILD_DIR}
+                -DZENER_CMAKE_DIR=${ZENER_CMAKE_DIR} -DCMAKE_PREFIX_PATH=${prefix_dir}
         RESULT_VARIABLE result
         ERROR_VARIABLE errors
         OUTPUT_QUIET)
@@ -15,17 +15,17 @@ endfunction()
 
 file(REMOVE_RECURSE "${BUILD_DIR}")
 
-if(RECONFIGURE_PC_DIR)
-    configure_fixture("${PC_DIR}" initial_result initial_errors)
+if(RECONFIGURE_PREFIX_DIR)
+    configure_fixture("${PREFIX_DIR}" initial_result initial_errors)
     if(NOT initial_result EQUAL 0)
         message(FATAL_ERROR "initial configuration failed but was expected to succeed:\n${initial_errors}")
     endif()
-    set(final_pc_dir "${RECONFIGURE_PC_DIR}")
+    set(final_prefix_dir "${RECONFIGURE_PREFIX_DIR}")
 else()
-    set(final_pc_dir "${PC_DIR}")
+    set(final_prefix_dir "${PREFIX_DIR}")
 endif()
 
-configure_fixture("${final_pc_dir}" result errors)
+configure_fixture("${final_prefix_dir}" result errors)
 
 if(EXPECT STREQUAL "failure")
     if(result EQUAL 0)
