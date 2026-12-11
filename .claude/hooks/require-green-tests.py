@@ -11,6 +11,7 @@ GREEN_COMMAND = "cmake --build --preset headless && ctest --preset headless"
 CODE_PREFIXES = ("modules/", "apps/", "tests/", "cmake/", "tools/", "specs/schemas/")
 CODE_FILES = {"CMakeLists.txt", "CMakePresets.json", "vcpkg.json"}
 TEST_DEFINITION = re.compile(r"^\s*TEST(?:_F|_P)?\(\s*(\w+)\s*,\s*(\w+)\s*\)", re.MULTILINE)
+HEREDOC = re.compile(r"((?<!<)<<-?[ \t]*(['\"]?)(\w+)\2[^\n]*)\n.*?\n[ \t]*\3[ \t]*(?=\n|$)", re.DOTALL)
 RED_LINE = re.compile(r"Test +#\d+: +(\S+) [ .]*\*\*\*Failed")
 GIT_OPTIONS_WITH_VALUE = {"-C", "-c", "--git-dir", "--work-tree", "--namespace"}
 COMMIT_OPTIONS_WITH_VALUE = {
@@ -62,6 +63,10 @@ def read_request():
     from_agy = isinstance(tool_call, dict)
     command, project = agy_request(payload, tool_call) if from_agy else claude_request(payload)
     return (command if isinstance(command, str) else None), project, from_agy
+
+
+def strip_heredoc_bodies(command):
+    return HEREDOC.sub(r"\1", command)
 
 
 def tokenize(command):
@@ -250,6 +255,7 @@ def check_commit(repository, arguments):
 
 
 def check(command, project):
+    command = strip_heredoc_bodies(command)
     if "commit" not in command:
         return
     try:

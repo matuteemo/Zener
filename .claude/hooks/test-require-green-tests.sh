@@ -155,6 +155,53 @@ record_red AddTests.NewBehaviour
 expect "a commit after cd is checked normally" allow yes "" \
     "$(run_gate "cd '$project' && git commit -m 'Add sub'" "$passing_suite")"
 
+heredoc_file_commit=$'git commit -q -F - <<\'EOF\'\nAdd sub\n\nBody with "double quotes", it\'s an apostrophe and a $dollar.\nEOF'
+heredoc_substitution_commit=$'git commit -m "$(cat <<\'EOF\'\nAdd sub\n\nMatches the "Test Failed. line, it\'s an apostrophe.\nEOF\n)"'
+
+change_production
+git_in add -A
+expect "a heredoc commit message is parsed, so production code without tests is denied as not atomic" deny no "atomic" \
+    "$(run_gate "$heredoc_file_commit" "$passing_suite")"
+
+change_production
+add_test TEST AddTests NewBehaviour
+git_in add -A
+record_red AddTests.NewBehaviour
+expect "a commit message from a heredoc on stdin is checked normally" allow yes "" \
+    "$(run_gate "$heredoc_file_commit" "$passing_suite")"
+
+change_production
+add_test TEST AddTests NewBehaviour
+git_in add -A
+record_red AddTests.NewBehaviour
+expect "a command substitution heredoc message with double quotes is checked normally" allow yes "" \
+    "$(run_gate "$heredoc_substitution_commit" "$passing_suite")"
+
+change_production
+add_test TEST AddTests NewBehaviour
+git_in add -A
+expect "a heredoc commit message does not skip the never-red check" deny no "AddTests.NewBehaviour" \
+    "$(run_gate "$heredoc_file_commit" "$passing_suite")"
+
+change_production
+add_test TEST AddTests NewBehaviour
+record_red AddTests.NewBehaviour
+expect "a heredoc commit chained after another command is denied as chained, not as unparsable" deny no "separate" \
+    "$(run_gate "git add -A && $heredoc_file_commit" "$passing_suite")"
+
+change_production
+add_test TEST AddTests NewBehaviour
+git_in add -A
+record_red AddTests.NewBehaviour
+expect "a tab-indented heredoc with a dash and an unquoted delimiter is stripped too" allow yes "" \
+    "$(run_gate $'git commit -F - <<-END\n\tAdd sub\n\tit\'s "quoted"\n\tEND' "$passing_suite")"
+
+change_production
+add_test TEST AddTests NewBehaviour
+git_in add -A
+expect "text inside a heredoc body that looks like git commit is not a commit" allow no "" \
+    "$(run_gate $'cat <<\'EOF\' > notes.txt\ngit commit -m "never run"\nEOF' "$passing_suite")"
+
 for payload in "" "not json" "{}"; do
     output="$(printf '%s' "$payload" | CLAUDE_PROJECT_DIR="$project" python3 "$gate" 2>&1)" ||
         fail "input '$payload' must exit 0" "$output"
