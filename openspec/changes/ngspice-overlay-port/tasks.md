@@ -34,8 +34,8 @@
 
 ## 7. Documentation and follow-up
 
-- [ ] 7.1 Update `docs/Proposal.md` §4.5 to drop the temporary system-package exception, and the prerequisites of `docs/backlog/tasks/TASK-001-headless-cmake-vcpkg.md`. Verify no file outside `openspec/changes/archive/` still names `FindSystemNgspice` or `libngspice0-dev`, with `grep -rn`
-- [ ] 7.2 Verify `grep -rn '//\|/\*'` finds no comment in the new `cmake/` and `tests/smoke/` files, and every new file is at most 500 lines. Comments in the patch file and in `portfile.cmake` are the only exception, if the format needs them; list them for `@developer`
+- [x] 7.1 Update `docs/Proposal.md` §4.5 to drop the temporary system-package exception, and the prerequisites of `docs/backlog/tasks/TASK-001-headless-cmake-vcpkg.md`. Verify no file outside `openspec/changes/archive/` still names `FindSystemNgspice` or `libngspice0-dev`, with `grep -rn`
+- [x] 7.2 Verify `grep -rn '//\|/\*'` finds no comment in the new `cmake/` and `tests/smoke/` files, and every new file is at most 500 lines. Comments in the patch file and in `portfile.cmake` are the only exception, if the format needs them; list them for `@developer`
 
 ## Workflow follow-up
 

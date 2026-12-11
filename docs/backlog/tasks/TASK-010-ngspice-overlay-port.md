@@ -61,3 +61,4 @@ Write the discovery tests before `cmake/RequireNgspice.cmake` (`AGENTS.md` §4):
 * 2026-12-11 | todo | @claude — @developer approved the group 2 discovery tests in chat; implemented cmake/RequireNgspice.cmake
 * 2026-12-11 | todo | @claude — Overlay port builds from the pinned tarball in 1.7 min; ASan reproducer shows the two 1-byte leaks with the Ubuntu library and none with the patched one
 * 2026-12-11 | todo | @claude — Build switched to RequireNgspice; headless 41/41, asan 41/41, tsan 19/19; worker CSVs identical to the system library on the three reference circuits; worker links the vcpkg libngspice and no libgomp
+* 2026-12-11 | todo | @claude — Docs updated (Proposal §4.5, TASK-001 prerequisites); all 16 OpenSpec tasks done; waiting for the pull request review and the TASK-005 rebase
