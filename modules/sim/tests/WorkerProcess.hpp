@@ -8,6 +8,7 @@
 #include <unistd.h>
 
 #include <algorithm>
+#include <cmath>
 #include <cstddef>
 #include <cstdlib>
 #include <filesystem>
@@ -85,6 +86,23 @@ inline Csv parseCsv(const std::string& text)
         csv.rows.push_back(row);
     }
     return csv;
+}
+
+inline double sampleAt(const Csv& csv, const std::string& name, double time)
+{
+    const std::vector<double> times = csv.column("time");
+    const std::vector<double> values = csv.column(name);
+    if (times.empty() || values.size() != times.size() || time < times.front() || time > times.back()) {
+        ADD_FAILURE() << "cannot sample " << name << " at " << time;
+        return NAN;
+    }
+    const auto right = static_cast<std::size_t>(std::ranges::lower_bound(times, time) - times.begin());
+    if (times[right] == time) {
+        return values[right];
+    }
+    const std::size_t left = right - 1;
+    const double fraction = (time - times[left]) / (times[right] - times[left]);
+    return values[left] + fraction * (values[right] - values[left]);
 }
 
 struct WorkerRun {
