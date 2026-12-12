@@ -1,5 +1,7 @@
 #pragma once
 
+#include "InputSchedule.hpp"
+
 #include <optional>
 #include <string>
 #include <vector>
@@ -11,6 +13,6 @@ struct SignalVector {
     std::vector<double> values;
 };
 
-std::optional<std::vector<SignalVector>> simulate(std::vector<std::string> netlist);
+std::optional<std::vector<SignalVector>> simulate(std::vector<std::string> netlist, InputSchedule schedule);
 
 }
