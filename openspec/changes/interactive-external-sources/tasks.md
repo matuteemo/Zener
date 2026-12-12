@@ -16,19 +16,19 @@ Acceptance criteria and audit checklist live in `docs/backlog/tasks/TASK-005-int
 
 ## 3. Registry
 
-- [ ] 3.1 Implement the seqlock slots, `publish`, `valueAt`, `snapshot` and the `is_always_lock_free` checks (D2, D3). Verify `ctest --preset headless -R InteractiveExternalSourceRegistry` passes and `ctest --preset tsan -R InteractiveExternalSourceRegistry` passes with no data race reported
+- [x] 3.1 Implement the seqlock slots, `publish`, `valueAt`, `snapshot` and the `is_always_lock_free` checks (D2, D3). Verify `ctest --preset headless -R InteractiveExternalSourceRegistry` passes and `ctest --preset tsan -R InteractiveExternalSourceRegistry` passes with no data race reported
 
 ## 4. Schedule and worker
 
-- [ ] 4.1 Implement `InputSchedule` parsing, validation, lowercasing, stable sorting and playback (D4, D5), and link `nlohmann_json::nlohmann_json` privately to `sim_worker`. Verify it builds under `headless`
-- [ ] 4.2 Parse the optional `--inputs` option and update the usage text (D7). Verify `WorkerDcDividerTests` still passes unchanged
-- [ ] 4.3 Register `onVoltage` and `onCurrent` with `ngSpice_Init_Sync`, play the schedule in them and report sources that were never requested (D1, D5). Verify `ctest --preset headless -R InteractiveExternalSource --output-on-failure` passes
+- [x] 4.1 Implement `InputSchedule` parsing, validation, lowercasing, stable sorting and playback (D4, D5), and link `nlohmann_json::nlohmann_json` privately to `sim_worker`. Verify it builds under `headless`
+- [x] 4.2 Parse the optional `--inputs` option and update the usage text (D7). Verify `WorkerDcDividerTests` still passes unchanged
+- [x] 4.3 Register `onVoltage` and `onCurrent` with `ngSpice_Init_Sync`, play the schedule in them and report sources that were never requested (D1, D5). Verify `ctest --preset headless -R InteractiveExternalSource --output-on-failure` passes
 
 ## 5. Integration checks
 
 - [ ] 5.1 Verify the full suites pass under `headless` and `asan`, and under `tsan` with `ngspice` excluded
-- [ ] 5.2 Verify `grep -rn '//\|/\*'` finds no comments in the new and changed files, `ExternalSourceRegistry.hpp` includes no `ngspice` header, and every file is at most 500 lines
-- [ ] 5.3 Update the `TASK-005` verification command to `-R InteractiveExternalSource`, add the registry test file to its target files, and set `openspec: interactive-external-sources` in its frontmatter
+- [x] 5.2 Verify `grep -rn '//\|/\*'` finds no comments in the new and changed files, `ExternalSourceRegistry.hpp` includes no `ngspice` header, and every file is at most 500 lines
+- [x] 5.3 Update the `TASK-005` verification command to `-R InteractiveExternalSource`, add the registry test file to its target files, and set `openspec: interactive-external-sources` in its frontmatter
 
 ## Workflow follow-up
 

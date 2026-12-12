@@ -54,6 +54,19 @@ int onControlledExit(int status, NG_BOOL, NG_BOOL, int, void*)
     return 0;
 }
 
+struct Playback {
+    InputSchedule& schedule;
+    ExternalSourceRegistry& registry;
+};
+
+int onExternalSource(double* value, double time, char* name, int, void* userData)
+{
+    auto& playback = *static_cast<Playback*>(userData);
+    playback.schedule.publishDue(playback.registry, time);
+    *value = playback.registry.valueAt(name, time);
+    return 0;
+}
+
 void command(std::string text)
 {
     ngSpice_Command(text.data());
@@ -108,6 +121,18 @@ std::optional<std::vector<SignalVector>> withTimeFirst(std::vector<SignalVector>
     return vectors;
 }
 
+std::optional<std::vector<SignalVector>> checkedSources(const InputSchedule& schedule,
+                                                       const ExternalSourceRegistry& registry,
+                                                       std::optional<std::vector<SignalVector>> result)
+{
+    for (const auto& source : schedule.sources()) {
+        if (!registry.requested(source)) {
+            return fail("invalid input schedule: '" + source + "' is not declared external in the netlist");
+        }
+    }
+    return result;
+}
+
 std::optional<std::vector<SignalVector>> collectResult()
 {
     const std::string plot = ngSpice_CurPlot();
@@ -127,7 +152,7 @@ std::optional<std::vector<SignalVector>> collectResult()
 
 }
 
-std::optional<std::vector<SignalVector>> simulate(std::vector<std::string> netlist)
+std::optional<std::vector<SignalVector>> simulate(std::vector<std::string> netlist, InputSchedule schedule)
 {
     if (netlist.empty()) {
         return fail("the netlist is empty");
@@ -138,7 +163,11 @@ std::optional<std::vector<SignalVector>> simulate(std::vector<std::string> netli
     }
     lines.push_back(nullptr);
 
+    ExternalSourceRegistry registry(schedule.sources());
+    Playback playback{schedule, registry};
+    int identifier = 0;
     ngSpice_Init(onOutput, nullptr, onControlledExit, nullptr, nullptr, nullptr, nullptr);
+    ngSpice_Init_Sync(onExternalSource, onExternalSource, nullptr, &identifier, &playback);
     ngSpice_Circ(lines.data());
     if (!session.broken()) {
         command("run");
@@ -149,7 +178,7 @@ std::optional<std::vector<SignalVector>> simulate(std::vector<std::string> netli
     auto result = collectResult();
     command("destroy all");
     command("remcirc");
-    return result;
+    return checkedSources(schedule, registry, std::move(result));
 }
 
 }

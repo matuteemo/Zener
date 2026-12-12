@@ -25,6 +25,7 @@ constexpr int usageError = 2;
 struct Arguments {
     fs::path netlist;
     fs::path output;
+    fs::path inputs;
 };
 
 std::optional<Arguments> parseArguments(int argc, char** argv)
@@ -36,12 +37,16 @@ std::optional<Arguments> parseArguments(int argc, char** argv)
             arguments.netlist = argv[index + 1];
         } else if (option == "--output") {
             arguments.output = argv[index + 1];
+        } else if (option == "--inputs") {
+            arguments.inputs = argv[index + 1];
         }
     }
-    if (argc != 5 || arguments.netlist.empty() || arguments.output.empty()) {
+    const bool hasInputs = !arguments.inputs.empty();
+    if (argc != (hasInputs ? 7 : 5) || arguments.netlist.empty() || arguments.output.empty()) {
         return std::nullopt;
     }
-    return Arguments{fs::absolute(arguments.netlist), fs::absolute(arguments.output)};
+    return Arguments{fs::absolute(arguments.netlist), fs::absolute(arguments.output),
+                     hasInputs ? fs::absolute(arguments.inputs) : fs::path{}};
 }
 
 std::optional<std::vector<std::string>> readLines(const fs::path& path)
@@ -121,18 +126,32 @@ int fail(const std::string& reason)
     return failure;
 }
 
-int run(const Arguments& arguments)
+bool overwrites(const fs::path& output, const fs::path& input)
 {
     std::error_code notComparable;
-    if (fs::equivalent(arguments.netlist, arguments.output, notComparable)) {
+    return !input.empty() && fs::equivalent(input, output, notComparable);
+}
+
+InputSchedule loadSchedule(const fs::path& path)
+{
+    return path.empty() ? InputSchedule{} : InputSchedule::load(path);
+}
+
+int run(const Arguments& arguments)
+{
+    if (overwrites(arguments.output, arguments.netlist)) {
         return fail("the output would overwrite the netlist");
+    }
+    if (overwrites(arguments.output, arguments.inputs)) {
+        return fail("the output would overwrite the input schedule");
     }
     auto netlist = readLines(arguments.netlist);
     if (!netlist) {
         return fail("cannot read " + arguments.netlist.string());
     }
+    auto schedule = loadSchedule(arguments.inputs);
     const IsolatedHome home;
-    const auto result = simulate(std::move(*netlist));
+    const auto result = simulate(std::move(*netlist), std::move(schedule));
     if (!result) {
         return failure;
     }
@@ -149,10 +168,12 @@ int runWorker(int argc, char** argv)
     try {
         const auto arguments = parseArguments(argc, argv);
         if (!arguments) {
-            std::cerr << "usage: zener-spice-worker --netlist <file> --output <file.csv>\n";
+            std::cerr << "usage: zener-spice-worker --netlist <file> --output <file.csv> [--inputs <schedule.json>]\n";
             return usageError;
         }
         return run(*arguments);
+    } catch (const InvalidSchedule& error) {
+        return fail(std::string("invalid input schedule: ") + error.what());
     } catch (const std::exception& error) {
         return fail(error.what());
     }
