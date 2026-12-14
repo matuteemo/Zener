@@ -50,7 +50,7 @@ Write the discovery tests before `cmake/RequireNgspice.cmake` (`AGENTS.md` §4):
 * [x] The license of the upstream tarball is audited; HiSIM terms accepted by @developer, review due before Phase 4 packaging
 
 ## Audit Checklist
-* [x] Dependency respects `AGENTS.md` §4 (pinned version, GPLv3-compatible, developer-approved)
+* [x] Dependency respects `AGENTS.md` §4 (pinned version, developer-approved, GPLv3-compatible except HiSIM: risk accepted by @developer, review due before Phase 4 packaging)
 * [x] No file under `modules/` or `apps/` changed
 * [x] Tests written first and untouched to force a pass (`AGENTS.md` §4)
 * [x] Zero code comments (`AGENTS.md` §4)
@@ -63,3 +63,4 @@ Write the discovery tests before `cmake/RequireNgspice.cmake` (`AGENTS.md` §4):
 * 2026-12-11 | todo | @claude — Build switched to RequireNgspice; headless 41/41, asan 41/41, tsan 19/19; worker CSVs identical to the system library on the three reference circuits; worker links the vcpkg libngspice and no libgomp
 * 2026-12-11 | todo | @claude — Docs updated (Proposal §4.5, TASK-001 prerequisites); all 16 OpenSpec tasks done; waiting for the pull request review and the TASK-005 rebase
 * 2026-12-14 | audit | @antigravity — Audited PR #14, added `if(NOT TARGET Ngspice::Ngspice)` guard and `LicenseRef-HiSIM` in `ports/ngspice/`, verified clean vcpkg build (`headless` 41/41, `asan` 41/41, `tsan` 19/19, `ldd` linked to `vcpkg_installed` without `libgomp`); ready for merge and `TASK-005` rebase (see `docs/sync/010`)
+* 2026-12-14 | audit | @claude — The port now installs the HiSIM notices of `hisim2`, `hisimhv1` and `hisimhv2` in its `copyright` file; the license item of the Audit Checklist states that HiSIM compatibility is not confirmed (see `docs/sync/010`, `[NGP-03]`)
