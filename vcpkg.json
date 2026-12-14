@@ -3,7 +3,11 @@
   "name": "zener",
   "version-string": "0.0.0",
   "builtin-baseline": "9eec002df1cd109f8f104cd966a763daf9751489",
-  "dependencies": ["gtest", "nlohmann-json"],
+  "dependencies": [
+    "gtest",
+    "nlohmann-json",
+    { "name": "ngspice", "platform": "linux" }
+  ],
   "overrides": [
     { "name": "gtest", "version": "1.18.0" },
     { "name": "nlohmann-json", "version": "3.12.0", "port-version": 2 }

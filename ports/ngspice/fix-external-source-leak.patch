@@ -1,0 +1,22 @@
+diff --git a/src/spicelib/devices/isrc/isrcpar.c b/src/spicelib/devices/isrc/isrcpar.c
+--- a/src/spicelib/devices/isrc/isrcpar.c
++++ b/src/spicelib/devices/isrc/isrcpar.c
+@@ -251,6 +251,7 @@
+         case ISRC_EXTERNAL: {
+             here->ISRCfunctionType = EXTERNAL;
+             here->ISRCfuncTGiven = TRUE;
++            tfree(value->sValue);
+             /* no coefficients
+             copy_coeffs(here, value);
+             */
+diff --git a/src/spicelib/devices/vsrc/vsrcpar.c b/src/spicelib/devices/vsrc/vsrcpar.c
+--- a/src/spicelib/devices/vsrc/vsrcpar.c
++++ b/src/spicelib/devices/vsrc/vsrcpar.c
+@@ -289,6 +289,7 @@
+         case VSRC_EXTERNAL: {
+             here->VSRCfunctionType = EXTERNAL;
+             here->VSRCfuncTGiven = TRUE;
++            tfree(value->sValue);
+             /* no coefficients
+             copy_coeffs(here, value);
+             */

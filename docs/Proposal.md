@@ -301,7 +301,7 @@ flowchart BT
 
 ### 4.5 Build, Dependencies & Schema Sync
 
-* **Dependencies:** **vcpkg in manifest mode** (`vcpkg.json` with pinned versions), integrated with `CMakePresets.json`. Reproducible builds locally and in CI, and the same setup for Windows/macOS in Phase 4. **Temporary exception:** `libngspice` comes from the system package (Ubuntu `libngspice0-dev` 45.2), because the vcpkg `ngspice` port does not support Linux; an overlay port must replace it before CI and AppImage packaging.
+* **Dependencies:** **vcpkg in manifest mode** (`vcpkg.json` with pinned versions), integrated with `CMakePresets.json`. Reproducible builds locally and in CI, and the same setup for Windows/macOS in Phase 4. `libngspice` 45.2 is built on Linux by an overlay port in `ports/ngspice/`, because the vcpkg `ngspice` port is Windows-only; the overlay patches a memory leak of external sources. Windows and macOS keep that gap until Phase 4.
 * **Presets:** `debug`, `release`, `headless` (no Qt GUI: builds only `zener-mcp`, `zener-spice-worker` and the domain), `asan` (address and undefined-behavior sanitizers) and `tsan` (thread sanitizer).
 * **Schema → code:** `specs/schemas/*.json` is the source of truth. A **code generator** in `tools/` produces, at build time, the C++ command/IR structs with their JSON serialization and the MCP base tool definitions. **Conformance tests** validate that everything serialized by the C++ code matches the schemas. Generated code is never edited by hand.
 

@@ -60,7 +60,7 @@ The two agents are complementary: each owns its area, and every boundary crossin
 ## 4. Scope, Dependencies & Quality
 
 * **Phase discipline**: Implement only what belongs to the current phase in `docs/Proposal.md` §8. Anything from a later phase requires explicit user approval.
-* **Dependencies**: Managed with **vcpkg in manifest mode**. Every new dependency goes into `vcpkg.json` with a pinned version, must be compatible with **GNU GPLv3**, and needs user approval. The only temporary exception is the system `libngspice` (`docs/Proposal.md` §4.5).
+* **Dependencies**: Managed with **vcpkg in manifest mode**. Every new dependency goes into `vcpkg.json` with a pinned version, must be compatible with **GNU GPLv3**, and needs user approval.
 * **Build presets**: Use the presets in `CMakePresets.json` (`debug`, `release`, `headless`, `asan`, `tsan`). The `headless` preset must always build without Qt.
 * **Test first**: Write the test before the code. Every functional change must include or update unit tests (and reference circuits / headless MCP tests when applicable) tracing back to the requirements and scenarios in `openspec/specs/`.
 * **Unit test rules**: every agent writes and reviews C++ unit tests following `docs/build/2026-12-08_build_test-rules.md`. Read it before touching tests.

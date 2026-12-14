@@ -25,10 +25,10 @@ Set up the minimal C++20 CMake build system, presets (`debug`, `release`, `headl
   * `CMakePresets.json` defining `debug`, `release`, `headless`, `asan`, and `tsan`. No preset builds a UI in this sprint.
   * `cmake/CompilerWarnings.cmake`, `cmake/Sanitizers.cmake`, and an LSan suppressions file for the uninstrumented `libngspice` (suppressions limited to that library).
   * `vcpkg.json` in manifest mode pinning `gtest` and `nlohmann-json` with `builtin-baseline` and `overrides` (both approved by `@developer`).
-  * `libngspice` from Ubuntu `libngspice0-dev` 45.2 through `pkg-config` (`ngspice.pc`), failing configuration on any other version. Temporary exception to vcpkg (`docs/Proposal.md` §4.5); the vcpkg `ngspice` port does not support Linux.
+  * `libngspice` from Ubuntu `libngspice0-dev` 45.2 through `pkg-config` (`ngspice.pc`), failing configuration on any other version. Temporary exception to vcpkg (`docs/Proposal.md` §4.5), replaced by the overlay port of `TASK-010`.
   * CTest labels: `timing` (excluded from the `asan` and `tsan` test presets), `ngspice` for every test that runs the uninstrumented `libngspice` (excluded from `tsan`), and `measurement` (excluded from all presets; run on demand).
   * Minimal GTest smoke test registered with CTest.
-* **Prerequisites (developer machine):** vcpkg installed with `VCPKG_ROOT` set; `libngspice0-dev` installed.
+* **Prerequisites (developer machine):** vcpkg installed with `VCPKG_ROOT` set. `libngspice` is built by the overlay port of `TASK-010`, so `libngspice0-dev` and `pkg-config` are no longer needed.
 * **Out of scope:**
   * Qt 6 dependencies, `zener-ui`, `pcb`, `render3d`, GitHub Actions CI workflows, AppImage packaging, a vcpkg overlay port for `ngspice`.
 
@@ -74,3 +74,4 @@ Write the test before wiring production targets (`AGENTS.md` §4):
 * 2026-12-05 | audit | @claude — Acceptance criteria met and audit findings applied; ready for `@antigravity` audit checklist and `@developer` review
 * 2026-12-05 | audit | @antigravity — Audit checklist passed (7/7 CTest across headless/asan/tsan/debug/release, zero forbidden dependencies, GPLv3-compatible licenses verified, zero code comments); ready for `@developer` approval to move to done
 * 2026-12-06 | done | @claude — Approved by @developer; OpenSpec change `bootstrap-headless-build` archived as `openspec/changes/archive/2026-12-06-bootstrap-headless-build`
+* 2026-12-11 | done | @claude — Prerequisites and the `libngspice` exception updated: `TASK-010` replaces the system package and `FindSystemNgspice.cmake` with an overlay port and `RequireNgspice.cmake`

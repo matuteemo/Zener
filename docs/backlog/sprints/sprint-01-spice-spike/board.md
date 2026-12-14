@@ -5,7 +5,7 @@ phase: mvp
 status: draft
 start_date: null
 end_date: null
-updated: 2026-12-10
+updated: 2026-12-14
 signed_by: "@antigravity"
 ---
 
@@ -36,12 +36,15 @@ flowchart TD
     T7["TASK-007: Wall-clock pacing & op-amp"]
     T8["TASK-008: Spike report & sim OpenSpec"]
     T9["TASK-009: sim_ipc ring buffer & protocol"]
+    T10["TASK-010: ngspice overlay port"]
 
     T1 --> T2
     T1 --> T3
     T2 --> T9
     T9 --> T6
     T3 --> T4
+    T1 --> T10
+    T10 --> T5
     T4 --> T5
     T5 --> T6
     T6 --> T7
@@ -65,7 +68,7 @@ flowchart TD
 * *(empty)*
 
 ### Audit
-* *(empty)*
+* [TASK-010](../../tasks/TASK-010-ngspice-overlay-port.md) — Build libngspice 45.2 from source through a vcpkg overlay port with the external-source leak patched | owner: `claude` | auditor: `antigravity` | status: `audit` (2026-12-14, @antigravity)
 
 ### Blocked
 * *(empty)*
@@ -77,7 +80,7 @@ flowchart TD
 * [TASK-004](../../tasks/TASK-004-reference-circuits-rc-and-rectifier.md) — Validate transient accuracy on RC step charge and half-wave diode-LED rectifier | owner: `claude` | auditor: `antigravity` | status: `done` (2026-12-10, @antigravity)
 
 ## Exit Criteria
-* [ ] All 9 tasks reach `done` with GTest suites passing under `headless` and `asan`; non-`ngspice` tests also under `tsan`
+* [ ] All 10 tasks reach `done` with GTest suites passing under `headless` and `asan`; non-`ngspice` tests also under `tsan`
 * [ ] Cross-agent audits completed by `@antigravity`
 * [ ] Spike report and `openspec/changes/define-sim-module-spec/` approved by `@developer`
 
