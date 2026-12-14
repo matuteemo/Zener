@@ -26,7 +26,7 @@ Acceptance criteria and audit checklist live in `docs/backlog/tasks/TASK-005-int
 
 ## 5. Integration checks
 
-- [ ] 5.1 Verify the full suites pass under `headless` and `asan`, and under `tsan` with `ngspice` excluded
+- [x] 5.1 Verify the full suites pass under `headless` and `asan`, and under `tsan` with `ngspice` excluded
 - [x] 5.2 Verify `grep -rn '//\|/\*'` finds no comments in the new and changed files, `ExternalSourceRegistry.hpp` includes no `ngspice` header, and every file is at most 500 lines
 - [x] 5.3 Update the `TASK-005` verification command to `-R InteractiveExternalSource`, add the registry test file to its target files, and set `openspec: interactive-external-sources` in its frontmatter
 

@@ -67,10 +67,11 @@ flowchart TD
 * *(empty)*
 
 ### Audit
+* [TASK-005](../../tasks/TASK-005-interactive-external-sources.md) — Implement hot interactive inputs via ngspice external sources (GetVSRCData / GetISRCData) | owner: `claude` | auditor: `antigravity` | status: `audit` (2026-12-14, @claude)
 * [TASK-010](../../tasks/TASK-010-ngspice-overlay-port.md) — Build libngspice 45.2 from source through a vcpkg overlay port with the external-source leak patched | owner: `claude` | auditor: `antigravity` | status: `audit` (2026-12-14, @antigravity)
 
 ### Blocked
-* [TASK-005](../../tasks/TASK-005-interactive-external-sources.md) — Implement hot interactive inputs via ngspice external sources (GetVSRCData / GetISRCData) | owner: `claude` | auditor: `antigravity` | status: `blocked` (2026-12-11, @claude)
+* *(empty)*
 
 ### Done
 * [TASK-001](../../tasks/TASK-001-headless-cmake-vcpkg.md) — Bootstrap headless CMake build, presets, vcpkg manifest and system libngspice | owner: `claude` | auditor: `antigravity` | status: `done` (2026-12-06, @claude)

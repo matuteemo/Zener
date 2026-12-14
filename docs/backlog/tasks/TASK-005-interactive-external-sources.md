@@ -6,8 +6,8 @@ sprint: sprint-01-spice-spike
 module: sim
 owner: claude
 auditor: antigravity
-status: blocked
-updated: 2026-12-11
+status: audit
+updated: 2026-12-14
 signed_by: "@claude"
 depends_on: ["TASK-004", "TASK-010"]
 openspec: interactive-external-sources
@@ -49,16 +49,16 @@ Write the stress and accuracy test before implementing the external-source callb
 * Verification command: `cmake --build --preset headless && ctest --preset headless -R InteractiveExternalSource --output-on-failure`
 
 ## Acceptance Criteria
-* [ ] External sources update live during `.tran` without halting or restarting `ngspice`
-* [ ] Rapid switch toggling and potentiometer sweeping converge reliably with zero aborts
-* [ ] Passes cleanly under `headless` and `asan` presets with no data race reported by the `tsan` preset
+* [x] External sources update live during `.tran` without halting or restarting `ngspice`
+* [x] Rapid switch toggling and potentiometer sweeping converge reliably with zero aborts
+* [x] Passes cleanly under `headless` and `asan` presets with no data race reported by the `tsan` preset
 
 ## Audit Checklist
-* [ ] Uses `EXTERNAL` sources + `GetVSRCData`/`GetISRCData` per `docs/Proposal.md` §3 (`zener-sim`) and `AGENTS.md` §3.7
-* [ ] `ExternalSourceRegistry` is header-only with no ngspice include, so its unit test links no `libngspice`
-* [ ] Callback state handoff uses lock-free atomics (no mutex contention inside ngspice inner loop)
-* [ ] Tests written first and untouched to force a pass (`AGENTS.md` §4)
-* [ ] Zero code comments (`AGENTS.md` §4)
+* [x] Uses `EXTERNAL` sources + `GetVSRCData`/`GetISRCData` per `docs/Proposal.md` §3 (`zener-sim`) and `AGENTS.md` §3.7
+* [x] `ExternalSourceRegistry` is header-only with no ngspice include, so its unit test links no `libngspice`
+* [x] Callback state handoff uses lock-free atomics (no mutex contention inside ngspice inner loop)
+* [x] Tests written first and untouched to force a pass (`AGENTS.md` §4)
+* [x] Zero code comments (`AGENTS.md` §4)
 
 ## Status Log
 * 2026-12-05 | todo | @antigravity — Drafted for Sprint 01 (pending @developer approval)
@@ -67,3 +67,4 @@ Write the stress and accuracy test before implementing the external-source callb
 * 2026-12-11 | in-progress | @claude — Developer approved the group 1 tests in chat, with `IPOT` as the wiper control to cover `GetISRCData`
 * 2026-12-11 | in-progress | @claude — Implemented registry, schedule and worker callbacks; `headless` 67/67 and `tsan` clean; `asan` blocked by a 1-byte `libngspice` leak on `external` sources, waiting for @developer decision
 * 2026-12-11 | blocked | @claude — Task 5.1 (`asan`) waits for `TASK-010`, the patched `libngspice` overlay port chosen by @developer; resume after the merge by rebasing onto `develop`
+* 2026-12-14 | audit | @claude — Rebased onto `develop` after `TASK-010` merged (PR #14); clean build with the patched `libngspice`: `asan` 67/67 with no suppression, `headless` 67/67, `tsan` 26/26; checklist ticked from the @antigravity review in `docs/sync/009`; waiting for its final sign-off and @developer approval
