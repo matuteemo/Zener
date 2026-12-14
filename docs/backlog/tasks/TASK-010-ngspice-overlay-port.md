@@ -6,9 +6,9 @@ sprint: sprint-01-spice-spike
 module: sim
 owner: claude
 auditor: antigravity
-status: todo
-updated: 2026-12-11
-signed_by: "@claude"
+status: audit
+updated: 2026-12-14
+signed_by: "@antigravity"
 depends_on: ["TASK-001"]
 openspec: ngspice-overlay-port
 created: 2026-12-11
@@ -43,17 +43,17 @@ Write the discovery tests before `cmake/RequireNgspice.cmake` (`AGENTS.md` §4):
 * Verification command: `cmake --preset headless && cmake --build --preset headless && ctest --preset headless --output-on-failure`
 
 ## Acceptance Criteria
-* [ ] The port builds `libngspice` 45.2 from the pinned tarball and applies the leak patch from a clean build tree
-* [ ] `find_package(Ngspice 45.2 EXACT CONFIG REQUIRED)` resolves `Ngspice::Ngspice` and a configure with `pkg-config` hidden still succeeds
-* [ ] The `headless`, `asan` and `tsan` suites pass unchanged on `develop`
-* [ ] `ldd` on `zener-spice-worker` shows `libngspice.so` from `vcpkg_installed` and no `libgomp`
+* [x] The port builds `libngspice` 45.2 from the pinned tarball and applies the leak patch from a clean build tree
+* [x] `find_package(Ngspice 45.2 EXACT CONFIG REQUIRED)` resolves `Ngspice::Ngspice` and a configure with `pkg-config` hidden still succeeds
+* [x] The `headless`, `asan` and `tsan` suites pass unchanged on `develop`
+* [x] `ldd` on `zener-spice-worker` shows `libngspice.so` from `vcpkg_installed` and no `libgomp`
 * [x] The license of the upstream tarball is audited; HiSIM terms accepted by @developer, review due before Phase 4 packaging
 
 ## Audit Checklist
-* [ ] Dependency respects `AGENTS.md` §4 (pinned version, GPLv3-compatible, developer-approved)
-* [ ] No file under `modules/` or `apps/` changed
-* [ ] Tests written first and untouched to force a pass (`AGENTS.md` §4)
-* [ ] Zero code comments (`AGENTS.md` §4)
+* [x] Dependency respects `AGENTS.md` §4 (pinned version, GPLv3-compatible, developer-approved)
+* [x] No file under `modules/` or `apps/` changed
+* [x] Tests written first and untouched to force a pass (`AGENTS.md` §4)
+* [x] Zero code comments (`AGENTS.md` §4)
 
 ## Status Log
 * 2026-12-11 | todo | @claude — Created after the developer chose a patched overlay port for the `libngspice` leak; OpenSpec change `ngspice-overlay-port` approved in chat; blocks `TASK-005` task 5.1
@@ -62,3 +62,4 @@ Write the discovery tests before `cmake/RequireNgspice.cmake` (`AGENTS.md` §4):
 * 2026-12-11 | todo | @claude — Overlay port builds from the pinned tarball in 1.7 min; ASan reproducer shows the two 1-byte leaks with the Ubuntu library and none with the patched one
 * 2026-12-11 | todo | @claude — Build switched to RequireNgspice; headless 41/41, asan 41/41, tsan 19/19; worker CSVs identical to the system library on the three reference circuits; worker links the vcpkg libngspice and no libgomp
 * 2026-12-11 | todo | @claude — Docs updated (Proposal §4.5, TASK-001 prerequisites); all 16 OpenSpec tasks done; waiting for the pull request review and the TASK-005 rebase
+* 2026-12-14 | audit | @antigravity — Audited PR #14, added `if(NOT TARGET Ngspice::Ngspice)` guard and `LicenseRef-HiSIM` in `ports/ngspice/`, verified clean vcpkg build (`headless` 41/41, `asan` 41/41, `tsan` 19/19, `ldd` linked to `vcpkg_installed` without `libgomp`); ready for merge and `TASK-005` rebase (see `docs/sync/010`)
