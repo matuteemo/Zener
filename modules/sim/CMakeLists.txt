@@ -8,11 +8,12 @@ zener_add_gtest(StreamSampleTests
     LIBRARIES sim_ipc)
 
 add_library(sim_worker STATIC
+    src/worker/InputSchedule.cpp
     src/worker/RunWorker.cpp
     src/worker/SpiceWorkerEngine.cpp)
 target_include_directories(sim_worker PUBLIC worker/include)
 target_compile_features(sim_worker PUBLIC cxx_std_20)
-target_link_libraries(sim_worker PRIVATE zener_options Ngspice::Ngspice)
+target_link_libraries(sim_worker PRIVATE zener_options Ngspice::Ngspice nlohmann_json::nlohmann_json)
 
 zener_add_gtest(WorkerDcDividerTests
     SOURCES tests/WorkerDcDividerTests.cpp
@@ -29,3 +30,15 @@ add_dependencies(TransientReferenceCircuitTests zener-spice-worker)
 target_compile_definitions(TransientReferenceCircuitTests PRIVATE
     ZENER_SPICE_WORKER_PATH="$<TARGET_FILE:zener-spice-worker>"
     ZENER_REFERENCE_CIRCUITS_DIR="${PROJECT_SOURCE_DIR}/tests/reference_circuits")
+
+zener_add_gtest(InteractiveExternalSourceTests
+    SOURCES tests/InteractiveExternalSourceTests.cpp
+    LABELS ngspice)
+add_dependencies(InteractiveExternalSourceTests zener-spice-worker)
+target_compile_definitions(InteractiveExternalSourceTests PRIVATE
+    ZENER_SPICE_WORKER_PATH="$<TARGET_FILE:zener-spice-worker>"
+    ZENER_REFERENCE_CIRCUITS_DIR="${PROJECT_SOURCE_DIR}/tests/reference_circuits")
+
+zener_add_gtest(InteractiveExternalSourceRegistryTests
+    SOURCES tests/InteractiveExternalSourceRegistryTests.cpp)
+target_include_directories(InteractiveExternalSourceRegistryTests PRIVATE src/worker)

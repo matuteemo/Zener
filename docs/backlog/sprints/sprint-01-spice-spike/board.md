@@ -58,7 +58,6 @@ flowchart TD
 
 ### Todo
 
-* [TASK-005](../../tasks/TASK-005-interactive-external-sources.md) — Implement hot interactive inputs via ngspice external sources (GetVSRCData / GetISRCData) | owner: `claude` | auditor: `antigravity` | status: `todo` (2026-12-05, @claude)
 * [TASK-006](../../tasks/TASK-006-sim-client-supervisor.md) — Build the SimClient supervisor and connect it to the worker over sim_ipc | owner: `claude` | auditor: `antigravity` | status: `todo` (2026-12-05, @claude)
 * [TASK-007](../../tasks/TASK-007-wall-clock-pacing-and-realtime-mode.md) — Validate wall-clock pacing (% real time) and Real-time mode on an op-amp circuit | owner: `claude` | auditor: `antigravity` | status: `todo` (2026-12-05, @claude)
 * [TASK-008](../../tasks/TASK-008-spike-report-and-sim-openspec.md) — Document SPICE spike findings and propose openspec/specs/sim/spec.md | owner: `claude` | auditor: `antigravity` | status: `todo` (2026-12-05, @claude)
@@ -68,7 +67,7 @@ flowchart TD
 * *(empty)*
 
 ### Audit
-* [TASK-010](../../tasks/TASK-010-ngspice-overlay-port.md) — Build libngspice 45.2 from source through a vcpkg overlay port with the external-source leak patched | owner: `claude` | auditor: `antigravity` | status: `audit` (2026-12-14, @antigravity)
+* *(empty)*
 
 ### Blocked
 * *(empty)*
@@ -78,6 +77,8 @@ flowchart TD
 * [TASK-002](../../tasks/TASK-002-sim-ipc-stream-sample-types.md) — Define minimal sim_ipc stream sample types | owner: `claude` | auditor: `antigravity` | status: `done` (2026-12-08, @antigravity)
 * [TASK-003](../../tasks/TASK-003-spice-worker-dc-divider.md) — Isolate libngspice in zener-spice-worker and simulate a DC voltage divider | owner: `claude` | auditor: `antigravity` | status: `done` (2026-12-08, @antigravity)
 * [TASK-004](../../tasks/TASK-004-reference-circuits-rc-and-rectifier.md) — Validate transient accuracy on RC step charge and half-wave diode-LED rectifier | owner: `claude` | auditor: `antigravity` | status: `done` (2026-12-10, @antigravity)
+* [TASK-005](../../tasks/TASK-005-interactive-external-sources.md) — Implement hot interactive inputs via ngspice external sources (GetVSRCData / GetISRCData) | owner: `claude` | auditor: `antigravity` | status: `done` (2026-12-14, @antigravity)
+* [TASK-010](../../tasks/TASK-010-ngspice-overlay-port.md) — Build libngspice 45.2 from source through a vcpkg overlay port with the external-source leak patched | owner: `claude` | auditor: `antigravity` | status: `done` (2026-12-14, @antigravity)
 
 ## Exit Criteria
 * [ ] All 10 tasks reach `done` with GTest suites passing under `headless` and `asan`; non-`ngspice` tests also under `tsan`

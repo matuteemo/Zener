@@ -1,0 +1,16 @@
+Switched LED with potentiometer
+VSUP supply 0 5
+VSW sw_ctl 0 dc 0 external
+IPOT 0 pot_ctl dc 0 external
+RPOT_CTL pot_ctl 0 1
+BSW supply switched I=V(supply,switched)*(1e-9+(1-1e-9)*0.5*(1+tanh((V(sw_ctl)-0.5)/0.05)))
+BTOP switched wiper I=V(switched,wiper)/max(1000*(1-V(pot_ctl)),1)
+BBOT wiper 0 I=V(wiper)/max(1000*V(pot_ctl),1)
+CW wiper 0 100n
+RLIM wiper anode 220
+D1 anode led DLED
+VLED led 0 0
+.model DLED D(IS=1e-20 N=2 RS=2)
+.temp 27
+.tran 10u 25m 0 10u
+.end
