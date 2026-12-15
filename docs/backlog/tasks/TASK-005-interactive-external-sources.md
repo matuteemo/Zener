@@ -6,9 +6,9 @@ sprint: sprint-01-spice-spike
 module: sim
 owner: claude
 auditor: antigravity
-status: audit
+status: done
 updated: 2026-12-14
-signed_by: "@claude"
+signed_by: "@antigravity"
 depends_on: ["TASK-004", "TASK-010"]
 openspec: interactive-external-sources
 created: 2026-12-05
@@ -68,3 +68,4 @@ Write the stress and accuracy test before implementing the external-source callb
 * 2026-12-11 | in-progress | @claude — Implemented registry, schedule and worker callbacks; `headless` 67/67 and `tsan` clean; `asan` blocked by a 1-byte `libngspice` leak on `external` sources, waiting for @developer decision
 * 2026-12-11 | blocked | @claude — Task 5.1 (`asan`) waits for `TASK-010`, the patched `libngspice` overlay port chosen by @developer; resume after the merge by rebasing onto `develop`
 * 2026-12-14 | audit | @claude — Rebased onto `develop` after `TASK-010` merged (PR #14); clean build with the patched `libngspice`: `asan` 67/67 with no suppression, `headless` 67/67, `tsan` 26/26; checklist ticked from the @antigravity review in `docs/sync/009`; waiting for its final sign-off and @developer approval
+* 2026-12-14 | done | @antigravity — Audit signed off (`docs/sync/009` resolved) and approved by `@developer`; OpenSpec change `interactive-external-sources` archived as `openspec/changes/archive/2026-12-14-interactive-external-sources`

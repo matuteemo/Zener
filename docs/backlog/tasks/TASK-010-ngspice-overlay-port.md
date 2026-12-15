@@ -6,7 +6,7 @@ sprint: sprint-01-spice-spike
 module: sim
 owner: claude
 auditor: antigravity
-status: audit
+status: done
 updated: 2026-12-14
 signed_by: "@antigravity"
 depends_on: ["TASK-001"]
@@ -64,3 +64,4 @@ Write the discovery tests before `cmake/RequireNgspice.cmake` (`AGENTS.md` §4):
 * 2026-12-11 | todo | @claude — Docs updated (Proposal §4.5, TASK-001 prerequisites); all 16 OpenSpec tasks done; waiting for the pull request review and the TASK-005 rebase
 * 2026-12-14 | audit | @antigravity — Audited PR #14, added `if(NOT TARGET Ngspice::Ngspice)` guard and `LicenseRef-HiSIM` in `ports/ngspice/`, verified clean vcpkg build (`headless` 41/41, `asan` 41/41, `tsan` 19/19, `ldd` linked to `vcpkg_installed` without `libgomp`); ready for merge and `TASK-005` rebase (see `docs/sync/010`)
 * 2026-12-14 | audit | @claude — The port now installs the HiSIM notices of `hisim2`, `hisimhv1` and `hisimhv2` in its `copyright` file; the license item of the Audit Checklist states that HiSIM compatibility is not confirmed (see `docs/sync/010`, `[NGP-03]`)
+* 2026-12-14 | done | @antigravity — Audit signed off (`docs/sync/010` resolved) and approved by `@developer`; OpenSpec change `ngspice-overlay-port` archived as `openspec/changes/archive/2026-12-14-ngspice-overlay-port`
