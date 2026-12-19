@@ -26,6 +26,9 @@ Add the in-process supervisor client in `modules/sim` that launches and monitors
   * `SimClient` validates every popped `StreamSample` with `ipc::isValid` and discards the invalid ones, because `ShmRingBuffer::pop` returns raw samples.
   * Control-channel transport in `sim_ipc` (`ControlChannel`): an `AF_UNIX` `SOCK_STREAM` socket pair carrying each encoded `ControlMessage` behind a 4-byte length prefix, with a maximum frame size of 16 MiB. Both endpoints use it; neither `SimClient` nor the worker frames messages itself (`AGENTS.md` §3.7).
   * Worker-side handling of `start`, `pause`, `resume`, `set_input`, `stop`, and error reporting.
+  * Worker IPC mode: `zener-spice-worker --ipc <shmFd> <controlFd>`. The netlist arrives as the lines of the `start` message, and `set_input` replaces the JSON input schedule of batch mode, which stays unchanged.
+  * `pause` blocks inside the ngspice `SendData` callback on a condition variable; `resume` and `stop` wake it. No `bg_halt`.
+  * When the `.tran` ends on its own, the worker publishes `RunState::Idle` and waits for `stop`, then exits with code `0`. `RunState` gains no new value.
   * Worker-side `SendInitData` (channel table) and `SendData` callbacks that push `StreamSample` entries into the ring buffer during the run.
   * End-to-end lifecycle and crash-isolation integration tests.
 * **Out of scope:**
@@ -72,3 +75,4 @@ Write integration tests before implementing the client (`AGENTS.md` §4):
 * 2026-12-05 | todo | @claude — Revised after developer-approved audit: ring buffer and protocol split into TASK-009
 * 2026-12-06 | todo | @claude — File renamed from `TASK-006-sim-ipc-ring-buffer-and-control.md` to match the title (sync-005 `SIM-04`)
 * 2026-12-19 | todo | @claude — Scope gains `resume`, sample validation, memfd sealing and the `sim_ipc` length-prefixed `SOCK_STREAM` control channel, from the `TASK-009` audit (`docs/sync/011`) as chosen by @developer
+* 2026-12-19 | todo | @claude — Scope records the @developer decisions of 2026-12-18: `--ipc` worker mode with the netlist in `start`, `pause` blocking in `SendData`, and `Idle` until `stop` at the natural end of a run
