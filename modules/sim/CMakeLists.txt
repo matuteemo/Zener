@@ -1,10 +1,22 @@
-add_library(sim_ipc STATIC src/ipc/StreamSample.cpp)
+add_library(sim_ipc STATIC
+    src/ipc/ControlProtocol.cpp
+    src/ipc/ControlValidation.cpp
+    src/ipc/ShmRingBuffer.cpp
+    src/ipc/StreamSample.cpp)
 target_include_directories(sim_ipc PUBLIC include)
 target_compile_features(sim_ipc PUBLIC cxx_std_20)
-target_link_libraries(sim_ipc PRIVATE zener_options)
+target_link_libraries(sim_ipc PRIVATE zener_options nlohmann_json::nlohmann_json)
 
 zener_add_gtest(StreamSampleTests
     SOURCES tests/StreamSampleTests.cpp
+    LIBRARIES sim_ipc)
+
+zener_add_gtest(ShmRingBufferTests
+    SOURCES tests/ShmRingBufferTests.cpp
+    LIBRARIES sim_ipc)
+
+zener_add_gtest(ControlProtocolTests
+    SOURCES tests/ControlProtocolTests.cpp
     LIBRARIES sim_ipc)
 
 add_library(sim_worker STATIC

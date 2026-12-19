@@ -1,0 +1,11 @@
+#pragma once
+
+#include <zener/sim/ipc/ControlProtocol.hpp>
+
+namespace zener::sim::ipc {
+
+void validate(const Start& message);
+void validate(const SetInput& message);
+void validate(const ChannelTable& message);
+
+}
