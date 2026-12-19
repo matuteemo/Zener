@@ -5,8 +5,8 @@ phase: mvp
 status: draft
 start_date: null
 end_date: null
-updated: 2026-12-14
-signed_by: "@antigravity"
+updated: 2026-12-19
+signed_by: "@claude"
 ---
 
 # Sprint 01 — SPICE Worker Technical Spike & Reference Circuits
@@ -61,13 +61,12 @@ flowchart TD
 * [TASK-006](../../tasks/TASK-006-sim-client-supervisor.md) — Build the SimClient supervisor and connect it to the worker over sim_ipc | owner: `claude` | auditor: `antigravity` | status: `todo` (2026-12-05, @claude)
 * [TASK-007](../../tasks/TASK-007-wall-clock-pacing-and-realtime-mode.md) — Validate wall-clock pacing (% real time) and Real-time mode on an op-amp circuit | owner: `claude` | auditor: `antigravity` | status: `todo` (2026-12-05, @claude)
 * [TASK-008](../../tasks/TASK-008-spike-report-and-sim-openspec.md) — Document SPICE spike findings and propose openspec/specs/sim/spec.md | owner: `claude` | auditor: `antigravity` | status: `todo` (2026-12-05, @claude)
-* [TASK-009](../../tasks/TASK-009-sim-ipc-ring-buffer-and-protocol.md) — Build the sim_ipc ring buffer and JSON control protocol | owner: `claude` | auditor: `antigravity` | status: `todo` (2026-12-05, @claude)
 
 ### In Progress
 * *(empty)*
 
 ### Audit
-* *(empty)*
+* [TASK-009](../../tasks/TASK-009-sim-ipc-ring-buffer-and-protocol.md) — Build the sim_ipc ring buffer and JSON control protocol | owner: `claude` | auditor: `antigravity` | status: `audit` (2026-12-19, @claude)
 
 ### Blocked
 * *(empty)*
