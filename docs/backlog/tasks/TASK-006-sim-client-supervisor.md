@@ -7,7 +7,7 @@ module: sim
 owner: claude
 auditor: antigravity
 status: todo
-updated: 2026-12-05
+updated: 2026-12-19
 signed_by: "@claude"
 depends_on: ["TASK-005", "TASK-009"]
 openspec: null
@@ -22,7 +22,13 @@ Add the in-process supervisor client in `modules/sim` that launches and monitors
 ## Scope
 * **In scope:**
   * `SimClient`: creates the shared memory with `memfd_create` and a socket pair, passes both descriptors to the child, supervises it.
-  * Worker-side handling of `start`, `pause`, `set_input`, `stop`, and error reporting.
+  * The memfd is created with `MFD_CLOEXEC | MFD_ALLOW_SEALING` and sealed with `F_SEAL_SHRINK | F_SEAL_GROW | F_SEAL_SEAL` right after `ShmRingBuffer::create`, so the worker cannot resize it and crash the client with `SIGBUS`.
+  * `SimClient` validates every popped `StreamSample` with `ipc::isValid` and discards the invalid ones, because `ShmRingBuffer::pop` returns raw samples.
+  * Control-channel transport in `sim_ipc` (`ControlChannel`): an `AF_UNIX` `SOCK_STREAM` socket pair carrying each encoded `ControlMessage` behind a 4-byte length prefix, with a maximum frame size of 16 MiB. Both endpoints use it; neither `SimClient` nor the worker frames messages itself (`AGENTS.md` §3.7).
+  * Worker-side handling of `start`, `pause`, `resume`, `set_input`, `stop`, and error reporting.
+  * Worker IPC mode: `zener-spice-worker --ipc <shmFd> <controlFd>`. The netlist arrives as the lines of the `start` message, and `set_input` replaces the JSON input schedule of batch mode, which stays unchanged.
+  * `pause` blocks inside the ngspice `SendData` callback on a condition variable; `resume` and `stop` wake it. No `bg_halt`.
+  * When the `.tran` ends on its own, the worker publishes `RunState::Idle` and waits for `stop`, then exits with code `0`. `RunState` gains no new value.
   * Worker-side `SendInitData` (channel table) and `SendData` callbacks that push `StreamSample` entries into the ring buffer during the run.
   * End-to-end lifecycle and crash-isolation integration tests.
 * **Out of scope:**
@@ -30,27 +36,36 @@ Add the in-process supervisor client in `modules/sim` that launches and monitors
 
 ## Target Files
 * `modules/sim/CMakeLists.txt`
+* `modules/sim/include/zener/sim/ipc/ControlChannel.hpp`
+* `modules/sim/src/ipc/ControlChannel.cpp`
 * `modules/sim/include/zener/sim/SimClient.hpp`
 * `modules/sim/src/client/SimClient.cpp`
 * `modules/sim/src/worker/SpiceWorkerEngine.cpp`
 * `apps/zener-spice-worker/main.cpp`
+* `modules/sim/tests/ControlChannelTests.cpp`
 * `modules/sim/tests/SimIpcIntegrationTests.cpp`
 
 ## Test First
 Write integration tests before implementing the client (`AGENTS.md` §4):
-* Test file: `modules/sim/tests/SimIpcIntegrationTests.cpp` (`gtest`).
-* Assertions:
-  1. `start` → client reads live samples → `set_input` changes the waveform → `pause` stops sample emission → `stop` ends the worker with exit code `0`.
+* Test files: `modules/sim/tests/ControlChannelTests.cpp` and `modules/sim/tests/SimIpcIntegrationTests.cpp` (`gtest`).
+* `ControlChannelTests` (no `libngspice`, so it also runs under `tsan`):
+  1. Every message round-trips over a socket pair, including a netlist larger than the default `SO_SNDBUF`.
+  2. A frame header above 16 MiB, a truncated frame, and a closed peer are reported as errors, never as a message.
+* `SimIpcIntegrationTests` assertions:
+  1. `start` → client reads live samples → `set_input` changes the waveform → `pause` stops sample emission → `resume` restarts it → `stop` ends the worker with exit code `0`.
   2. `SIGKILL` of the worker mid-run leaves `SimClient` in an error state, without crashing, with no new entry in `/dev/shm` and no leaked descriptor.
-* Verification command: `cmake --build --preset headless && ctest --preset headless -R SimIpcIntegrationTests --output-on-failure`
+  3. The shared-memory descriptor the client hands to the worker cannot be resized: `ftruncate` on it fails.
+* Verification command: `cmake --build --preset headless && ctest --preset headless -R "ControlChannelTests|SimIpcIntegrationTests" --output-on-failure`
 
 ## Acceptance Criteria
 * [ ] Client receives live samples over shared memory and drives inputs with `set_input`
+* [ ] `pause` and `resume` stop and restart sample emission
+* [ ] The shared memory is sealed against resizing, and invalid samples never reach the client's consumer
 * [ ] Killing the worker mid-run is isolated with no client crash and no leaked shared memory
 * [ ] Passes under `headless` and `asan` (label `ngspice`, so not run under `tsan`)
 
 ## Audit Checklist
-* [ ] IPC protocol lives **only** in `sim_ipc` (`AGENTS.md` §3.7)
+* [ ] IPC protocol and control-channel framing live **only** in `sim_ipc` (`AGENTS.md` §3.7)
 * [ ] The `sim` client target never links `libngspice` or `sim_worker`
 * [ ] Strictly Qt-free (`AGENTS.md` §3.4) and zero code comments (`AGENTS.md` §4)
 * [ ] Tests written first and untouched to force a pass (`AGENTS.md` §4)
@@ -59,3 +74,5 @@ Write integration tests before implementing the client (`AGENTS.md` §4):
 * 2026-12-05 | todo | @antigravity — Drafted for Sprint 01 (pending @developer approval)
 * 2026-12-05 | todo | @claude — Revised after developer-approved audit: ring buffer and protocol split into TASK-009
 * 2026-12-06 | todo | @claude — File renamed from `TASK-006-sim-ipc-ring-buffer-and-control.md` to match the title (sync-005 `SIM-04`)
+* 2026-12-19 | todo | @claude — Scope gains `resume`, sample validation, memfd sealing and the `sim_ipc` length-prefixed `SOCK_STREAM` control channel, from the `TASK-009` audit (`docs/sync/011`) as chosen by @developer
+* 2026-12-19 | todo | @claude — Scope records the @developer decisions of 2026-12-18: `--ipc` worker mode with the netlist in `start`, `pause` blocking in `SendData`, and `Idle` until `stop` at the natural end of a run
