@@ -6,7 +6,7 @@ sprint: sprint-01-spice-spike
 module: sim
 owner: claude
 auditor: antigravity
-status: audit
+status: done
 updated: 2026-12-19
 signed_by: "@claude"
 depends_on: ["TASK-002"]
@@ -53,9 +53,9 @@ Write unit tests before implementing (`AGENTS.md` §4):
 * [x] `sim_ipc` has no `libngspice` or Qt dependency
 
 ## Audit Checklist
-* [ ] Public headers under `modules/sim/include/zener/sim/ipc/`
-* [ ] Tests written first and untouched to force a pass (`AGENTS.md` §4)
-* [ ] Zero code comments (`AGENTS.md` §4)
+* [x] Public headers under `modules/sim/include/zener/sim/ipc/`
+* [x] Tests written first and untouched to force a pass (`AGENTS.md` §4)
+* [x] Zero code comments (`AGENTS.md` §4)
 
 ## Status Log
 * 2026-12-05 | todo | @claude — Split from TASK-006 after developer-approved audit
@@ -63,3 +63,4 @@ Write unit tests before implementing (`AGENTS.md` §4):
 * 2026-12-19 | in-progress | @claude — Started without OpenSpec on @developer order, tests first; @developer added `resume` and placed the protocol version only in `start`
 * 2026-12-19 | in-progress | @claude — @developer approved the `ShmRingBufferTests` and `ControlProtocolTests` suites in chat
 * 2026-12-19 | audit | @claude — Ring buffer and control protocol implemented; `headless` 129/129, `asan` 129/129, `tsan` 88/88 (62/62 new tests in each); the five tests that passed against the stubs were seen failing under targeted mutations of `decode`, `pop` and `readStatus`, with @developer approval; waiting for @antigravity audit and @developer approval
+* 2026-12-19 | done | @claude — Audit passed with no defects (`docs/sync/011` resolved, @antigravity); @developer approved PR #16

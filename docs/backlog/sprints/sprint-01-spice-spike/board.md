@@ -66,7 +66,7 @@ flowchart TD
 * *(empty)*
 
 ### Audit
-* [TASK-009](../../tasks/TASK-009-sim-ipc-ring-buffer-and-protocol.md) — Build the sim_ipc ring buffer and JSON control protocol | owner: `claude` | auditor: `antigravity` | status: `audit` (2026-12-19, @claude)
+* *(empty)*
 
 ### Blocked
 * *(empty)*
@@ -78,6 +78,7 @@ flowchart TD
 * [TASK-004](../../tasks/TASK-004-reference-circuits-rc-and-rectifier.md) — Validate transient accuracy on RC step charge and half-wave diode-LED rectifier | owner: `claude` | auditor: `antigravity` | status: `done` (2026-12-10, @antigravity)
 * [TASK-005](../../tasks/TASK-005-interactive-external-sources.md) — Implement hot interactive inputs via ngspice external sources (GetVSRCData / GetISRCData) | owner: `claude` | auditor: `antigravity` | status: `done` (2026-12-14, @antigravity)
 * [TASK-010](../../tasks/TASK-010-ngspice-overlay-port.md) — Build libngspice 45.2 from source through a vcpkg overlay port with the external-source leak patched | owner: `claude` | auditor: `antigravity` | status: `done` (2026-12-14, @antigravity)
+* [TASK-009](../../tasks/TASK-009-sim-ipc-ring-buffer-and-protocol.md) — Build the sim_ipc ring buffer and JSON control protocol | owner: `claude` | auditor: `antigravity` | status: `done` (2026-12-19, @claude)
 
 ## Exit Criteria
 * [ ] All 10 tasks reach `done` with GTest suites passing under `headless` and `asan`; non-`ngspice` tests also under `tsan`
