@@ -6,7 +6,7 @@ sprint: sprint-01-spice-spike
 module: sim
 owner: claude
 auditor: antigravity
-status: todo
+status: audit
 updated: 2026-12-21
 signed_by: "@claude"
 depends_on: ["TASK-004", "TASK-005", "TASK-006", "TASK-007"]
@@ -62,3 +62,4 @@ Verification before marking ready for `audit`:
 * 2026-12-06 | todo | @claude — Scope records the deferred `sim_ipc` to `contracts` edge (sync-005 `SIM-05`)
 * 2026-12-21 | todo | @claude — Scope gains the temporary directory left after `SIGKILL`, from the `TASK-006` audit (`docs/sync/012`), approved by @developer
 * 2026-12-21 | todo | @claude — Scope gains the follow-ups of the `TASK-007` audit (`docs/sync/013`), approved by @developer
+* 2026-12-21 | audit | @claude — Spike report and OpenSpec change `define-sim-module-spec` written on @developer order; `openspec validate --strict` passes. By @developer decision the change holds the complete spec, so requirements without code yet name the task that writes their tests (`TASK-011` to `TASK-014`); waiting for @antigravity audit and @developer approval

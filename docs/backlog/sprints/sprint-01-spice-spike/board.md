@@ -57,14 +57,13 @@ flowchart TD
 ## Kanban Board
 
 ### Todo
-
-* [TASK-008](../../tasks/TASK-008-spike-report-and-sim-openspec.md) — Document SPICE spike findings and propose openspec/specs/sim/spec.md | owner: `claude` | auditor: `antigravity` | status: `todo` (2026-12-21, @claude)
+* *(empty)*
 
 ### In Progress
 * *(empty)*
 
 ### Audit
-* *(empty)*
+* [TASK-008](../../tasks/TASK-008-spike-report-and-sim-openspec.md) — Document SPICE spike findings and propose openspec/specs/sim/spec.md | owner: `claude` | auditor: `antigravity` | status: `audit` (2026-12-21, @claude)
 
 ### Blocked
 * *(empty)*
