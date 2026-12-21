@@ -1,0 +1,7 @@
+Inverting op-amp stage
+VIN in 0 SIN(0 0.1 1k)
+RIN in inv 1k
+RF inv out 10k
+EOP out 0 0 inv 1e5
+.tran 20u 10m 0 20u
+.end

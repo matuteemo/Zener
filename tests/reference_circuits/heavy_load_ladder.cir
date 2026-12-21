@@ -1,0 +1,46 @@
+Inverting op-amp stage loaded by a 200-section RC-diode ladder
+.subckt section a b
+RS a b 100
+CS b 0 10n
+DS b 0 DCLAMP
+.ends section
+.subckt decade a b
+X1 a m1 section
+X2 m1 m2 section
+X3 m2 m3 section
+X4 m3 m4 section
+X5 m4 m5 section
+X6 m5 m6 section
+X7 m6 m7 section
+X8 m7 m8 section
+X9 m8 m9 section
+X10 m9 b section
+.ends decade
+VIN in 0 SIN(0 0.1 1k)
+RIN in inv 1k
+RF inv out 10k
+EOP out 0 0 inv 1e5
+X1 out t1 decade
+X2 t1 t2 decade
+X3 t2 t3 decade
+X4 t3 t4 decade
+X5 t4 t5 decade
+X6 t5 t6 decade
+X7 t6 t7 decade
+X8 t7 t8 decade
+X9 t8 t9 decade
+X10 t9 t10 decade
+X11 t10 t11 decade
+X12 t11 t12 decade
+X13 t12 t13 decade
+X14 t13 t14 decade
+X15 t14 t15 decade
+X16 t15 t16 decade
+X17 t16 t17 decade
+X18 t17 t18 decade
+X19 t18 t19 decade
+X20 t19 tail decade
+.model DCLAMP D(IS=1e-14 N=1)
+.save v(out) v(tail)
+.tran 20u 20m 0 20u
+.end

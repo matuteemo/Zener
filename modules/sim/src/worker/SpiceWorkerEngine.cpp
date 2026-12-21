@@ -129,7 +129,7 @@ int onLiveData(pvecvaluesall data, int, int, void* userData)
             playback.live.publishSample({time, channel->second, 0U, vector->creal});
         }
     }
-    for (const auto& input : playback.live.awaitInputs()) {
+    for (const auto& input : playback.live.awaitInputs(time)) {
         applyInput(playback, input, time);
     }
     return 0;

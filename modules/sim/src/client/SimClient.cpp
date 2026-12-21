@@ -150,6 +150,7 @@ std::vector<ipc::StreamSample> SimClient::poll()
     reap();
     if (const auto status = worker.ring.readStatus(); status && !reaped && !abandoned) {
         currentState = status->state;
+        currentSpeed = status->percentRealTime;
     }
     std::vector<ipc::StreamSample> samples;
     for (std::size_t slot = 0; slot < worker.ring.capacity(); ++slot) {
@@ -171,6 +172,16 @@ std::vector<ipc::StreamSample> SimClient::poll()
 ipc::RunState SimClient::state() const noexcept
 {
     return currentState;
+}
+
+double SimClient::percentRealTime() const noexcept
+{
+    return currentSpeed;
+}
+
+std::uint64_t SimClient::droppedCount() const noexcept
+{
+    return worker.ring.droppedCount();
 }
 
 const std::vector<ipc::Channel>& SimClient::channels() const noexcept
@@ -225,6 +236,7 @@ void SimClient::abandon(const std::string& reason)
         errorText = reason;
     }
     abandoned = true;
+    currentSpeed = 0.0;
     currentState = ipc::RunState::Error;
     ::kill(worker.pid, SIGKILL);
 }
@@ -257,6 +269,7 @@ void SimClient::kill()
 
 void SimClient::recordExit()
 {
+    currentSpeed = 0.0;
     if (stopping && WIFEXITED(waitStatus) && WEXITSTATUS(waitStatus) == 0) {
         currentState = ipc::RunState::Idle;
         return;
