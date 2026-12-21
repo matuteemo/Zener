@@ -6,7 +6,7 @@ sprint: sprint-01-spice-spike
 module: sim
 owner: claude
 auditor: antigravity
-status: audit
+status: done
 updated: 2026-12-21
 signed_by: "@claude"
 depends_on: ["TASK-006"]
@@ -67,10 +67,10 @@ Write accuracy and pacing tests before implementing `WallClockPacer` (`AGENTS.md
 * [x] *Real-time* candidates and continuous-run memory are measured for `TASK-008`
 
 ## Audit Checklist
-* [ ] Pacing occurs inside `zener-spice-worker`, not in the client (`docs/Proposal.md` §3)
-* [ ] No busy-wait spinloop burning CPU while paused or waiting on pacing
-* [ ] Passes cleanly under `headless` and `asan` presets
-* [ ] Zero code comments (`AGENTS.md` §4)
+* [x] Pacing occurs inside `zener-spice-worker`, not in the client (`docs/Proposal.md` §3)
+* [x] No busy-wait spinloop burning CPU while paused or waiting on pacing
+* [x] Passes cleanly under `headless` and `asan` presets
+* [x] Zero code comments (`AGENTS.md` §4)
 
 ## Status Log
 * 2026-12-05 | todo | @antigravity — Drafted for Sprint 01 (pending @developer approval)
@@ -83,3 +83,4 @@ Write accuracy and pacing tests before implementing `WallClockPacer` (`AGENTS.md
   * Netlist-only candidates on 200 sections (speed, output amplitude error): `reltol=1e-2` 43 %, 0.01 %; 60 us step 99 %, 0.03 %; 100 us step 99 %, 0.69 %; 100 us step with `reltol=1e-2` 99 %, 0.01 %. Before pacing they reached 43 %, 103 %, 108 % and 153 %.
   * `GetSyncData` (prototype outside the repository, 20-100 us, 200 and 300 sections; accurate mode gives 26 % on 300): capping the step 97-100 % and 66-68 %; capping with `reltol=1e-2` 100 % and 91 %; forcing the step 100 % and 92 %. Maximum amplitude error 0.9 %, no convergence aborts. It adapts the step to the load, and no mechanism reached 95 % on 300 sections.
   * Continuous run of the op-amp stage, resident memory from 10 s to 60 s: 35, 59, 82, 106, 129 and 153 MB with full history; constant 12 MB with `.save none`, which still streams every signal. Proposed strategy: `.save none`.
+* 2026-12-21 | done | @claude — Audit passed by @antigravity with no changes requested (`docs/sync/013`), PR #18 approved by @developer; follow-ups carried to `TASK-008`
