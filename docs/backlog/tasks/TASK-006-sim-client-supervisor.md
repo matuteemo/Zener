@@ -6,7 +6,7 @@ sprint: sprint-01-spice-spike
 module: sim
 owner: claude
 auditor: antigravity
-status: audit
+status: done
 updated: 2026-12-21
 signed_by: "@claude"
 depends_on: ["TASK-005", "TASK-009"]
@@ -70,10 +70,10 @@ Write integration tests before implementing the client (`AGENTS.md` §4):
 * [x] Passes under `headless` and `asan` (label `ngspice`, so not run under `tsan`)
 
 ## Audit Checklist
-* [ ] IPC protocol and control-channel framing live **only** in `sim_ipc` (`AGENTS.md` §3.7)
-* [ ] The `sim` client target never links `libngspice` or `sim_worker`
-* [ ] Strictly Qt-free (`AGENTS.md` §3.4) and zero code comments (`AGENTS.md` §4)
-* [ ] Tests written first and untouched to force a pass (`AGENTS.md` §4)
+* [x] IPC protocol and control-channel framing live **only** in `sim_ipc` (`AGENTS.md` §3.7)
+* [x] The `sim` client target never links `libngspice` or `sim_worker`
+* [x] Strictly Qt-free (`AGENTS.md` §3.4) and zero code comments (`AGENTS.md` §4)
+* [x] Tests written first and untouched to force a pass (`AGENTS.md` §4)
 
 ## Status Log
 * 2026-12-05 | todo | @antigravity — Drafted for Sprint 01 (pending @developer approval)
@@ -83,3 +83,4 @@ Write integration tests before implementing the client (`AGENTS.md` §4):
 * 2026-12-19 | todo | @claude — Scope records the @developer decisions of 2026-12-18: `--ipc` worker mode with the netlist in `start`, `pause` blocking in `SendData`, and `Idle` until `stop` at the natural end of a run
 * 2026-12-21 | in-progress | @claude — Started without an OpenSpec change on @developer order; both test suites written and red, waiting for @developer test approval
 * 2026-12-21 | audit | @claude — @developer approved the tests; implementation passes `headless` 168/168, `asan` 168/168 and `tsan` 110/110, tests unchanged since approval
+* 2026-12-21 | done | @claude — Audit passed with no defects (`docs/sync/012` resolved, @antigravity); @developer approved the task

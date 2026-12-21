@@ -7,7 +7,7 @@ module: sim
 owner: claude
 auditor: antigravity
 status: todo
-updated: 2026-12-05
+updated: 2026-12-21
 signed_by: "@claude"
 depends_on: ["TASK-004", "TASK-005", "TASK-006", "TASK-007"]
 openspec: "define-sim-module-spec"
@@ -22,6 +22,7 @@ Record empirical measurements from the SPICE worker spike in `docs/sim/` and cre
 ## Scope
 * **In scope:**
   * Spike results report in `docs/sim/YYYY-MM-DD_sim_ngspice-spike-results.md` covering external-source convergence limits, `sim_ipc` throughput/latency, wall-clock pacing accuracy, continuous-run memory behavior and strategy, and the chosen *Real-time* mode mechanism.
+  * The report records that a worker killed with `SIGKILL` leaves its empty `zener-spice-worker-*` temporary directory behind, and the change proposes how it is cleaned up.
   * OpenSpec change `openspec/changes/define-sim-module-spec/` (`proposal.md`, `design.md`, `specs/sim/spec.md`, `tasks.md`) tracing every requirement to automated tests. It ratifies the spike code as the production base, and its `tasks.md` references backlog TASK ids instead of duplicating them. It records that `sim_ipc` links `contracts` once the `SimStream` IR is generated (`docs/Proposal.md` §4.3) and is dependency-free until then.
 * **Out of scope:**
   * Applying or archiving the OpenSpec change before `@developer` explicitly approves `proposal.md` (`AGENTS.md` §6).
@@ -54,3 +55,4 @@ Verification before marking ready for `audit`:
 * 2026-12-05 | todo | @antigravity — Drafted for Sprint 01 (pending @developer approval)
 * 2026-12-05 | todo | @claude — Revised after developer-approved audit
 * 2026-12-06 | todo | @claude — Scope records the deferred `sim_ipc` to `contracts` edge (sync-005 `SIM-05`)
+* 2026-12-21 | todo | @claude — Scope gains the temporary directory left after `SIGKILL`, from the `TASK-006` audit (`docs/sync/012`), approved by @developer

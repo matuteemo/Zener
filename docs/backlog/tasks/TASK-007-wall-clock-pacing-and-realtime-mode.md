@@ -7,7 +7,7 @@ module: sim
 owner: claude
 auditor: antigravity
 status: todo
-updated: 2026-12-05
+updated: 2026-12-21
 signed_by: "@claude"
 depends_on: ["TASK-006"]
 openspec: null
@@ -23,6 +23,7 @@ Implement worker-side wall-clock pacing inside `libngspice`'s data callback for 
 * **In scope:**
   * Wall-clock throttling inside `zener-spice-worker`'s `SendData` callback with interruptible sleep so `pause`/`stop` wake immediately.
   * Live `% real time` speed ratio calculation emitted in `sim_ipc` status snapshots.
+  * `SimClient` getters `percentRealTime()` and `droppedCount()`, so its consumer reads the live speed and the samples lost to a full ring.
   * Reference circuit `tests/reference_circuits/inverting_opamp_stage.cir` ($G = -R_f / R_{\text{in}}$) plus `tests/reference_circuits/heavy_load_ladder.cir`: the same stage followed by an RC-diode ladder, long enough that *Accurate* mode reports below $50\%$ on the development machine (record the length). Its load comes from the circuit, not from an artificial step cap.
   * Candidate *Real-time* mechanisms to measure: coarser maximum timestep, relaxed tolerances (`reltol`), and `GetSyncData` step control. A mechanism qualifies with $\ge 95\%$ real time and output amplitude error $\le 5\%$ on the heavy configuration; if none qualifies, report it.
   * Continuous run (label `measurement`): a `.tran` with a very long stop time, run for $60\,\text{s}$ of simulated time; record resident memory every $10\,\text{s}$ and propose the strategy that bounds it.
@@ -32,6 +33,8 @@ Implement worker-side wall-clock pacing inside `libngspice`'s data callback for 
 ## Target Files
 * `tests/reference_circuits/inverting_opamp_stage.cir`
 * `tests/reference_circuits/heavy_load_ladder.cir`
+* `modules/sim/include/zener/sim/SimClient.hpp`
+* `modules/sim/src/client/SimClient.cpp`
 * `modules/sim/src/worker/WallClockPacer.hpp`
 * `modules/sim/src/worker/SpiceWorkerEngine.cpp`
 * `modules/sim/tests/WallClockPacingTests.cpp`
@@ -60,3 +63,4 @@ Write accuracy and pacing tests before implementing `WallClockPacer` (`AGENTS.md
 ## Status Log
 * 2026-12-05 | todo | @antigravity — Drafted for Sprint 01 (pending @developer approval)
 * 2026-12-05 | todo | @claude — Revised after developer-approved audit: pacing numbers, Real-time candidates and continuous run
+* 2026-12-21 | todo | @claude — Scope gains the `SimClient` getters `percentRealTime()` and `droppedCount()`, from the `TASK-006` audit (`docs/sync/012`), approved by @developer
