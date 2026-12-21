@@ -1,4 +1,5 @@
 add_library(sim_ipc STATIC
+    src/ipc/ControlChannel.cpp
     src/ipc/ControlProtocol.cpp
     src/ipc/ControlValidation.cpp
     src/ipc/ShmRingBuffer.cpp
@@ -19,13 +20,23 @@ zener_add_gtest(ControlProtocolTests
     SOURCES tests/ControlProtocolTests.cpp
     LIBRARIES sim_ipc)
 
+zener_add_gtest(ControlChannelTests
+    SOURCES tests/ControlChannelTests.cpp
+    LIBRARIES sim_ipc)
+
+add_library(sim STATIC src/client/SimClient.cpp)
+target_include_directories(sim PUBLIC include)
+target_compile_features(sim PUBLIC cxx_std_20)
+target_link_libraries(sim PUBLIC sim_ipc PRIVATE zener_options)
+
 add_library(sim_worker STATIC
     src/worker/InputSchedule.cpp
+    src/worker/LiveSession.cpp
     src/worker/RunWorker.cpp
     src/worker/SpiceWorkerEngine.cpp)
 target_include_directories(sim_worker PUBLIC worker/include)
 target_compile_features(sim_worker PUBLIC cxx_std_20)
-target_link_libraries(sim_worker PRIVATE zener_options Ngspice::Ngspice nlohmann_json::nlohmann_json)
+target_link_libraries(sim_worker PRIVATE zener_options sim_ipc Ngspice::Ngspice nlohmann_json::nlohmann_json)
 
 zener_add_gtest(WorkerDcDividerTests
     SOURCES tests/WorkerDcDividerTests.cpp
@@ -54,3 +65,11 @@ target_compile_definitions(InteractiveExternalSourceTests PRIVATE
 zener_add_gtest(InteractiveExternalSourceRegistryTests
     SOURCES tests/InteractiveExternalSourceRegistryTests.cpp)
 target_include_directories(InteractiveExternalSourceRegistryTests PRIVATE src/worker)
+
+zener_add_gtest(SimIpcIntegrationTests
+    SOURCES tests/SimIpcIntegrationTests.cpp
+    LABELS ngspice
+    LIBRARIES sim)
+add_dependencies(SimIpcIntegrationTests zener-spice-worker)
+target_compile_definitions(SimIpcIntegrationTests PRIVATE
+    ZENER_SPICE_WORKER_PATH="$<TARGET_FILE:zener-spice-worker>")

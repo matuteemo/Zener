@@ -10,13 +10,13 @@
 
 namespace zener::sim_worker {
 
-namespace {
-
 std::string lowercase(std::string text)
 {
     std::ranges::transform(text, text.begin(), [](unsigned char letter) { return std::tolower(letter); });
     return text;
 }
+
+namespace {
 
 double finiteNumber(const nlohmann::json& entry, const char* key)
 {

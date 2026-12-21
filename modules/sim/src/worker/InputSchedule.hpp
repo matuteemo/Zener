@@ -17,6 +17,8 @@ public:
     using std::runtime_error::runtime_error;
 };
 
+std::string lowercase(std::string text);
+
 struct InputChange {
     std::string source;
     double time{0.0};
