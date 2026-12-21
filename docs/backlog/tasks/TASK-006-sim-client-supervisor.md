@@ -6,8 +6,8 @@ sprint: sprint-01-spice-spike
 module: sim
 owner: claude
 auditor: antigravity
-status: todo
-updated: 2026-12-19
+status: done
+updated: 2026-12-21
 signed_by: "@claude"
 depends_on: ["TASK-005", "TASK-009"]
 openspec: null
@@ -40,8 +40,13 @@ Add the in-process supervisor client in `modules/sim` that launches and monitors
 * `modules/sim/src/ipc/ControlChannel.cpp`
 * `modules/sim/include/zener/sim/SimClient.hpp`
 * `modules/sim/src/client/SimClient.cpp`
+* `modules/sim/src/worker/SpiceWorkerEngine.hpp`
 * `modules/sim/src/worker/SpiceWorkerEngine.cpp`
-* `apps/zener-spice-worker/main.cpp`
+* `modules/sim/src/worker/LiveSession.hpp`
+* `modules/sim/src/worker/LiveSession.cpp`
+* `modules/sim/src/worker/InputSchedule.hpp`
+* `modules/sim/src/worker/InputSchedule.cpp`
+* `modules/sim/src/worker/RunWorker.cpp`
 * `modules/sim/tests/ControlChannelTests.cpp`
 * `modules/sim/tests/SimIpcIntegrationTests.cpp`
 
@@ -58,17 +63,17 @@ Write integration tests before implementing the client (`AGENTS.md` §4):
 * Verification command: `cmake --build --preset headless && ctest --preset headless -R "ControlChannelTests|SimIpcIntegrationTests" --output-on-failure`
 
 ## Acceptance Criteria
-* [ ] Client receives live samples over shared memory and drives inputs with `set_input`
-* [ ] `pause` and `resume` stop and restart sample emission
-* [ ] The shared memory is sealed against resizing, and invalid samples never reach the client's consumer
-* [ ] Killing the worker mid-run is isolated with no client crash and no leaked shared memory
-* [ ] Passes under `headless` and `asan` (label `ngspice`, so not run under `tsan`)
+* [x] Client receives live samples over shared memory and drives inputs with `set_input`
+* [x] `pause` and `resume` stop and restart sample emission
+* [x] The shared memory is sealed against resizing, and invalid samples never reach the client's consumer
+* [x] Killing the worker mid-run is isolated with no client crash and no leaked shared memory
+* [x] Passes under `headless` and `asan` (label `ngspice`, so not run under `tsan`)
 
 ## Audit Checklist
-* [ ] IPC protocol and control-channel framing live **only** in `sim_ipc` (`AGENTS.md` §3.7)
-* [ ] The `sim` client target never links `libngspice` or `sim_worker`
-* [ ] Strictly Qt-free (`AGENTS.md` §3.4) and zero code comments (`AGENTS.md` §4)
-* [ ] Tests written first and untouched to force a pass (`AGENTS.md` §4)
+* [x] IPC protocol and control-channel framing live **only** in `sim_ipc` (`AGENTS.md` §3.7)
+* [x] The `sim` client target never links `libngspice` or `sim_worker`
+* [x] Strictly Qt-free (`AGENTS.md` §3.4) and zero code comments (`AGENTS.md` §4)
+* [x] Tests written first and untouched to force a pass (`AGENTS.md` §4)
 
 ## Status Log
 * 2026-12-05 | todo | @antigravity — Drafted for Sprint 01 (pending @developer approval)
@@ -76,3 +81,6 @@ Write integration tests before implementing the client (`AGENTS.md` §4):
 * 2026-12-06 | todo | @claude — File renamed from `TASK-006-sim-ipc-ring-buffer-and-control.md` to match the title (sync-005 `SIM-04`)
 * 2026-12-19 | todo | @claude — Scope gains `resume`, sample validation, memfd sealing and the `sim_ipc` length-prefixed `SOCK_STREAM` control channel, from the `TASK-009` audit (`docs/sync/011`) as chosen by @developer
 * 2026-12-19 | todo | @claude — Scope records the @developer decisions of 2026-12-18: `--ipc` worker mode with the netlist in `start`, `pause` blocking in `SendData`, and `Idle` until `stop` at the natural end of a run
+* 2026-12-21 | in-progress | @claude — Started without an OpenSpec change on @developer order; both test suites written and red, waiting for @developer test approval
+* 2026-12-21 | audit | @claude — @developer approved the tests; implementation passes `headless` 168/168, `asan` 168/168 and `tsan` 110/110, tests unchanged since approval
+* 2026-12-21 | done | @claude — Audit passed with no defects (`docs/sync/012` resolved, @antigravity); @developer approved the task

@@ -80,7 +80,9 @@ public:
     IsolatedHome(const IsolatedHome&) = delete;
     IsolatedHome& operator=(const IsolatedHome&) = delete;
 
-    ~IsolatedHome()
+    ~IsolatedHome() { remove(); }
+
+    void remove() const
     {
         std::error_code ignored;
         fs::remove_all(path, ignored);
@@ -161,15 +163,48 @@ int run(const Arguments& arguments)
     return success;
 }
 
+std::optional<int> parseDescriptor(std::string_view text)
+{
+    int descriptor = -1;
+    const auto* end = text.data() + text.size();
+    const auto parsed = std::from_chars(text.data(), end, descriptor);
+    if (parsed.ec != std::errc{} || parsed.ptr != end || descriptor < 0) {
+        return std::nullopt;
+    }
+    return descriptor;
+}
+
+int runLive(int sharedMemory, int control)
+{
+    const IsolatedHome home;
+    LiveSession live(sim::ipc::ShmRingBuffer::attach(sharedMemory), sim::ipc::ControlChannel{control},
+                     [&home](int exitCode) {
+                         home.remove();
+                         std::_Exit(exitCode);
+                     });
+    simulateLive(live.start(), live);
+}
+
+int printUsage()
+{
+    std::cerr << "usage: zener-spice-worker --netlist <file> --output <file.csv> [--inputs <schedule.json>]\n"
+                 "       zener-spice-worker --ipc <shmFd> <controlFd>\n";
+    return usageError;
+}
+
 }
 
 int runWorker(int argc, char** argv)
 {
     try {
+        if (argc == 4 && std::string_view{argv[1]} == "--ipc") {
+            const auto sharedMemory = parseDescriptor(argv[2]);
+            const auto control = parseDescriptor(argv[3]);
+            return sharedMemory && control ? runLive(*sharedMemory, *control) : printUsage();
+        }
         const auto arguments = parseArguments(argc, argv);
         if (!arguments) {
-            std::cerr << "usage: zener-spice-worker --netlist <file> --output <file.csv> [--inputs <schedule.json>]\n";
-            return usageError;
+            return printUsage();
         }
         return run(*arguments);
     } catch (const InvalidSchedule& error) {

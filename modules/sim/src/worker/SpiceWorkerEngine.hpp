@@ -1,6 +1,7 @@
 #pragma once
 
 #include "InputSchedule.hpp"
+#include "LiveSession.hpp"
 
 #include <optional>
 #include <string>
@@ -14,5 +15,7 @@ struct SignalVector {
 };
 
 std::optional<std::vector<SignalVector>> simulate(std::vector<std::string> netlist, InputSchedule schedule);
+
+[[noreturn]] void simulateLive(std::vector<std::string> netlist, LiveSession& live);
 
 }

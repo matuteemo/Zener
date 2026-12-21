@@ -4,8 +4,12 @@
 
 #include <algorithm>
 #include <array>
+#include <functional>
 #include <iostream>
+#include <map>
+#include <span>
 #include <string_view>
+#include <utility>
 
 namespace zener::sim_worker {
 
@@ -19,6 +23,7 @@ constexpr std::array<std::string_view, 3> fatalFragments{"simulation(s) aborted"
 struct Session {
     bool reportedError{false};
     bool requestedExit{false};
+    std::string firstFatalLine;
 
     bool broken() const { return reportedError || requestedExit; }
 };
@@ -43,7 +48,10 @@ int onOutput(char* text, int, void*)
         return 0;
     }
     std::cerr << line << '\n';
-    session.reportedError = session.reportedError || isFatal(line);
+    if (!session.reportedError && isFatal(line)) {
+        session.reportedError = true;
+        session.firstFatalLine = line;
+    }
     return 0;
 }
 
@@ -64,6 +72,66 @@ int onExternalSource(double* value, double time, char* name, int, void* userData
     auto& playback = *static_cast<Playback*>(userData);
     playback.schedule.publishDue(playback.registry, time);
     *value = playback.registry.valueAt(name, time);
+    return 0;
+}
+
+struct LivePlayback {
+    LiveSession& live;
+    std::map<std::string, Ramp, std::less<>> inputs;
+    std::map<std::string, std::uint32_t, std::less<>> channelIds;
+};
+
+int onLiveSource(double* value, double time, char* name, int, void* userData)
+{
+    auto& inputs = static_cast<LivePlayback*>(userData)->inputs;
+    *value = inputs.try_emplace(name).first->second.valueAt(time);
+    return 0;
+}
+
+int onLiveChannels(pvecinfoall plot, int, void* userData)
+{
+    auto& playback = *static_cast<LivePlayback*>(userData);
+    if (!playback.channelIds.empty()) {
+        playback.live.fail("expected exactly one analysis");
+    }
+    sim::ipc::ChannelTable table;
+    for (int index = 0; index < plot->veccount; ++index) {
+        const std::string name = plot->vecs[index]->vecname;
+        if (name != "time") {
+            const auto id = static_cast<std::uint32_t>(index);
+            table.channels.push_back({id, name});
+            playback.channelIds.emplace(name, id);
+        }
+    }
+    playback.live.publishChannels(table);
+    return 0;
+}
+
+void applyInput(LivePlayback& playback, const sim::ipc::SetInput& input, double time)
+{
+    const auto found = playback.inputs.find(lowercase(input.source));
+    if (found == playback.inputs.end()) {
+        playback.live.reportError("invalid input: '" + input.source + "' is not declared external in the netlist");
+        return;
+    }
+    found->second = Ramp{time, found->second.valueAt(time), input.value};
+}
+
+int onLiveData(pvecvaluesall data, int, int, void* userData)
+{
+    auto& playback = *static_cast<LivePlayback*>(userData);
+    const std::span vectors(data->vecsa, static_cast<std::size_t>(data->veccount));
+    const auto scale = std::ranges::find(vectors, std::string_view{"time"}, &vecvalues::name);
+    const double time = scale == vectors.end() ? 0.0 : (*scale)->creal;
+    for (const auto* vector : vectors) {
+        const auto channel = playback.channelIds.find(std::string_view{vector->name});
+        if (channel != playback.channelIds.end()) {
+            playback.live.publishSample({time, channel->second, 0U, vector->creal});
+        }
+    }
+    for (const auto& input : playback.live.awaitInputs()) {
+        applyInput(playback, input, time);
+    }
     return 0;
 }
 
@@ -150,6 +218,20 @@ std::optional<std::vector<SignalVector>> collectResult()
     return withTimeFirst(std::move(*vectors), isOperatingPoint);
 }
 
+bool runNetlist(std::vector<std::string>& netlist)
+{
+    std::vector<char*> lines;
+    for (auto& line : netlist) {
+        lines.push_back(line.data());
+    }
+    lines.push_back(nullptr);
+    ngSpice_Circ(lines.data());
+    if (!session.broken()) {
+        command("run");
+    }
+    return !session.broken();
+}
+
 }
 
 std::optional<std::vector<SignalVector>> simulate(std::vector<std::string> netlist, InputSchedule schedule)
@@ -157,28 +239,34 @@ std::optional<std::vector<SignalVector>> simulate(std::vector<std::string> netli
     if (netlist.empty()) {
         return fail("the netlist is empty");
     }
-    std::vector<char*> lines;
-    for (auto& line : netlist) {
-        lines.push_back(line.data());
-    }
-    lines.push_back(nullptr);
 
     ExternalSourceRegistry registry(schedule.sources());
     Playback playback{schedule, registry};
     int identifier = 0;
     ngSpice_Init(onOutput, nullptr, onControlledExit, nullptr, nullptr, nullptr, nullptr);
     ngSpice_Init_Sync(onExternalSource, onExternalSource, nullptr, &identifier, &playback);
-    ngSpice_Circ(lines.data());
-    if (!session.broken()) {
-        command("run");
-    }
-    if (session.broken()) {
+    if (!runNetlist(netlist)) {
         return fail("the simulation failed");
     }
     auto result = collectResult();
     command("destroy all");
     command("remcirc");
     return checkedSources(schedule, registry, std::move(result));
+}
+
+void simulateLive(std::vector<std::string> netlist, LiveSession& live)
+{
+    LivePlayback playback{live, {}, {}};
+    int identifier = 0;
+    ngSpice_Init(onOutput, nullptr, onControlledExit, onLiveData, onLiveChannels, nullptr, &playback);
+    ngSpice_Init_Sync(onLiveSource, onLiveSource, nullptr, &identifier, &playback);
+    if (!runNetlist(netlist)) {
+        live.fail("the simulation failed: " + session.firstFatalLine);
+    }
+    if (playback.channelIds.empty()) {
+        live.fail("the simulation produced no data");
+    }
+    live.finish();
 }
 
 }
