@@ -9,6 +9,7 @@
 
 #include <chrono>
 #include <cstddef>
+#include <cstdint>
 #include <filesystem>
 #include <optional>
 #include <string>
@@ -35,6 +36,8 @@ public:
     std::vector<ipc::StreamSample> poll();
 
     ipc::RunState state() const noexcept;
+    double percentRealTime() const noexcept;
+    std::uint64_t droppedCount() const noexcept;
     const std::vector<ipc::Channel>& channels() const noexcept;
     const std::string& lastError() const noexcept;
     pid_t workerPid() const noexcept;
@@ -62,6 +65,7 @@ private:
     std::vector<ipc::Channel> channelTable;
     std::string errorText;
     ipc::RunState currentState{ipc::RunState::Running};
+    double currentSpeed{0.0};
     int waitStatus{0};
     bool reaped{false};
     bool abandoned{false};

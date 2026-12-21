@@ -2,6 +2,7 @@
 
 #include <unistd.h>
 
+#include <chrono>
 #include <cstdlib>
 #include <exception>
 #include <iostream>
@@ -12,6 +13,12 @@
 namespace zener::sim_worker {
 
 using namespace sim::ipc;
+
+namespace {
+
+constexpr std::chrono::milliseconds shortestWait{1};
+
+}
 
 LiveSession::LiveSession(ShmRingBuffer samples, ControlChannel channel, Terminate terminateProcess)
     : ring(std::move(samples)), control(std::move(channel)), terminate(std::move(terminateProcess))
@@ -50,15 +57,30 @@ void LiveSession::publishSample(const StreamSample& sample) noexcept
     ring.push(sample);
 }
 
-std::vector<SetInput> LiveSession::awaitInputs()
+std::vector<SetInput> LiveSession::awaitInputs(double simTimeSeconds)
 {
     std::unique_lock lock(commands);
+    pace(simTimeSeconds, lock);
     if (paused) {
         publishState(RunState::Paused);
         resumed.wait(lock, [this] { return !paused; });
+        pacer.restart(simTimeSeconds, WallClockPacer::Clock::now());
         publishState(RunState::Running);
     }
     return std::exchange(pendingInputs, {});
+}
+
+void LiveSession::pace(double simTimeSeconds, std::unique_lock<std::mutex>& lock)
+{
+    const auto now = WallClockPacer::Clock::now();
+    if (!std::exchange(pacing, true)) {
+        pacer.restart(simTimeSeconds, now);
+    }
+    const auto due = pacer.advance(simTimeSeconds, now);
+    publishState(RunState::Running, pacer.percentRealTime());
+    if (due - now >= shortestWait) {
+        resumed.wait_until(lock, due, [this] { return paused; });
+    }
 }
 
 void LiveSession::reportError(const std::string& reason)
@@ -128,9 +150,14 @@ void LiveSession::send(const ControlMessage& message)
     control.send(message);
 }
 
-void LiveSession::publishState(RunState state) noexcept
+void LiveSession::publishState(RunState state, double percentRealTime) noexcept
 {
-    ring.publishStatus({0.0, state, 0U});
+    const std::lock_guard lock(publishing);
+    if (failed) {
+        return;
+    }
+    failed = state == RunState::Error;
+    ring.publishStatus({percentRealTime, state, 0U});
 }
 
 void LiveSession::exitProcess(int exitCode)

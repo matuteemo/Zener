@@ -73,3 +73,23 @@ zener_add_gtest(SimIpcIntegrationTests
 add_dependencies(SimIpcIntegrationTests zener-spice-worker)
 target_compile_definitions(SimIpcIntegrationTests PRIVATE
     ZENER_SPICE_WORKER_PATH="$<TARGET_FILE:zener-spice-worker>")
+
+zener_add_gtest(WallClockPacerTests
+    SOURCES tests/WallClockPacerTests.cpp tests/WallClockSessionTests.cpp src/worker/LiveSession.cpp
+    LIBRARIES sim_ipc)
+target_include_directories(WallClockPacerTests PRIVATE src/worker)
+
+function(zener_add_wall_clock_test target)
+    zener_add_gtest(${target}
+        SOURCES tests/${target}.cpp
+        LABELS ngspice ${ARGN}
+        LIBRARIES sim)
+    add_dependencies(${target} zener-spice-worker)
+    target_compile_definitions(${target} PRIVATE
+        ZENER_SPICE_WORKER_PATH="$<TARGET_FILE:zener-spice-worker>"
+        ZENER_REFERENCE_CIRCUITS_DIR="${PROJECT_SOURCE_DIR}/tests/reference_circuits")
+endfunction()
+
+zener_add_wall_clock_test(WallClockPacingTests)
+zener_add_wall_clock_test(WallClockTimingTests timing)
+zener_add_wall_clock_test(WallClockMeasurementTests measurement)
