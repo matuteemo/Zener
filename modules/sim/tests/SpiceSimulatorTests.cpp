@@ -215,8 +215,9 @@ TEST(SpiceSimulatorTests, LatestCurrentFindsTheSourceInAnyLetterCase)
     const std::optional<double> lowerCase = simulator.latestCurrent("vin");
 
     ASSERT_TRUE(upperCase.has_value());
+    ASSERT_TRUE(lowerCase.has_value());
     EXPECT_NEAR(*upperCase, -0.0025, 1e-8);
-    EXPECT_EQ(upperCase, lowerCase);
+    EXPECT_NEAR(*lowerCase, -0.0025, 1e-8);
 }
 
 TEST(SpiceSimulatorTests, UnknownNamesHaveNoValue)

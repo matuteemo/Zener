@@ -70,3 +70,4 @@ Write the tests before the code and stop until `@developer` approves them in cha
 * 2026-12-22 | in-progress | @claude — `latestCurrent` added to `ISimulator`, decided by @developer in chat. 18 tests written on @developer order; all fail against the stubs in `headless`. Waiting for @developer to approve them
 * 2026-12-22 | in-progress | @claude — @developer approved the 18 tests in chat and ordered the implementation
 * 2026-12-22 | audit | @claude — The 18 tests pass under `headless` and `asan`, unchanged since the approval, also when repeated 30 and 10 times. Full suites pass: `headless` 423, `asan` 419, `tsan` 332. `WallClockTimingTests.HeavyLoadReportsItsSlowMotion` failed once while two suites ran in parallel and passed alone
+* 2026-12-22 | audit | @claude — `LatestCurrentFindsTheSourceInAnyLetterCase` compares both readings with `EXPECT_NEAR` instead of `EXPECT_EQ` (test rules §3), authorized by @developer in chat
