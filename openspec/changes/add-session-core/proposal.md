@@ -12,12 +12,13 @@ Zener can simulate a circuit live, but nothing above `sim` exists, so there is n
 * **`sim`:** an adapter that implements `ISimulator` on top of the existing `SimClient`. The worker and the protocol do not change.
 * **`session`:** the single entry point. It executes commands, answers queries and publishes events.
 * **Sample circuit:** a source, a switch, a resistor and an LED, stored as a list of commands that the application replays when it opens.
+* **Wiring window:** a first Qt canvas to place components and draw wires by hand, in a program for manual tests (D14). `@developer` added it on 2026-12-22.
 * **Qt build:** Qt 6 as an optional dependency of the `debug` and `release` presets, with a smoke test. `headless`, `asan` and `tsan` stay without Qt.
 
 **Out of scope:**
 
-* `zener-ui` and `apps/zener`. `@antigravity` specifies and implements them in a separate change, against the `session` spec of this one.
-* Editing after the circuit is loaded, *Undo/Redo*, transactions, ERC and project files.
+* The rest of `zener-ui`, and `apps/zener`. `@antigravity` specifies and implements them in a separate change, against the `session` spec of this one.
+* Moving or deleting elements, *Undo/Redo*, transactions, ERC and project files.
 * The session server, MCP, agent approval and generated MCP tools.
 * Potentiometers, push buttons, other components and symbol graphics.
 * The expression language for visual behavior (see below).
@@ -25,7 +26,7 @@ Zener can simulate a circuit live, but nothing above `sim` exists, so there is n
 
 **Deviations that this proposal asks to approve.** Each is limited to this slice:
 
-1. **No `UndoStack` yet.** `AGENTS.md` §3.2 puts commands on it. Here the only edits load the circuit, so there is nothing for the user to undo. The sprint that adds editing adds the history and decides which commands enter it.
+1. **No `UndoStack` yet.** `AGENTS.md` §3.2 puts commands on it. Here the only edits load the circuit, so there is nothing for the user to undo. The wiring window (D14) adds elements without history and calls `schematic` without a session, because it is a program for manual tests. The sprint that adds editing adds the history and decides which commands enter it.
 2. **Netlist compiled on the writer thread.** `AGENTS.md` §3.6 asks for a snapshot on another thread. This circuit has five components. The rule applies again when the user can edit circuits.
 3. **LED brightness from a nominal current.** `docs/Proposal.md` §3 describes an expression. The descriptor holds the nominal current instead, and the expression language arrives with the components that need it.
 
@@ -57,4 +58,4 @@ None. `sim` is being specified by `define-sim-module-spec`, and its behavior doe
 
 * **System packages:** Qt needs the development files of OpenGL, EGL, Wayland and xkbcommon, which are not installed on the development machine. Task 2.1 lists them and `@developer` installs them.
 * **Build time:** the first `debug` or `release` configuration compiles Qt from source. The commit gate uses `headless` and is not affected.
-* **Backlog:** `TASK-015` to `TASK-020` are created from this change after its approval.
+* **Backlog:** `TASK-015` to `TASK-020` are created from this change after its approval. `TASK-021` was added on 2026-12-22 for the wiring window.

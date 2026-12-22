@@ -1,0 +1,22 @@
+#pragma once
+
+#include <zener/contracts/Formats.hpp>
+#include <zener/contracts/IComponentResolver.hpp>
+
+namespace zener::schematic {
+
+class Schematic {
+public:
+    explicit Schematic(const contracts::IComponentResolver& componentResolver);
+
+    void place(const contracts::PlaceComponent& placement);
+    void add(const contracts::AddWire& addition);
+
+    const contracts::Circuit& circuit() const;
+
+private:
+    const contracts::IComponentResolver& resolver;
+    contracts::Circuit content;
+};
+
+}

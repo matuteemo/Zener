@@ -89,6 +89,10 @@ flowchart TD
 * `.save none` is written here although `TASK-012` will make the worker enforce it. Both can coexist, and this sprint then does not depend on Sprint 01b.
 
 **D6. Connectivity.** Pins and wire points are integers and segments are horizontal or vertical, so "lies on" is a comparison of integers, with no tolerance and no risk of overflow. Nets are recomputed from scratch on each compilation.
+* A wire connects at all its points, not only at its ends. Splitting a wire at a corner then never changes the circuit, and segments that overlap always connect. Alternative rejected: connecting only at the ends, because two overlapping wires would look like one and be two nets.
+* Adding the offset of a pin to the position of its component can overflow, so a placement whose pins do not fit in `int64_t` is rejected.
+* A net with a single pin is an error, even with a wire on that pin. ngspice simulates it without a warning, so the user would only see an LED that does not light.
+* `schematic` offers the net of each pin and wire in its public interface. The compiler and the wiring window (D14) use the same function.
 * An incremental graph belongs to the sprint that adds editing and ERC.
 
 **D7. `ISimulator` in `contracts`, implemented in `sim`.** The port covers one run: start with a netlist, pause, resume, stop, set an input, advance, and read the state, speed, error and latest value of a channel by name. `SpiceSimulator` adapts `SimClient`.
@@ -127,9 +131,17 @@ flowchart TD
 | `ground` | `gnd` at (0, 0) |
 
 * The grid is a convention of the descriptors and the sample circuit. The model does not reject coordinates outside it.
-* The command schema accepts only the rotations 0, 90, 180 and 270, so any other value fails when the command is read.
+* The command schema accepts only the rotations 0, 90, 180 and 270, so any other value fails when the command is read. A command built in memory does not go through that reading, so `schematic` checks it with `contracts::toJson`, which applies the same rules.
 
 **D13. Encapsulation of `session`.** It links `contracts` as `PUBLIC` and `schematic`, `library` and `sim` as `PRIVATE`. Its public header names only its own types and those of `contracts`, so `zener-ui` does not compile if it includes a domain module. `apps/zener` links `library` and `sim` to build the objects that `Session` receives.
+
+**D14. Wiring window.** A Qt window lets `@developer` draw components and wires by hand before `session` exists. It is the first piece of the graphical interface, not a prototype to throw away.
+* The canvas is a widget of `modules/ui`. It receives a `contracts::Circuit` and the net of each element, and emits `contracts::Command` values. It links `contracts` and Qt, never `schematic` or `library`.
+* `tests/manual/wiring_window` is a small program that joins the canvas with `Schematic`, the compiler and the shipped library. It is built only with `ZENER_ENABLE_UI` and is not part of the product. `zener` will connect the same canvas to `ISession`.
+* Clicks snap to the grid of D12 and wires are always horizontal or vertical. Each net has its own color, and a panel shows the netlist or the error of the compiler.
+* `ISession` has no query for the nets. If `zener-ui` keeps the colors, that query is added through a sync note.
+* `@claude` writes it on `@developer` order. The final look belongs to `@antigravity`.
+* Alternative rejected: a console program that reads JSON. It is smaller, but it does not advance the interface that the user will consume.
 
 ## Session Interface
 
@@ -168,6 +180,7 @@ Error codes: `invalid_component`, `invalid_wire`, `unknown_component`, `not_a_sw
 | `library` | `ComponentLibraryTests`, `LightOutputTests` |
 | `schematic` | `SchematicTests`, `ConnectivityTests`, `NetlistCompilerTests` |
 | `sim` adapter | `SpiceSimulatorTests` (label `ngspice`) |
+| Wiring canvas (D14) | `WiringCanvasTests` (Qt on `offscreen`, only `debug` and `release`) |
 | `session` | `SessionTests` (fake simulator), `LiveCircuitTests` (label `ngspice`, real worker) |
 
 ## Risks / Trade-offs
