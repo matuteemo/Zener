@@ -21,13 +21,14 @@ Scope confirmed by `@developer` (2026-12-21).
   * `zener-ui` and `apps/zener`: main window, schematic canvas, *Play / Pause / Stop*, speed indicator, one switch and one animated LED.
   * `session`: the commands, queries and events that this window needs.
   * `contracts`, `schematic` and `library`: the minimum to describe that circuit, compile its netlist and resolve its components.
+  * A first canvas to place components and draw wires by hand (`TASK-021`), added by `@developer` on 2026-12-22.
 * **Out of scope:**
-  * Full schematic editing, ERC, project files, instruments, the MCP server and the AppImage (later MVP sprints).
+  * Moving or deleting elements, *Undo/Redo*, ERC, project files, instruments, the MCP server and the AppImage (later MVP sprints).
   * Channel selection, the step limit after an input change and *Real-time* mode, delivered by [Sprint 01b](../sprint-01b-sim-live-hardening/board.md).
   * Phase 2 and Phase 3 features.
 
 ## Ownership
-* `@antigravity`: `zener-ui`, its layouts, themes and visual assets.
+* `@antigravity`: `zener-ui`, its layouts, themes and visual assets, except the first canvas of `TASK-021`.
 * `@claude`: `contracts`, `schematic`, `library`, `session`, CMake and the Qt build setup.
 
 ## Dependency Order
@@ -40,6 +41,7 @@ flowchart TD
     T18["TASK-018: schematic & netlist"]
     T19["TASK-019: simulator adapter"]
     T20["TASK-020: session & sample circuit"]
+    T21["TASK-021: wiring window"]
     U["zener-ui (change by @antigravity)"]
     A["apps/zener wiring"]
 
@@ -50,6 +52,9 @@ flowchart TD
     T17 --> T20
     T18 --> T20
     T19 --> T20
+    T15 --> T21
+    T18 --> T21
+    T21 --> U
     T15 --> U
     T16 --> U
     T20 --> A
@@ -64,21 +69,21 @@ flowchart TD
 * [x] `@developer` confirms the scope
 * [x] OpenSpec change `add-session-core` proposed and approved: it adds modules, schemas and the Qt 6 dependency (`AGENTS.md` §4, §6)
 * [ ] OpenSpec change for `zener-ui` and `apps/zener` proposed by `@antigravity` and approved
-* [x] Task cards of `add-session-core` created: `TASK-015` to `TASK-020`
+* [x] Task cards of `add-session-core` created: `TASK-015` to `TASK-021`
 * [ ] Task cards of the UI change created
 
 ## Kanban Board
 
 ### Todo
-* [TASK-018](../../tasks/sprint-02-ui-first-slice/TASK-018-schematic-and-netlist.md) — Model the circuit and compile its netlist | owner: `claude` | auditor: `antigravity` | status: `todo` (2026-12-21, @claude)
 * [TASK-019](../../tasks/sprint-02-ui-first-slice/TASK-019-simulator-adapter.md) — Adapt SimClient to the ISimulator port | owner: `claude` | auditor: `antigravity` | status: `todo` (2026-12-21, @claude)
 * [TASK-020](../../tasks/sprint-02-ui-first-slice/TASK-020-session.md) — Build the session and the sample circuit | owner: `claude` | auditor: `antigravity` | status: `todo` (2026-12-21, @claude)
+* [TASK-021](../../tasks/sprint-02-ui-first-slice/TASK-021-wiring-window.md) — Draw components and wires by hand in a Qt window | owner: `claude` | auditor: `antigravity` | status: `todo` (2026-12-22, @claude)
 
 ### In Progress
 * *(empty)*
 
 ### Audit
-* *(empty)*
+* [TASK-018](../../tasks/sprint-02-ui-first-slice/TASK-018-schematic-and-netlist.md) — Model the circuit and compile its netlist | owner: `claude` | auditor: `antigravity` | status: `audit` (2026-12-22, @claude)
 
 ### Blocked
 * *(empty)*
@@ -98,3 +103,4 @@ flowchart TD
 * 2026-12-21 | draft | @claude — Sprint created on @developer order; scope confirmed, cards pending the OpenSpec change
 * 2026-12-21 | draft | @claude — `proposal.md` of `add-session-core` explicitly approved by @developer in chat, with its dependencies and deviations, after the @antigravity review (`docs/sync/015`)
 * 2026-12-21 | draft | @claude — `TASK-015` to `TASK-020` created on @developer order after PR #21 was merged
+* 2026-12-22 | draft | @claude — `TASK-021` added on @developer order: the user can draw a circuit by hand after `TASK-018`

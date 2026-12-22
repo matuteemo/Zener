@@ -1,6 +1,6 @@
 # Tasks
 
-Scope, acceptance criteria and audit checklists live in the backlog cards `TASK-015` to `TASK-020`; this list only orders the work. Decisions D1 to D13 are in `design.md`.
+Scope, acceptance criteria and audit checklists live in the backlog cards `TASK-015` to `TASK-021`; this list only orders the work. Decisions D1 to D14 are in `design.md`.
 
 ## 1. Backlog
 
@@ -28,9 +28,9 @@ Scope, acceptance criteria and audit checklists live in the backlog cards `TASK-
 
 ## 5. TASK-018: schematic and netlist
 
-- [ ] 5.1 Write `SchematicTests`, `ConnectivityTests` and `NetlistCompilerTests`; the LED current of the sample circuit is checked in 7.1. Verify they build and fail
-- [ ] 5.2 Stop until `@developer` approves the tests of 5.1 in chat, and record the approval in the `TASK-018` status log
-- [ ] 5.3 Implement the circuit model, connectivity (D6) and the compiler (D5). Verify the tests pass under `headless`, `asan` and `tsan`
+- [x] 5.1 Write `SchematicTests`, `ConnectivityTests` and `NetlistCompilerTests`; the LED current of the sample circuit is checked in 7.1. Verify they build and fail
+- [x] 5.2 Stop until `@developer` approves the tests of 5.1 in chat, and record the approval in the `TASK-018` status log
+- [x] 5.3 Implement the circuit model, connectivity (D6) and the compiler (D5). Verify the tests pass under `headless`, `asan` and `tsan`
 
 ## 6. TASK-019: simulator adapter
 
@@ -49,9 +49,19 @@ Scope, acceptance criteria and audit checklists live in the backlog cards `TASK-
 - [ ] 8.1 Run the full suites of `headless`, `asan`, `tsan`, `debug` and `release` and verify all pass
 - [ ] 8.2 Replace the suite names in the traceability table of `design.md` with the final ones, and verify every scenario of the four specs has a test
 
+## 9. TASK-021: wiring window
+
+It runs right after group 5. Its number is the last one so that the other groups keep theirs.
+
+- [ ] 9.1 Agree with `@antigravity`, in a sync note, how the canvas of D14 fits its `zener-ui` change, and write the delta spec of `ui` for it. Verify `openspec validate add-session-core --strict` passes, and stop until `@developer` approves the spec
+- [ ] 9.2 Write `WiringCanvasTests`. Verify they build and fail
+- [ ] 9.3 Stop until `@developer` approves the tests of 9.2 in chat, and record the approval in the `TASK-021` status log
+- [ ] 9.4 Implement the canvas and the program of D14. Verify the tests pass under `debug` and `release`, and that `headless` still builds without Qt
+- [ ] 9.5 `@developer` tries the wiring by hand with the list of the `TASK-021` card and approves it
+
 ## Workflow follow-up
 
 - `@antigravity` proposes the change for `zener-ui` and `apps/zener`, with its own cards, once `proposal.md` is approved. Its code needs `TASK-015`, `TASK-016` and the `ISession` header; the final wiring needs `TASK-020`.
-- Groups 2 and 3 are independent. Groups 4 and 6 need group 3, group 5 also needs group 4 for the placeholder function, and group 7 needs 4, 5 and 6.
+- Groups 2 and 3 are independent. Groups 4 and 6 need group 3, group 5 also needs group 4 for the placeholder function, group 7 needs 4, 5 and 6, and group 9 needs 2 and 5.
 - Each task gets its own branch from `develop`, pull request and audit by `@antigravity`.
-- Archive the change after `@developer` approves the result of the six tasks.
+- Archive the change after `@developer` approves the result of the seven tasks.

@@ -29,6 +29,14 @@ The circuit SHALL accept a component with a unique UUID, a unique reference, a k
 - **WHEN** a placement names a library identifier or a parameter that does not exist
 - **THEN** it is rejected and the circuit does not change
 
+#### Scenario: Pin out of range
+- **WHEN** the position of a component leaves one of its pins at a coordinate that does not fit in 64 bits with sign
+- **THEN** the placement is rejected and the circuit does not change
+
+#### Scenario: Placement that its schema forbids
+- **WHEN** a placement that was not read from JSON has a rotation of 45, a parameter equal to NaN or an `id` that is not a UUID
+- **THEN** it is rejected and the circuit does not change
+
 ### Requirement: Wires
 The circuit SHALL accept a wire as a list of at least two points whose consecutive segments are horizontal or vertical and have a length above zero.
 
@@ -36,8 +44,12 @@ The circuit SHALL accept a wire as a list of at least two points whose consecuti
 - **WHEN** a wire joins (0, 0) with (10, 10)
 - **THEN** it is rejected and the circuit does not change
 
+#### Scenario: Wire that its schema forbids
+- **WHEN** a wire that was not read from JSON has an `id` that is not a UUID
+- **THEN** it is rejected and the circuit does not change
+
 ### Requirement: Connectivity
-Two elements SHALL be connected when a pin or a wire end lies on a pin or a wire of the other. Wires that cross without an end at the crossing SHALL NOT be connected.
+Two elements SHALL be connected when a pin or a point of a wire lies on a pin or a wire of the other. The points of a wire are its ends and every point between them, corners included. Wires that cross where neither has a point SHALL NOT be connected.
 
 #### Scenario: Wire between two pins
 - **WHEN** a wire goes from a pin of one component to a pin of another
@@ -47,8 +59,16 @@ Two elements SHALL be connected when a pin or a wire end lies on a pin or a wire
 - **WHEN** a wire ends in the middle of a segment of another wire
 - **THEN** both wires belong to the same net
 
+#### Scenario: Corner on another wire
+- **WHEN** a corner of a wire lies on another wire
+- **THEN** both wires belong to the same net
+
+#### Scenario: Overlapping segments
+- **WHEN** a middle segment of a wire runs over part of another wire, and the ends of both lie outside the other
+- **THEN** both wires belong to the same net
+
 #### Scenario: Crossing
-- **WHEN** two wires cross and neither ends at the crossing
+- **WHEN** two wires cross and neither has a point at the crossing
 - **THEN** they belong to different nets
 
 #### Scenario: Rotated component
@@ -74,7 +94,7 @@ The netlist SHALL request a transient of 1000000 s with a maximum step of 20 us,
 - **THEN** the netlist contains `.tran 20u 1e6 0 20u` and `.save none`
 
 ### Requirement: Circuits that cannot be simulated
-Compilation SHALL fail for a circuit without ground, with only grounds or with an unconnected pin, and the error SHALL describe the cause.
+Compilation SHALL fail for a circuit without ground, with only grounds or with an unconnected pin, and the error SHALL describe the cause. A pin is unconnected when its net has no other pin.
 
 #### Scenario: No ground
 - **WHEN** a circuit without a ground component is compiled
@@ -86,4 +106,8 @@ Compilation SHALL fail for a circuit without ground, with only grounds or with a
 
 #### Scenario: Unconnected pin
 - **WHEN** a pin of `R1` is connected to nothing
+- **THEN** compilation fails with an error that names `R1` and the pin
+
+#### Scenario: Wire that reaches no other pin
+- **WHEN** a wire starts at a pin of `R1` and reaches no other pin
 - **THEN** compilation fails with an error that names `R1` and the pin
