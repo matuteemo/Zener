@@ -1,0 +1,29 @@
+#pragma once
+
+#include <optional>
+#include <string>
+#include <string_view>
+#include <vector>
+
+namespace zener::contracts {
+
+enum class SimulationState { Stopped, Running, Paused, Failed };
+
+class ISimulator {
+public:
+    virtual ~ISimulator() = default;
+
+    virtual void start(const std::vector<std::string>& netlist) = 0;
+    virtual void pause() = 0;
+    virtual void resume() = 0;
+    virtual void stop() = 0;
+    virtual void setInput(std::string_view source, double value) = 0;
+    virtual void advance() = 0;
+
+    virtual SimulationState state() const = 0;
+    virtual double percentRealTime() const = 0;
+    virtual std::string lastError() const = 0;
+    virtual std::optional<double> latestValue(std::string_view channel) const = 0;
+};
+
+}

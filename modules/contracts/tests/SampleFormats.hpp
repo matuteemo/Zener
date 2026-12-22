@@ -1,0 +1,82 @@
+#pragma once
+
+#include <zener/contracts/Formats.hpp>
+
+#include <ostream>
+#include <string>
+#include <variant>
+#include <vector>
+
+namespace zener::contracts::samples {
+
+inline const std::string componentId{"5b0c7f0e-3a52-4c55-9a0e-0d5a3f1f6a01"};
+inline const std::string wireId{"5b0c7f0e-3a52-4c55-9a0e-0d5a3f1f6a02"};
+
+inline PlaceComponent placeComponent()
+{
+    return {.id = componentId,
+            .reference = "R1",
+            .library_id = "resistor",
+            .position = {.x = 2540000, .y = -5080000},
+            .rotation = 90,
+            .parameters = {{"resistance", 220.5}}};
+}
+
+inline AddWire addWire()
+{
+    return {.id = wireId, .points = {{.x = 0, .y = 0}, {.x = 2540000, .y = 0}}};
+}
+
+struct NamedCommand {
+    std::string name;
+    Command command;
+};
+
+inline std::ostream& operator<<(std::ostream& stream, const NamedCommand& sample)
+{
+    return stream << sample.name;
+}
+
+inline std::vector<NamedCommand> everyCommand()
+{
+    static_assert(std::variant_size_v<Command> == 7);
+    return {{"PlaceComponent", placeComponent()},
+            {"AddWire", addWire()},
+            {"StartSimulation", StartSimulation{}},
+            {"PauseSimulation", PauseSimulation{}},
+            {"ResumeSimulation", ResumeSimulation{}},
+            {"StopSimulation", StopSimulation{}},
+            {"SetSwitch", SetSwitch{.component_id = componentId, .closed = true}}};
+}
+
+inline Circuit circuit()
+{
+    return {.components = {{.id = componentId,
+                            .library_id = "resistor",
+                            .reference = "R1",
+                            .position = {.x = 2540000, .y = 0},
+                            .rotation = 180,
+                            .parameters = {{"resistance", 220.0}},
+                            .pins = {{.name = "1", .position = {.x = 7620000, .y = 0}},
+                                     {.name = "2", .position = {.x = -2540000, .y = 0}}}}},
+            .wires = {{.id = wireId, .points = {{.x = 7620000, .y = 0}, {.x = 7620000, .y = 2540000}}}}};
+}
+
+inline ComponentDescriptor plainDescriptor()
+{
+    return {.id = "resistor",
+            .pins = {{.name = "1", .position = {.x = -5080000, .y = 0}},
+                     {.name = "2", .position = {.x = 5080000, .y = 0}}},
+            .parameters = {{"resistance", 1000.0}},
+            .model = {"R{ref} {pin.1} {pin.2} {param.resistance}"}};
+}
+
+inline ComponentDescriptor descriptorWithEveryField()
+{
+    auto descriptor = plainDescriptor();
+    descriptor.control = "V{ref}_control";
+    descriptor.light = Light{.source = "V{ref}_sense", .nominal_current = 0.02};
+    return descriptor;
+}
+
+}

@@ -22,6 +22,8 @@ include(RequireNgspice)
 
 find_package(GTest CONFIG REQUIRED)
 find_package(nlohmann_json CONFIG REQUIRED)
+find_package(nlohmann_json_schema_validator CONFIG REQUIRED)
+find_package(Python3 3.10 REQUIRED COMPONENTS Interpreter)
 include(ZenerTesting)
 
 if(ZENER_ENABLE_UI)
@@ -29,6 +31,7 @@ if(ZENER_ENABLE_UI)
 endif()
 
 enable_testing()
+add_subdirectory(modules/contracts)
 add_subdirectory(modules/sim)
 add_subdirectory(apps/zener-spice-worker)
 add_subdirectory(tests)

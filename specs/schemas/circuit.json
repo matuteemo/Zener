@@ -1,0 +1,65 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Circuit",
+  "description": "The components and wires of a circuit, with every position in sheet coordinates.",
+  "type": "object",
+  "properties": {
+    "components": { "type": "array", "items": { "$ref": "#/definitions/Component" } },
+    "wires": { "type": "array", "items": { "$ref": "#/definitions/Wire" } }
+  },
+  "required": ["components", "wires"],
+  "additionalProperties": false,
+  "definitions": {
+    "Point": {
+      "description": "Position in nanometers. The x axis points right and the y axis points down.",
+      "type": "object",
+      "properties": {
+        "x": { "type": "integer" },
+        "y": { "type": "integer" }
+      },
+      "required": ["x", "y"],
+      "additionalProperties": false
+    },
+    "Pin": {
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "position": { "$ref": "#/definitions/Point" }
+      },
+      "required": ["name", "position"],
+      "additionalProperties": false
+    },
+    "Component": {
+      "description": "A placed component. The position of each pin already includes the position and rotation of the component.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "format": "uuid" },
+        "library_id": { "type": "string" },
+        "reference": { "type": "string" },
+        "position": { "$ref": "#/definitions/Point" },
+        "rotation": {
+          "description": "Clockwise rotation in degrees.",
+          "type": "integer",
+          "enum": [0, 90, 180, 270]
+        },
+        "parameters": {
+          "description": "Values in SI units without prefixes, including the default ones.",
+          "type": "object",
+          "additionalProperties": { "type": "number" }
+        },
+        "pins": { "type": "array", "items": { "$ref": "#/definitions/Pin" } }
+      },
+      "required": ["id", "library_id", "reference", "position", "rotation", "parameters", "pins"],
+      "additionalProperties": false
+    },
+    "Wire": {
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "format": "uuid" },
+        "points": { "type": "array", "items": { "$ref": "#/definitions/Point" } }
+      },
+      "required": ["id", "points"],
+      "additionalProperties": false
+    }
+  }
+}

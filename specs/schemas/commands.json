@@ -1,0 +1,103 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Command",
+  "description": "A change to a project or to its live simulation. The type field selects the command.",
+  "oneOf": [
+    { "$ref": "#/definitions/PlaceComponent" },
+    { "$ref": "#/definitions/AddWire" },
+    { "$ref": "#/definitions/StartSimulation" },
+    { "$ref": "#/definitions/PauseSimulation" },
+    { "$ref": "#/definitions/ResumeSimulation" },
+    { "$ref": "#/definitions/StopSimulation" },
+    { "$ref": "#/definitions/SetSwitch" }
+  ],
+  "definitions": {
+    "Point": {
+      "description": "Position in nanometers. The x axis points right and the y axis points down.",
+      "type": "object",
+      "properties": {
+        "x": { "type": "integer" },
+        "y": { "type": "integer" }
+      },
+      "required": ["x", "y"],
+      "additionalProperties": false
+    },
+    "PlaceComponent": {
+      "description": "Adds a component to the circuit.",
+      "type": "object",
+      "properties": {
+        "type": { "const": "place_component" },
+        "id": { "type": "string", "format": "uuid" },
+        "reference": { "type": "string" },
+        "library_id": { "type": "string" },
+        "position": { "$ref": "#/definitions/Point" },
+        "rotation": {
+          "description": "Clockwise rotation in degrees.",
+          "type": "integer",
+          "enum": [0, 90, 180, 270]
+        },
+        "parameters": {
+          "description": "Values in SI units without prefixes. A parameter that is not listed keeps its default value.",
+          "type": "object",
+          "additionalProperties": { "type": "number" }
+        }
+      },
+      "required": ["type", "id", "reference", "library_id", "position", "rotation", "parameters"],
+      "additionalProperties": false
+    },
+    "AddWire": {
+      "description": "Adds a wire through a list of points.",
+      "type": "object",
+      "properties": {
+        "type": { "const": "add_wire" },
+        "id": { "type": "string", "format": "uuid" },
+        "points": { "type": "array", "items": { "$ref": "#/definitions/Point" } }
+      },
+      "required": ["type", "id", "points"],
+      "additionalProperties": false
+    },
+    "StartSimulation": {
+      "type": "object",
+      "properties": {
+        "type": { "const": "start_simulation" }
+      },
+      "required": ["type"],
+      "additionalProperties": false
+    },
+    "PauseSimulation": {
+      "type": "object",
+      "properties": {
+        "type": { "const": "pause_simulation" }
+      },
+      "required": ["type"],
+      "additionalProperties": false
+    },
+    "ResumeSimulation": {
+      "type": "object",
+      "properties": {
+        "type": { "const": "resume_simulation" }
+      },
+      "required": ["type"],
+      "additionalProperties": false
+    },
+    "StopSimulation": {
+      "type": "object",
+      "properties": {
+        "type": { "const": "stop_simulation" }
+      },
+      "required": ["type"],
+      "additionalProperties": false
+    },
+    "SetSwitch": {
+      "description": "Opens or closes a switch of the circuit.",
+      "type": "object",
+      "properties": {
+        "type": { "const": "set_switch" },
+        "component_id": { "type": "string", "format": "uuid" },
+        "closed": { "type": "boolean" }
+      },
+      "required": ["type", "component_id", "closed"],
+      "additionalProperties": false
+    }
+  }
+}

@@ -15,10 +15,10 @@ Scope, acceptance criteria and audit checklists live in the backlog cards `TASK-
 
 ## 3. TASK-016: contracts and generator
 
-- [ ] 3.1 Write the three schemas (D1, D3, D4). Verify they are valid JSON Schema Draft-07
-- [ ] 3.2 Add `json-schema-validator` and write `ContractsConformanceTests` and `ContractsJsonTests`, with a test that the generator rejects an unsupported keyword. Verify they build and fail
-- [ ] 3.3 Stop until `@developer` approves the schemas of 3.1 and the tests of 3.2 in chat, and record both approvals in the `TASK-016` status log
-- [ ] 3.4 Implement the generator (D2), the module and its CMake rule. Verify the tests pass under `headless`, `asan` and `tsan`, and that changing a schema regenerates the code
+- [x] 3.1 Write the three schemas (D1, D3, D4). Verify they are valid JSON Schema Draft-07
+- [x] 3.2 Add `json-schema-validator` and write `ContractsConformanceTests` and `ContractsJsonTests`, with a test that the generator rejects an unsupported keyword. Verify they build and fail
+- [x] 3.3 Stop until `@developer` approves the schemas of 3.1 and the tests of 3.2 in chat, and record both approvals in the `TASK-016` status log
+- [x] 3.4 Implement the generator (D2), the module and its CMake rule. Verify the tests pass under `headless`, `asan` and `tsan`, and that changing a schema regenerates the code
 
 ## 4. TASK-017: library
 
