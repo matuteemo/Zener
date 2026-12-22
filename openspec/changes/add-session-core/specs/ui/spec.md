@@ -1,0 +1,120 @@
+# Spec Delta
+
+## Purpose
+
+Shows the circuit on a canvas where the user places components and draws wires with the mouse, and turns those actions into commands.
+
+## ADDED Requirements
+
+### Requirement: Actions become commands
+The canvas SHALL emit a command for each finished action and SHALL NOT change the circuit that it shows. It shows a new circuit only when it receives one.
+
+#### Scenario: Placement that is rejected
+- **WHEN** the canvas emits a placement and receives no new circuit
+- **THEN** it still shows the previous circuit
+
+#### Scenario: Identity of a new element
+- **WHEN** two elements are drawn
+- **THEN** each command has its own UUID
+
+### Requirement: Grid
+Every coordinate that the canvas emits SHALL be a multiple of 2540000 nm, the closest one to the mouse.
+
+#### Scenario: Click between grid points
+- **WHEN** the user places a component with a click that is closer to (2540000, 0) than to any other grid point
+- **THEN** the emitted position is (2540000, 0)
+
+### Requirement: Component placement by mouse
+The user SHALL place the chosen component with a click. The `R` key SHALL turn it 90 degrees clockwise before it is placed. `Escape` SHALL end the placement.
+
+#### Scenario: Rotated placement
+- **WHEN** the user chooses a resistor, presses `R` once and clicks
+- **THEN** the emitted placement has a rotation of 90
+
+#### Scenario: Full turn
+- **WHEN** the user presses `R` four times and clicks
+- **THEN** the emitted placement has a rotation of 0
+
+#### Scenario: Automatic reference
+- **WHEN** a resistor is placed in a circuit that has `r1` and `R3`
+- **THEN** the emitted reference is `R2`, the first free number without regard to letter case
+
+#### Scenario: Placement cancelled
+- **WHEN** the user chooses a component, presses `Escape` and clicks
+- **THEN** no command is emitted
+
+### Requirement: Wire drawing
+The first click SHALL start a wire and each later click SHALL add a point. A click on a pin, a double click or `Enter` SHALL finish it. A click on another wire SHALL only add a point, so a wire can turn there or go on.
+
+#### Scenario: Wire between two pins
+- **WHEN** the user clicks a pin and then another pin on the same horizontal line
+- **THEN** one wire is emitted, with those two points
+
+#### Scenario: Point that is not aligned
+- **WHEN** the next click shares neither `x` nor `y` with the last point
+- **THEN** the wire gets a corner, with the horizontal segment first, and no segment is diagonal
+
+#### Scenario: Corner on another wire
+- **WHEN** the user clicks on another wire and then clicks somewhere else
+- **THEN** the wire is not finished by the first of those clicks, and it has a point on the other wire
+
+#### Scenario: Loose end
+- **WHEN** the user finishes a wire with a double click where there is no pin
+- **THEN** one wire is emitted, and its last point is the place of the double click, only once
+
+#### Scenario: Repeated point
+- **WHEN** the user clicks again on the last point of the wire
+- **THEN** no segment of zero length is added
+
+#### Scenario: Wire with a single point
+- **WHEN** the user finishes a wire that has only its first point
+- **THEN** no command is emitted
+
+#### Scenario: Wire cancelled
+- **WHEN** the user presses `Escape` while drawing a wire
+- **THEN** no command is emitted and the next click starts another wire
+
+### Requirement: Circuit display
+The canvas SHALL draw every component with a symbol for its type, its rotation and its reference, and every wire. The end of each pin SHALL be drawn at the position that the circuit gives.
+
+#### Scenario: Rotated component
+- **WHEN** the circuit has a resistor at the origin with a rotation of 90 degrees
+- **THEN** its symbol joins its two pins, at (0, -5080000) and (0, 5080000)
+
+#### Scenario: Preview
+- **WHEN** the user moves the mouse with a component chosen or a wire started
+- **THEN** the canvas shows where the element would be, without emitting a command
+
+### Requirement: Net colors
+Wires and pins of the same net SHALL have the same color. Up to eight nets without ground SHALL have different colors. Every net with a ground component SHALL have one color that no other net uses.
+
+#### Scenario: Crossing without connection
+- **WHEN** the circuit has two wires that cross and belong to different nets
+- **THEN** they have different colors
+
+#### Scenario: Two grounds
+- **WHEN** two nets that no wire joins have a ground component each
+- **THEN** both have the ground color
+
+### Requirement: Junction dots
+The canvas SHALL draw a dot on a pin or a point of a wire when the number of directions in which wires leave it, plus the number of pins on it, is three or more. It SHALL NOT draw a dot anywhere else.
+
+#### Scenario: T junction
+- **WHEN** a wire ends in the middle of a segment of another wire
+- **THEN** there is a dot at that end
+
+#### Scenario: Pin on a passing wire
+- **WHEN** a pin lies in the middle of a segment
+- **THEN** there is a dot on the pin
+
+#### Scenario: Crossing
+- **WHEN** two wires cross and neither has a point at the crossing
+- **THEN** there is no dot
+
+#### Scenario: Crossing with a point
+- **WHEN** two wires cross and one of them has a point at the crossing
+- **THEN** there is a dot
+
+#### Scenario: Plain corner or end
+- **WHEN** a wire turns where nothing else is, or ends on a single pin
+- **THEN** there is no dot

@@ -40,6 +40,7 @@ Zener can simulate a circuit live, but nothing above `sim` exists, so there is n
 - `library`: component descriptors and their resolution.
 - `schematic`: circuit model, connectivity and netlist compilation.
 - `session`: commands, queries and events, and the control of a live simulation.
+- `ui`: the canvas to place components and draw wires. `@antigravity` extends it in the `zener-ui` change.
 
 ### Modified Capabilities
 
@@ -47,7 +48,7 @@ None. `sim` is being specified by `define-sim-module-spec`, and its behavior doe
 
 ## Impact
 
-* **Code:** new `modules/contracts`, `modules/library`, `modules/schematic`, `modules/session`, `specs/schemas/`, `tools/` and `assets/`; one new class in `modules/sim`; root CMake and presets. `AGENTS.md` §1 now assigns `apps/zener` to `@antigravity`, by `@developer` decision.
+* **Code:** new `modules/contracts`, `modules/library`, `modules/schematic`, `modules/session`, `modules/ui`, `specs/schemas/`, `tools/` and `assets/`; one new class in `modules/sim`; root CMake and presets. `AGENTS.md` §1 now assigns `apps/zener` to `@antigravity`, by `@developer` decision.
 * **New dependencies, which need `@developer` approval:**
 
 | Dependency | Version | License | Use |

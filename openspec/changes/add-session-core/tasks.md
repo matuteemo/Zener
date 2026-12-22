@@ -47,16 +47,16 @@ Scope, acceptance criteria and audit checklists live in the backlog cards `TASK-
 ## 8. Integration checks
 
 - [ ] 8.1 Run the full suites of `headless`, `asan`, `tsan`, `debug` and `release` and verify all pass
-- [ ] 8.2 Replace the suite names in the traceability table of `design.md` with the final ones, and verify every scenario of the four specs has a test
+- [ ] 8.2 Replace the suite names in the traceability table of `design.md` with the final ones, and verify every scenario of the five specs has a test
 
 ## 9. TASK-021: wiring window
 
 It runs right after group 5. Its number is the last one so that the other groups keep theirs.
 
-- [ ] 9.1 Agree with `@antigravity`, in a sync note, how the canvas of D14 fits its `zener-ui` change, and write the delta spec of `ui` for it. Verify `openspec validate add-session-core --strict` passes, and stop until `@developer` approves the spec
+- [x] 9.1 Agree with `@antigravity`, in a sync note, how the canvas of D14 fits its `zener-ui` change, and write the delta spec of `ui` for it. Verify `openspec validate add-session-core --strict` passes, and stop until `@developer` approves the spec
 - [ ] 9.2 Write `WiringCanvasTests`. Verify they build and fail
 - [ ] 9.3 Stop until `@developer` approves the tests of 9.2 in chat, and record the approval in the `TASK-021` status log
-- [ ] 9.4 Implement the canvas and the program of D14. Verify the tests pass under `debug` and `release`, and that `headless` still builds without Qt
+- [ ] 9.4 Move the struct of the nets to `contracts` (D6) without changing the tests of `TASK-018`, and implement the canvas and the program of D14. Verify the tests pass under `debug` and `release`, and that `headless` still builds without Qt
 - [ ] 9.5 `@developer` tries the wiring by hand with the list of the `TASK-021` card and approves it
 
 ## Workflow follow-up
