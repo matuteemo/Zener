@@ -103,6 +103,9 @@ void SchematicCanvas::drawPreview(QPainter& painter) const
     }
     const auto point = gridPointAt(*mouse);
     CircuitPainter circuitPainter(painter);
+    if (const auto offset = dragOffset(); offset != contracts::Point{}) {
+        circuitPainter.drawMovementPreview(shownCircuit, selected, offset);
+    }
     if (placement) {
         circuitPainter.drawComponentPreview(placement->libraryId, point, placement->rotation);
     } else if (!wirePoints.empty()) {
@@ -140,10 +143,18 @@ bool SchematicCanvas::isIdle() const
 
 std::optional<QRectF> SchematicCanvas::selectionBox() const
 {
-    if (!pressed || !dragging || !isIdle() || componentAt(sceneAt(*pressed), shownCircuit)) {
+    if (!pressed || !dragging || !isIdle() || grabbed) {
         return std::nullopt;
     }
     return QRectF(*pressed, *mouse).normalized();
+}
+
+contracts::Point SchematicCanvas::dragOffset() const
+{
+    if (!grabbed || !isIdle()) {
+        return {};
+    }
+    return closestGridPoint(sceneAt(*mouse) - *grabbed);
 }
 
 void SchematicCanvas::paintGL()
@@ -154,13 +165,14 @@ void SchematicCanvas::paintGL()
 
 void SchematicCanvas::mouseMoveEvent(QMouseEvent* event)
 {
+    if (pressed && !dragging
+        && QLineF(*pressed, event->position()).length() >= QApplication::startDragDistance()) {
+        startDrag();
+    }
     if (mouse && event->buttons().testFlag(Qt::MiddleButton)) {
         movement += event->position() - *mouse;
     }
     mouse = event->position();
-    if (pressed && QLineF(*pressed, *mouse).length() >= QApplication::startDragDistance()) {
-        dragging = true;
-    }
     update();
 }
 
@@ -169,6 +181,7 @@ void SchematicCanvas::mousePressEvent(QMouseEvent* event)
     mouse = event->position();
     if (event->button() == Qt::LeftButton) {
         pressed = mouse;
+        grabbed.reset();
         dragging = false;
     }
 }
@@ -182,17 +195,25 @@ void SchematicCanvas::mouseReleaseEvent(QMouseEvent* event)
     const auto addToSelection = event->modifiers().testFlag(Qt::ControlModifier);
     if (const auto box = selectionBox()) {
         selectInside(*box, addToSelection);
+    } else if (grabbed && isIdle()) {
+        moveSelection();
     } else if (!dragging || !isIdle()) {
         clickAt(*pressed, addToSelection);
     }
     pressed.reset();
+    grabbed.reset();
     dragging = false;
     update();
 }
 
 void SchematicCanvas::mouseDoubleClickEvent(QMouseEvent* event)
 {
-    if (event->button() == Qt::LeftButton) {
+    if (event->button() != Qt::LeftButton) {
+        return;
+    }
+    if (isIdle()) {
+        requestEditionAt(event->position());
+    } else {
         finishWire();
     }
 }
@@ -220,6 +241,10 @@ void SchematicCanvas::keyPressEvent(QKeyEvent* event)
         wirePoints.clear();
         selected.clear();
         pressed.reset();
+        grabbed.reset();
+        break;
+    case Qt::Key_Delete:
+        deleteSelection();
         break;
     case Qt::Key_Return:
     case Qt::Key_Enter:
@@ -230,6 +255,50 @@ void SchematicCanvas::keyPressEvent(QKeyEvent* event)
         return;
     }
     update();
+}
+
+void SchematicCanvas::startDrag()
+{
+    dragging = true;
+    if (!isIdle()) {
+        return;
+    }
+    const auto component = componentAt(sceneAt(*pressed), shownCircuit);
+    if (!component) {
+        return;
+    }
+    grabbed = sceneAt(*pressed);
+    if (!selected.contains(*component)) {
+        selected = {*component};
+    }
+}
+
+void SchematicCanvas::moveSelection()
+{
+    const auto offset = dragOffset();
+    if (offset != contracts::Point{} && !selected.empty()) {
+        emit commandReady(contracts::MoveElements{.element_ids = {selected.begin(), selected.end()},
+                                                  .offset = offset});
+    }
+}
+
+void SchematicCanvas::deleteSelection()
+{
+    if (!selected.empty()) {
+        emit commandReady(contracts::DeleteElements{.element_ids = {selected.begin(), selected.end()}});
+    }
+}
+
+void SchematicCanvas::requestEditionAt(QPointF viewPosition)
+{
+    const auto id = componentAt(sceneAt(viewPosition), shownCircuit);
+    if (!id) {
+        return;
+    }
+    const auto component = std::ranges::find(shownCircuit.components, *id, &contracts::Component::id);
+    if (!component->parameters.empty()) {
+        emit editRequested(*id);
+    }
 }
 
 void SchematicCanvas::clickAt(QPointF viewPosition, bool addToSelection)

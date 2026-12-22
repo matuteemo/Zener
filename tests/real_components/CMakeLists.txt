@@ -1,0 +1,8 @@
+zener_add_gtest(RealComponentTests
+    SOURCES RealComponentTests.cpp
+    LABELS ngspice
+    LIBRARIES library schematic sim)
+add_dependencies(RealComponentTests zener-spice-worker)
+target_compile_definitions(RealComponentTests PRIVATE
+    ZENER_COMPONENTS_DIR="${PROJECT_SOURCE_DIR}/assets/library"
+    ZENER_SPICE_WORKER_PATH="$<TARGET_FILE:zener-spice-worker>")

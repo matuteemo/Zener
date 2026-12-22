@@ -5,6 +5,9 @@
   "oneOf": [
     { "$ref": "#/definitions/PlaceComponent" },
     { "$ref": "#/definitions/AddWire" },
+    { "$ref": "#/definitions/MoveElements" },
+    { "$ref": "#/definitions/DeleteElements" },
+    { "$ref": "#/definitions/SetParameters" },
     { "$ref": "#/definitions/StartSimulation" },
     { "$ref": "#/definitions/PauseSimulation" },
     { "$ref": "#/definitions/ResumeSimulation" },
@@ -54,6 +57,42 @@
         "points": { "type": "array", "items": { "$ref": "#/definitions/Point" } }
       },
       "required": ["type", "id", "points"],
+      "additionalProperties": false
+    },
+    "MoveElements": {
+      "description": "Moves components and wires of the circuit. The wires that end on them follow.",
+      "type": "object",
+      "properties": {
+        "type": { "const": "move_elements" },
+        "element_ids": { "type": "array", "items": { "type": "string", "format": "uuid" } },
+        "offset": { "$ref": "#/definitions/Point" }
+      },
+      "required": ["type", "element_ids", "offset"],
+      "additionalProperties": false
+    },
+    "DeleteElements": {
+      "description": "Removes components and wires from the circuit.",
+      "type": "object",
+      "properties": {
+        "type": { "const": "delete_elements" },
+        "element_ids": { "type": "array", "items": { "type": "string", "format": "uuid" } }
+      },
+      "required": ["type", "element_ids"],
+      "additionalProperties": false
+    },
+    "SetParameters": {
+      "description": "Changes parameters of a component.",
+      "type": "object",
+      "properties": {
+        "type": { "const": "set_parameters" },
+        "component_id": { "type": "string", "format": "uuid" },
+        "parameters": {
+          "description": "Values in SI units without prefixes. A parameter that is not listed keeps its value.",
+          "type": "object",
+          "additionalProperties": { "type": "number" }
+        }
+      },
+      "required": ["type", "component_id", "parameters"],
       "additionalProperties": false
     },
     "StartSimulation": {

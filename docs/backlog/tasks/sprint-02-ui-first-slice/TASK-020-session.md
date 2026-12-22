@@ -9,7 +9,7 @@ auditor: antigravity
 status: todo
 updated: 2026-12-22
 signed_by: "@claude"
-depends_on: ["TASK-017", "TASK-018", "TASK-019"]
+depends_on: ["TASK-017", "TASK-018", "TASK-019", "TASK-022"]
 openspec: "add-session-core"
 created: 2026-12-21
 ---
@@ -21,7 +21,7 @@ Deliver the single entry point that `zener-ui` uses, and prove it with the sampl
 
 ## Scope
 * **In scope:**
-  * `ISession` and `Session`: the seven commands, the three queries, the three events and `advance()`. `SimulationView` uses `contracts::SimulationState`.
+  * `ISession` and `Session`: the ten commands, the three queries, the three events and `advance()`. `SimulationView` uses `contracts::SimulationState`.
   * Error codes of the design. A rejected command changes nothing and publishes no event.
   * `assets/sample_projects/switched_led.json`: the circuit as a list of commands.
   * CMake links: `contracts` as `PUBLIC`; `schematic`, `library` and `sim` as `PRIVATE`.
@@ -60,3 +60,4 @@ Write the tests before the code and stop until `@developer` approves them in cha
 * 2026-12-21 | todo | @claude — Created from group 7 of `openspec/changes/add-session-core/tasks.md`, on @developer order
 * 2026-12-22 | todo | @claude — `SimulationState` reused from `contracts` and UUIDs compared without letter case, accepted by @developer after the `TASK-016` audit (`docs/sync/017`)
 * 2026-12-22 | todo | @claude — `nets()` query added, because @developer wants the color of each net in the final interface (`docs/sync/019`)
+* 2026-12-22 | todo | @claude — Three editing commands added by the change `add-circuit-editing` (`TASK-022`)

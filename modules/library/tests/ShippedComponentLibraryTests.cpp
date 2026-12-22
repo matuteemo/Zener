@@ -2,6 +2,7 @@
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <cstdint>
 #include <ostream>
 #include <string>
@@ -96,5 +97,46 @@ TEST_F(DefaultsOfShippedComponentLibraryTests, LedReachesFullBrightnessAtTwentyM
     ASSERT_TRUE(led->light.has_value());
     EXPECT_DOUBLE_EQ(led->light->nominal_current, 0.02);
 }
+
+struct ShippedParameter {
+    std::string component;
+    std::string name;
+    double defaultValue;
+};
+
+std::ostream& operator<<(std::ostream& stream, const ShippedParameter& parameter)
+{
+    return stream << parameter.component << ' ' << parameter.name;
+}
+
+class PositiveParameterOfShippedLibraryTests : public ::testing::TestWithParam<ShippedParameter> {
+protected:
+    const ComponentLibrary library{ZENER_COMPONENTS_DIR};
+};
+
+TEST_P(PositiveParameterOfShippedLibraryTests, ParameterHasItsDefaultAndMustBeAboveZero)
+{
+    const auto descriptor = library.resolve(GetParam().component);
+
+    ASSERT_TRUE(descriptor.has_value());
+    ASSERT_TRUE(descriptor->parameters.contains(GetParam().name));
+    EXPECT_DOUBLE_EQ(descriptor->parameters.at(GetParam().name), GetParam().defaultValue);
+    ASSERT_TRUE(descriptor->positive.has_value());
+    EXPECT_EQ(std::ranges::count(*descriptor->positive, GetParam().name), 1);
+}
+
+INSTANTIATE_TEST_SUITE_P(RealComponents, PositiveParameterOfShippedLibraryTests,
+                         ::testing::Values(ShippedParameter{"dc_source", "internal_resistance", 0.1},
+                                           ShippedParameter{"resistor", "resistance", 1000.0},
+                                           ShippedParameter{"switch", "closed_resistance", 1.0},
+                                           ShippedParameter{"led", "saturation_current", 1e-20},
+                                           ShippedParameter{"led", "emission_coefficient", 2.0},
+                                           ShippedParameter{"led", "series_resistance", 2.0},
+                                           ShippedParameter{"led", "nominal_current", 0.02}),
+                         [](const auto& tested) {
+                             auto name = tested.param.component + tested.param.name;
+                             std::erase(name, '_');
+                             return name;
+                         });
 
 }

@@ -32,6 +32,7 @@ public:
 
 signals:
     void commandReady(const zener::contracts::Command& command);
+    void editRequested(const std::string& componentId);
 
 protected:
     void paintGL() override;
@@ -53,6 +54,11 @@ private:
     contracts::Point gridPointAt(QPointF viewPosition) const;
     bool isIdle() const;
     std::optional<QRectF> selectionBox() const;
+    contracts::Point dragOffset() const;
+    void startDrag();
+    void moveSelection();
+    void deleteSelection();
+    void requestEditionAt(QPointF viewPosition);
     void drawPreview(QPainter& painter) const;
     void clickAt(QPointF viewPosition, bool addToSelection);
     void selectAt(QPointF viewPosition);
@@ -69,6 +75,7 @@ private:
     std::set<std::string> selected;
     std::optional<QPointF> mouse;
     std::optional<QPointF> pressed;
+    std::optional<QPointF> grabbed;
     bool dragging = false;
     double zoom = 1;
     QPointF movement;

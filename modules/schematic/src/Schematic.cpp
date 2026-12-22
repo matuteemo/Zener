@@ -1,5 +1,6 @@
 #include <zener/schematic/Schematic.hpp>
 
+#include "Movement.hpp"
 #include "PinPlacement.hpp"
 
 #include <zener/contracts/InvalidFormat.hpp>
@@ -8,8 +9,11 @@
 #include <algorithm>
 #include <cstddef>
 #include <map>
+#include <optional>
+#include <set>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 namespace zener::schematic {
@@ -74,6 +78,50 @@ std::map<std::string, double> completeParameters(std::map<std::string, double> d
     return defaults;
 }
 
+void requirePositive(const std::map<std::string, double>& parameters,
+                     const std::optional<std::vector<std::string>>& positive)
+{
+    for (const auto& name : positive.value_or(std::vector<std::string>{})) {
+        const auto parameter = parameters.find(name);
+        if (parameter != parameters.end() && parameter->second <= 0.0) {
+            throw InvalidCircuit("the parameter '" + name + "' must be above zero");
+        }
+    }
+}
+
+contracts::ComponentDescriptor requireDescriptor(const contracts::IComponentResolver& resolver,
+                                                 const std::string& libraryId)
+{
+    auto descriptor = resolver.resolve(libraryId);
+    if (!descriptor) {
+        throw InvalidCircuit("the component '" + libraryId + "' does not exist");
+    }
+    return *std::move(descriptor);
+}
+
+template <typename Element>
+const Element* findElement(const std::vector<Element>& elements, const std::string& id)
+{
+    const auto found =
+        std::ranges::find_if(elements, [&](const Element& element) { return equalIgnoringCase(element.id, id); });
+    return found == elements.end() ? nullptr : &*found;
+}
+
+std::set<std::string> requireElements(const contracts::Circuit& circuit, const std::vector<std::string>& ids)
+{
+    std::set<std::string> found;
+    for (const auto& id : ids) {
+        if (const auto* component = findElement(circuit.components, id)) {
+            found.insert(component->id);
+        } else if (const auto* wire = findElement(circuit.wires, id)) {
+            found.insert(wire->id);
+        } else {
+            throw InvalidCircuit("the element '" + id + "' does not exist");
+        }
+    }
+    return found;
+}
+
 void requireSegments(const std::vector<Point>& points)
 {
     if (points.size() < 2) {
@@ -97,17 +145,16 @@ void Schematic::place(const contracts::PlaceComponent& placement)
     requireSchema(placement);
     requireNewId(content, placement.id);
     requireReference(content, placement.reference);
-    const auto descriptor = resolver.resolve(placement.library_id);
-    if (!descriptor) {
-        throw InvalidCircuit("the component '" + placement.library_id + "' does not exist");
-    }
+    const auto descriptor = requireDescriptor(resolver, placement.library_id);
+    auto parameters = completeParameters(descriptor.parameters, placement.parameters);
+    requirePositive(parameters, descriptor.positive);
     content.components.push_back({.id = placement.id,
                                   .library_id = placement.library_id,
                                   .reference = placement.reference,
                                   .position = placement.position,
                                   .rotation = placement.rotation,
-                                  .parameters = completeParameters(descriptor->parameters, placement.parameters),
-                                  .pins = placePins(descriptor->pins, placement)});
+                                  .parameters = std::move(parameters),
+                                  .pins = placePins(descriptor.pins, placement)});
 }
 
 void Schematic::add(const contracts::AddWire& addition)
@@ -116,6 +163,35 @@ void Schematic::add(const contracts::AddWire& addition)
     requireNewId(content, addition.id);
     requireSegments(addition.points);
     content.wires.push_back({.id = addition.id, .points = addition.points});
+}
+
+void Schematic::move(const contracts::MoveElements& movement)
+{
+    requireSchema(movement);
+    content = moveElements(content, requireElements(content, movement.element_ids), movement.offset);
+}
+
+void Schematic::remove(const contracts::DeleteElements& deletion)
+{
+    requireSchema(deletion);
+    const auto ids = requireElements(content, deletion.element_ids);
+    const auto isDeleted = [&](const auto& element) { return ids.contains(element.id); };
+    std::erase_if(content.components, isDeleted);
+    std::erase_if(content.wires, isDeleted);
+}
+
+void Schematic::change(const contracts::SetParameters& edition)
+{
+    requireSchema(edition);
+    const auto component = std::ranges::find_if(content.components, [&](const auto& candidate) {
+        return equalIgnoringCase(candidate.id, edition.component_id);
+    });
+    if (component == content.components.end()) {
+        throw InvalidCircuit("the component '" + edition.component_id + "' does not exist");
+    }
+    auto parameters = completeParameters(component->parameters, edition.parameters);
+    requirePositive(parameters, requireDescriptor(resolver, component->library_id).positive);
+    component->parameters = std::move(parameters);
 }
 
 const contracts::Circuit& Schematic::circuit() const

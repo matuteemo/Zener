@@ -22,13 +22,15 @@ Scope confirmed by `@developer` (2026-12-21).
   * `session`: the commands, queries and events that this window needs.
   * `contracts`, `schematic` and `library`: the minimum to describe that circuit, compile its netlist and resolve its components.
   * A first canvas to place components and draw wires by hand (`TASK-021`), added by `@developer` on 2026-12-22.
+  * Moving, deleting and editing elements (`TASK-022`), added by `@developer` on 2026-12-22.
+  * Running a drawn circuit with one graph (`TASK-023`), added by `@developer` on 2026-12-22.
 * **Out of scope:**
-  * Moving or deleting elements, *Undo/Redo*, ERC, project files, instruments, the MCP server and the AppImage (later MVP sprints).
+  * *Undo/Redo*, ERC, project files, instruments, the MCP server and the AppImage (later MVP sprints).
   * Channel selection, the step limit after an input change and *Real-time* mode, delivered by [Sprint 01b](../sprint-01b-sim-live-hardening/board.md).
   * Phase 2 and Phase 3 features.
 
 ## Ownership
-* `@antigravity`: `zener-ui`, its layouts, themes and visual assets, except the first canvas of `TASK-021`.
+* `@antigravity`: `zener-ui`, its layouts, themes and visual assets, except the first canvas of `TASK-021` and `TASK-022`.
 * `@claude`: `contracts`, `schematic`, `library`, `session`, CMake and the Qt build setup.
 
 ## Dependency Order
@@ -42,6 +44,8 @@ flowchart TD
     T19["TASK-019: simulator adapter"]
     T20["TASK-020: session & sample circuit"]
     T21["TASK-021: wiring window"]
+    T22["TASK-022: circuit editing"]
+    T23["TASK-023: simulation graph"]
     U["zener-ui (change by @antigravity)"]
     A["apps/zener wiring"]
 
@@ -54,7 +58,11 @@ flowchart TD
     T19 --> T20
     T15 --> T21
     T18 --> T21
-    T21 --> U
+    T21 --> T22
+    T22 --> U
+    T22 --> T20
+    T20 --> T23
+    T22 --> T23
     T15 --> U
     T16 --> U
     T20 --> A
@@ -77,11 +85,13 @@ flowchart TD
 ### Todo
 * [TASK-019](../../tasks/sprint-02-ui-first-slice/TASK-019-simulator-adapter.md) — Adapt SimClient to the ISimulator port | owner: `claude` | auditor: `antigravity` | status: `todo` (2026-12-21, @claude)
 * [TASK-020](../../tasks/sprint-02-ui-first-slice/TASK-020-session.md) — Build the session and the sample circuit | owner: `claude` | auditor: `antigravity` | status: `todo` (2026-12-21, @claude)
+* [TASK-023](../../tasks/sprint-02-ui-first-slice/TASK-023-simulation-graph.md) — Run the drawn circuit and plot its signals | owner: `antigravity` | auditor: `claude` | status: `todo` (2026-12-22, @claude)
 
 ### In Progress
 * *(empty)*
 
 ### Audit
+* [TASK-022](../../tasks/sprint-02-ui-first-slice/TASK-022-circuit-editing.md) — Move, delete and edit the elements of a circuit | owner: `claude` | auditor: `antigravity` | status: `audit` (2026-12-22, @claude)
 * [TASK-021](../../tasks/sprint-02-ui-first-slice/TASK-021-wiring-window.md) — Draw components and wires by hand in a Qt window | owner: `claude` | auditor: `antigravity` | status: `audit` (2026-12-22, @claude)
 
 ### Blocked
@@ -104,3 +114,5 @@ flowchart TD
 * 2026-12-21 | draft | @claude — `proposal.md` of `add-session-core` explicitly approved by @developer in chat, with its dependencies and deviations, after the @antigravity review (`docs/sync/015`)
 * 2026-12-21 | draft | @claude — `TASK-015` to `TASK-020` created on @developer order after PR #21 was merged
 * 2026-12-22 | draft | @claude — `TASK-021` added on @developer order: the user can draw a circuit by hand after `TASK-018`
+* 2026-12-22 | draft | @claude — `TASK-022` added on @developer order, with its own OpenSpec change `add-circuit-editing`
+* 2026-12-22 | draft | @claude — `TASK-023` added on @developer order; its OpenSpec change is pending

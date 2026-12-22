@@ -8,6 +8,7 @@
 #include <set>
 #include <string>
 #include <string_view>
+#include <vector>
 
 namespace zener::library {
 
@@ -41,6 +42,19 @@ void validatePins(const ComponentDescriptor& descriptor)
     }
 }
 
+void validatePositiveParameters(const ComponentDescriptor& descriptor)
+{
+    for (const auto& name : descriptor.positive.value_or(std::vector<std::string>{})) {
+        const auto parameter = descriptor.parameters.find(name);
+        if (parameter == descriptor.parameters.end()) {
+            throw InvalidFormat("'positive' lists the unknown parameter '" + name + "'");
+        }
+        if (parameter->second <= 0.0) {
+            throw InvalidFormat("the default value of '" + name + "' must be above zero");
+        }
+    }
+}
+
 void validatePlaceholders(const ComponentDescriptor& descriptor)
 {
     const auto names = definedPlaceholders(descriptor);
@@ -65,6 +79,7 @@ void validatePlaceholders(const ComponentDescriptor& descriptor)
 void validate(const ComponentDescriptor& descriptor)
 {
     validatePins(descriptor);
+    validatePositiveParameters(descriptor);
     validatePlaceholders(descriptor);
     if (descriptor.light && descriptor.light->nominal_current <= 0.0) {
         throw InvalidFormat("'nominal_current' must be above zero");

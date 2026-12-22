@@ -186,6 +186,18 @@ INSTANTIATE_TEST_SUITE_P(
         InvalidCommand{"MissingType", R"({"closed":true})", "'type'"}),
     [](const auto& test) { return test.param.name; });
 
+INSTANTIATE_TEST_SUITE_P(
+    EditingCommands, ContractsRejectionTests,
+    ::testing::Values(
+        InvalidCommand{"MovedElementThatIsNotAUuid",
+                       R"({"type":"move_elements","element_ids":[)" + validId + R"(,"abc"],"offset":{"x":0,"y":0}})",
+                       "'element_ids'"},
+        InvalidCommand{"DeletedElementThatIsNotAUuid", R"({"type":"delete_elements","element_ids":["abc"]})",
+                       "'element_ids'"},
+        InvalidCommand{"EditedComponentThatIsNotAUuid",
+                       R"({"type":"set_parameters","component_id":"abc","parameters":{}})", "'component_id'"}),
+    [](const auto& test) { return test.param.name; });
+
 class ContractsNonFiniteTests : public ::testing::TestWithParam<double> {};
 
 TEST_P(ContractsNonFiniteTests, NonFiniteParameterIsNotWritten)

@@ -1,6 +1,6 @@
 #include "PinPlacement.hpp"
 
-#include <zener/schematic/InvalidCircuit.hpp>
+#include "Geometry.hpp"
 
 #include <cstdint>
 
@@ -9,29 +9,6 @@ namespace zener::schematic {
 namespace {
 
 using contracts::Point;
-
-[[noreturn]] void rejectRange()
-{
-    throw InvalidCircuit("a pin is outside the range of the coordinates");
-}
-
-std::int64_t add(std::int64_t left, std::int64_t right)
-{
-    std::int64_t sum{};
-    if (__builtin_add_overflow(left, right, &sum)) {
-        rejectRange();
-    }
-    return sum;
-}
-
-std::int64_t subtract(std::int64_t left, std::int64_t right)
-{
-    std::int64_t difference{};
-    if (__builtin_sub_overflow(left, right, &difference)) {
-        rejectRange();
-    }
-    return difference;
-}
 
 Point placePoint(const Point& origin, const Point& offset, std::int64_t clockwiseDegrees)
 {
@@ -43,7 +20,7 @@ Point placePoint(const Point& origin, const Point& offset, std::int64_t clockwis
     case 270:
         return {.x = add(origin.x, offset.y), .y = subtract(origin.y, offset.x)};
     default:
-        return {.x = add(origin.x, offset.x), .y = add(origin.y, offset.y)};
+        return translate(origin, offset);
     }
 }
 

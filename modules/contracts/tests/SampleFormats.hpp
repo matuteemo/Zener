@@ -27,6 +27,11 @@ inline AddWire addWire()
     return {.id = wireId, .points = {{.x = 0, .y = 0}, {.x = 2540000, .y = 0}}};
 }
 
+inline MoveElements moveElements()
+{
+    return {.element_ids = {componentId, wireId}, .offset = {.x = -2540000, .y = 5080000}};
+}
+
 struct NamedCommand {
     std::string name;
     Command command;
@@ -39,9 +44,12 @@ inline std::ostream& operator<<(std::ostream& stream, const NamedCommand& sample
 
 inline std::vector<NamedCommand> everyCommand()
 {
-    static_assert(std::variant_size_v<Command> == 7);
+    static_assert(std::variant_size_v<Command> == 10);
     return {{"PlaceComponent", placeComponent()},
             {"AddWire", addWire()},
+            {"MoveElements", moveElements()},
+            {"DeleteElements", DeleteElements{.element_ids = {componentId, wireId}}},
+            {"SetParameters", SetParameters{.component_id = componentId, .parameters = {{"resistance", 4700.0}}}},
             {"StartSimulation", StartSimulation{}},
             {"PauseSimulation", PauseSimulation{}},
             {"ResumeSimulation", ResumeSimulation{}},
@@ -74,6 +82,7 @@ inline ComponentDescriptor plainDescriptor()
 inline ComponentDescriptor descriptorWithEveryField()
 {
     auto descriptor = plainDescriptor();
+    descriptor.positive = {"resistance"};
     descriptor.control = "V{ref}_control";
     descriptor.light = Light{.source = "V{ref}_sense", .nominal_current = 0.02};
     return descriptor;

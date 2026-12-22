@@ -1,5 +1,7 @@
 add_library(schematic STATIC
     src/Connectivity.cpp
+    src/Geometry.cpp
+    src/Movement.cpp
     src/NetlistCompiler.cpp
     src/PinPlacement.cpp
     src/Schematic.cpp)
@@ -17,4 +19,8 @@ zener_add_gtest(ConnectivityTests
 
 zener_add_gtest(NetlistCompilerTests
     SOURCES tests/NetlistCompilerTests.cpp
+    LIBRARIES schematic GTest::gmock)
+
+zener_add_gtest(CircuitEditingTests
+    SOURCES tests/CircuitEditingTests.cpp
     LIBRARIES schematic GTest::gmock)

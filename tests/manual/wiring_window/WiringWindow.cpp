@@ -3,6 +3,7 @@
 #include <zener/schematic/Connectivity.hpp>
 #include <zener/schematic/InvalidCircuit.hpp>
 #include <zener/schematic/NetlistCompiler.hpp>
+#include <zener/ui/ParameterDialog.hpp>
 #include <zener/ui/SchematicCanvas.hpp>
 
 #include <QDockWidget>
@@ -11,6 +12,7 @@
 #include <QStatusBar>
 #include <QToolBar>
 
+#include <algorithm>
 #include <array>
 #include <utility>
 #include <variant>
@@ -31,7 +33,10 @@ WiringWindow::WiringWindow(const zener::contracts::IComponentResolver& component
     auto* gestures = new QLabel("Click: place, draw a wire or select a component\n"
                                 "Click on a pin or a wire, double click or Enter: finish the wire\n"
                                 "Ctrl + click: add to the selection or take out\n"
-                                "Drag: select with a box, Ctrl to add\n"
+                                "Drag a component: move the selection\n"
+                                "Drag from an empty place: select with a box, Ctrl to add\n"
+                                "Double click on a component: edit its values\n"
+                                "Delete: delete the selection\n"
                                 "R: rotate before placing\n"
                                 "Wheel: zoom\n"
                                 "Middle button: move the view\n"
@@ -44,6 +49,7 @@ WiringWindow::WiringWindow(const zener::contracts::IComponentResolver& component
     addDockWidget(Qt::RightDockWidgetArea, help);
     addToolBarActions();
     connect(canvas, &zener::ui::SchematicCanvas::commandReady, this, &WiringWindow::apply);
+    connect(canvas, &zener::ui::SchematicCanvas::editRequested, this, &WiringWindow::edit);
     showCircuit();
 }
 
@@ -69,12 +75,29 @@ void WiringWindow::apply(const zener::contracts::Command& command)
             schematic->place(*placement);
         } else if (const auto* wire = std::get_if<zener::contracts::AddWire>(&command)) {
             schematic->add(*wire);
+        } else if (const auto* movement = std::get_if<zener::contracts::MoveElements>(&command)) {
+            schematic->move(*movement);
+        } else if (const auto* deletion = std::get_if<zener::contracts::DeleteElements>(&command)) {
+            schematic->remove(*deletion);
+        } else if (const auto* edition = std::get_if<zener::contracts::SetParameters>(&command)) {
+            schematic->change(*edition);
         }
         statusBar()->clearMessage();
     } catch (const zener::schematic::InvalidCircuit& error) {
         statusBar()->showMessage(error.what());
     }
     showCircuit();
+}
+
+void WiringWindow::edit(const std::string& componentId)
+{
+    const auto& components = schematic->circuit().components;
+    const auto component = std::ranges::find(components, componentId, &zener::contracts::Component::id);
+    zener::ui::ParameterDialog dialog(*component, this);
+    dialog.exec();
+    if (const auto command = dialog.command()) {
+        apply(*command);
+    }
 }
 
 void WiringWindow::startAgain()
