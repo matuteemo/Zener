@@ -18,7 +18,7 @@ The circuit SHALL accept a component with a unique UUID, a unique reference, a k
 - **THEN** the placement is rejected and the circuit does not change
 
 #### Scenario: Repeated UUID
-- **WHEN** a component or a wire uses the UUID of an element that the circuit already has
+- **WHEN** a component or a wire uses the UUID of an element that the circuit already has, in any letter case
 - **THEN** it is rejected and the circuit does not change
 
 #### Scenario: Reference that could alter the netlist

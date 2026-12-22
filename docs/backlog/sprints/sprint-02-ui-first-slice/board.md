@@ -78,13 +78,14 @@ flowchart TD
 * *(empty)*
 
 ### Audit
-* [TASK-016](../../tasks/sprint-02-ui-first-slice/TASK-016-contracts-and-generator.md) — Define the shared formats and generate their C++ code | owner: `claude` | auditor: `antigravity` | status: `audit` (2026-12-22, @claude)
+* *(empty)*
 
 ### Blocked
 * *(empty)*
 
 ### Done
 * [TASK-015](../../tasks/sprint-02-ui-first-slice/TASK-015-qt-build.md) — Build Qt 6 through vcpkg for the UI presets | owner: `claude` | auditor: `antigravity` | status: `done` (2026-12-22, @claude)
+* [TASK-016](../../tasks/sprint-02-ui-first-slice/TASK-016-contracts-and-generator.md) — Define the shared formats and generate their C++ code | owner: `claude` | auditor: `antigravity` | status: `done` (2026-12-22, @claude)
 
 ## Exit Criteria
 * [ ] The user opens the application, starts the circuit, operates the switch and sees the LED respond to the simulation

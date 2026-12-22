@@ -149,7 +149,7 @@ public:
 * `CommandResult` has `ok()`, `code` and `message`.
 * `Circuit` holds components (`id`, `library_id`, `reference`, `position`, `rotation`, `parameters`, and `pins` with `name` and final `position`) and wires (`id`, `points`).
 * `zener-ui` calls `advance()` from a timer of about 16 ms, not while painting, because a minimized window may stop painting.
-* `SimulationView` holds the state, the speed, the last error, and two maps by component id: `switchClosed` and `brightness`.
+* `SimulationView` holds the state (`contracts::SimulationState`), the speed, the last error, and two maps by component id: `switchClosed` and `brightness`.
 * `Event` is `CircuitChanged`, `SimulationStateChanged` or `SwitchChanged`. It says what changed; the data comes from the queries.
 * `Subscription` ends when it is destroyed.
 

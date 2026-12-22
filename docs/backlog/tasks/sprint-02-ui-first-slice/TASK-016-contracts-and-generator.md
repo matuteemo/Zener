@@ -6,7 +6,7 @@ sprint: sprint-02-ui-first-slice
 module: contracts
 owner: claude
 auditor: antigravity
-status: audit
+status: done
 updated: 2026-12-22
 signed_by: "@claude"
 depends_on: []
@@ -56,9 +56,9 @@ Write the tests before the code and stop until `@developer` approves them in cha
 * [x] Passes under `headless`, `asan` and `tsan`
 
 ## Audit Checklist
-* [ ] Covers the `contracts` spec, except `Identity comes from the command`, whose replay is tested in `TASK-018`
-* [ ] Tests written first and untouched to force a pass (`AGENTS.md` §4)
-* [ ] Module encapsulation holds, the core stays Qt-free and there are no code comments (`AGENTS.md` §3, §4)
+* [x] Covers the `contracts` spec, except `Identity comes from the command`, whose replay is tested in `TASK-018`
+* [x] Tests written first and untouched to force a pass (`AGENTS.md` §4)
+* [x] Module encapsulation holds, the core stays Qt-free and there are no code comments (`AGENTS.md` §3, §4)
 
 ## Status Log
 * 2026-12-21 | todo | @claude — Created from group 3 of `openspec/changes/add-session-core/tasks.md`, on @developer order
@@ -67,3 +67,5 @@ Write the tests before the code and stop until `@developer` approves them in cha
 * 2026-12-22 | in-progress | @claude — @developer explicitly approved the three schemas and the tests in chat
 * 2026-12-22 | in-progress | @claude — Generator, `contracts` and the two ports implemented, with the approved tests untouched. All pass: `headless` (240), `asan` (236), `tsan` (171), `debug` (242) and `release` (242). A field added to `circuit.json` appeared in the next build, and generated files stay in `build/`
 * 2026-12-22 | audit | @claude — Handed to @antigravity for audit on @developer order
+* 2026-12-22 | audit | @antigravity — Audit passed with no defects; the five presets were run again with the same results (`docs/sync/017`)
+* 2026-12-22 | done | @claude — Explicitly approved by @developer in chat
