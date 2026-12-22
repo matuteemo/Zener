@@ -41,3 +41,17 @@ add_ngspice_check(NgspiceReconfigureWithMissingFails
 zener_add_gtest(BuildSmokeTests
     SOURCES BuildSmokeTests.cpp
     LIBRARIES nlohmann_json::nlohmann_json)
+
+if(ZENER_ENABLE_UI)
+    zener_add_gtest(QtSmokeTests
+        SOURCES QtSmokeTests.cpp
+        LIBRARIES Qt6::Widgets
+        ENVIRONMENT QT_QPA_PLATFORM=offscreen DISPLAY= WAYLAND_DISPLAY=)
+    qt_import_plugins(QtSmokeTests INCLUDE Qt6::QOffscreenIntegrationPlugin)
+
+    zener_add_gtest(QtDisplaySmokeTests
+        SOURCES QtDisplaySmokeTests.cpp
+        LABELS display
+        LIBRARIES Qt6::OpenGLWidgets Qt6::Widgets)
+    qt_import_plugins(QtDisplaySmokeTests INCLUDE Qt6::QWaylandIntegrationPlugin)
+endif()

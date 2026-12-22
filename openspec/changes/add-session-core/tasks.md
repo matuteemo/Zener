@@ -8,10 +8,10 @@ Scope, acceptance criteria and audit checklists live in the backlog cards `TASK-
 
 ## 2. TASK-015: Qt build
 
-- [ ] 2.1 List the system packages that `qtbase` needs, from the output of vcpkg, and ask `@developer` to install them. Verify `pkg-config` finds each library
-- [ ] 2.2 Write `QtSmokeTests` (D11) and the CMake option. Verify it fails without the dependency
-- [ ] 2.3 Stop until `@developer` approves the test of 2.2 in chat, and record the approval in the `TASK-015` status log
-- [ ] 2.4 Add the `ui` feature and enable it in `debug` and `release`. Verify `QtSmokeTests` passes under both, and that no Qt file appears in the `CMakeCache.txt` of `headless`, `asan` and `tsan`
+- [x] 2.1 List the system packages that `qtbase` needs, from the vcpkg recipes, and ask `@developer` to install them. Verify `pkg-config` finds each library
+- [x] 2.2 Add the `ui` feature and the CMake option, enable them in `debug` and `release`, and write `QtSmokeTests` and `QtDisplaySmokeTests` (D11) without selecting any platform plugin. Verify Qt builds, and that both tests run and fail
+- [x] 2.3 Stop until `@developer` approves the tests of 2.2 in chat, and record the approval in the `TASK-015` status log
+- [x] 2.4 Import the `wayland` and `offscreen` plugins, and run `QtSmokeTests` on `offscreen` with no display. Verify both tests pass under `debug` and `release`, and that no Qt file appears in the `CMakeCache.txt` of `headless`, `asan` and `tsan`
 
 ## 3. TASK-016: contracts and generator
 
