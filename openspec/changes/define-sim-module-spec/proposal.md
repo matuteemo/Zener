@@ -40,6 +40,6 @@ None.
 * **Code:** `modules/sim/` only: `src/worker/`, `src/client/`, `src/ipc/` and the public headers of `sim` and `sim_ipc`.
 * **Public API:** the `SimClient` constructor gains the mode and the channel list as trailing parameters with defaults, so current callers still compile.
 * **Existing tests that must change:** `ControlProtocolTests` contains literal `start` messages with `"version":1`. They have to move to version 2 and the new fields. `AGENTS.md` §4 requires explicit `@developer` approval for this, requested in task 3.2.
-* **Backlog:** `TASK-011` to `TASK-014` are new cards. They do not exist yet; task 1.1 creates them after this proposal is approved.
+* **Backlog:** `TASK-011` to `TASK-014` are new cards. They are on the Sprint 01b board.
 * **Freeze:** the spec reaches `openspec/specs/sim/spec.md` when the change is archived, after all four tasks are done.
 * **Dependencies:** none added.
