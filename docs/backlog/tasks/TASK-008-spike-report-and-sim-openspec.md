@@ -6,7 +6,7 @@ sprint: sprint-01-spice-spike
 module: sim
 owner: claude
 auditor: antigravity
-status: todo
+status: done
 updated: 2026-12-21
 signed_by: "@claude"
 depends_on: ["TASK-004", "TASK-005", "TASK-006", "TASK-007"]
@@ -47,14 +47,14 @@ Verification before marking ready for `audit`:
 * Verify 100% traceability between requirements in `specs/sim/spec.md` and automated GTest suites from `TASK-002`–`TASK-007` and `TASK-009`.
 
 ## Acceptance Criteria
-* [ ] Spike report documents concrete numbers for convergence, IPC throughput, `% real time` pacing, and *Real-time* mode trade-offs
-* [ ] OpenSpec proposal defines `sim` and `sim_ipc` contracts without leaving `Real-time` mode ambiguous
-* [ ] Every spec requirement maps to at least one automated test scenario
+* [x] Spike report documents concrete numbers for convergence, IPC throughput, `% real time` pacing, and *Real-time* mode trade-offs
+* [x] OpenSpec proposal defines `sim` and `sim_ipc` contracts without leaving `Real-time` mode ambiguous
+* [x] Every spec requirement maps to at least one automated test scenario
 
 ## Audit Checklist
-* [ ] Antigravity audits report and OpenSpec artifacts against `docs/Proposal.md` §3–§4 and `AGENTS.md` §3 invariants
-* [ ] All files written in English (`AGENTS.md` §5) with no commercial EDA tool references
-* [ ] Explicit `@developer` approval recorded before freezing `openspec/specs/sim/spec.md` (`AGENTS.md` §6)
+* [x] Antigravity audits report and OpenSpec artifacts against `docs/Proposal.md` §3–§4 and `AGENTS.md` §3 invariants
+* [x] All files written in English (`AGENTS.md` §5) with no commercial EDA tool references
+* [x] Explicit `@developer` approval recorded before freezing `openspec/specs/sim/spec.md` (`AGENTS.md` §6)
 
 ## Status Log
 * 2026-12-05 | todo | @antigravity — Drafted for Sprint 01 (pending @developer approval)
@@ -62,3 +62,7 @@ Verification before marking ready for `audit`:
 * 2026-12-06 | todo | @claude — Scope records the deferred `sim_ipc` to `contracts` edge (sync-005 `SIM-05`)
 * 2026-12-21 | todo | @claude — Scope gains the temporary directory left after `SIGKILL`, from the `TASK-006` audit (`docs/sync/012`), approved by @developer
 * 2026-12-21 | todo | @claude — Scope gains the follow-ups of the `TASK-007` audit (`docs/sync/013`), approved by @developer
+* 2026-12-21 | audit | @claude — Spike report and OpenSpec change `define-sim-module-spec` written on @developer order; `openspec validate --strict` passes. By @developer decision the change holds the complete spec, so requirements without code yet name the task that writes their tests (`TASK-011` to `TASK-014`); waiting for @antigravity audit and @developer approval
+* 2026-12-21 | audit | @claude — @antigravity audit recommendations (`docs/sync/014`) approved by @developer and applied to the report and the change
+* 2026-12-21 | audit | @claude — `proposal.md` of `define-sim-module-spec` explicitly approved by @developer in chat
+* 2026-12-21 | done | @claude — Audit passed (`docs/sync/014` resolved, @antigravity); @developer approved the task, accepting that requirements without code are traced to the tests that `TASK-011` to `TASK-014` will write
