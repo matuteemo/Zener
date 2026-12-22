@@ -16,7 +16,7 @@ The two agents are complementary: each owns its area, and every boundary crossin
 | Domain & infrastructure modules: `contracts`, `session`, `schematic`, `library`, `sim` (+ `sim_ipc`, `zener-spice-worker`), `instruments`, `calc`, `pcb`, `render3d` | **Claude** | Antigravity audits |
 | `ai_bridge` / `zener-mcp` (base and intent tools) | **Claude** | Antigravity audits tool ergonomics |
 | `openspec/config.yaml`, `specs/schemas/`, CMake, `vcpkg.json`, `tools/`, CI, cross-module test suites (`tests/`) | **Claude** | Antigravity audits for gaps and consistency |
-| `zener-ui` (layouts, themes, canvas visuals, panels, dialogs, UX flows) | **Antigravity** | Claude provides the `session` commands, queries and events the UI needs, and reviews boundary compliance |
+| `zener-ui` (layouts, themes, canvas visuals, panels, dialogs, UX flows) and `apps/zener` (entry point and wiring) | **Antigravity** | Claude provides the `session` commands, queries and events the UI needs, and reviews boundary compliance |
 | `assets/` visual resources (icons, fonts, shaders for 2D look, themes) | **Antigravity** | — |
 | Architecture, scope and quality audits | **Antigravity** | Claude responds and applies |
 | `docs/Proposal.md` | Shared | Changes require user approval; record the rationale in `docs/sync/` |

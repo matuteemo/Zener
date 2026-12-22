@@ -55,8 +55,9 @@ flowchart TD
 
 ## Before Starting
 * [x] `@developer` confirms the scope
-* [ ] OpenSpec change proposed and approved: it adds modules, schemas and the Qt 6 dependency (`AGENTS.md` §4, §6)
-* [ ] Task cards created from that change
+* [x] OpenSpec change `add-session-core` proposed and approved: it adds modules, schemas and the Qt 6 dependency (`AGENTS.md` §4, §6)
+* [ ] OpenSpec change for `zener-ui` and `apps/zener` proposed by `@antigravity` and approved
+* [ ] Task cards created from both changes
 
 ## Kanban Board
 
@@ -83,3 +84,4 @@ flowchart TD
 
 ## Status Log
 * 2026-12-21 | draft | @claude — Sprint created on @developer order; scope confirmed, cards pending the OpenSpec change
+* 2026-12-21 | draft | @claude — `proposal.md` of `add-session-core` explicitly approved by @developer in chat, with its dependencies and deviations, after the @antigravity review (`docs/sync/015`)
