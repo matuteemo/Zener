@@ -24,10 +24,10 @@ zener_add_gtest(ControlChannelTests
     SOURCES tests/ControlChannelTests.cpp
     LIBRARIES sim_ipc)
 
-add_library(sim STATIC src/client/SimClient.cpp)
+add_library(sim STATIC src/client/SimClient.cpp src/client/SpiceSimulator.cpp)
 target_include_directories(sim PUBLIC include)
 target_compile_features(sim PUBLIC cxx_std_20)
-target_link_libraries(sim PUBLIC sim_ipc PRIVATE zener_options)
+target_link_libraries(sim PUBLIC contracts sim_ipc PRIVATE zener_options)
 
 add_library(sim_worker STATIC
     src/worker/InputSchedule.cpp
@@ -72,6 +72,14 @@ zener_add_gtest(SimIpcIntegrationTests
     LIBRARIES sim)
 add_dependencies(SimIpcIntegrationTests zener-spice-worker)
 target_compile_definitions(SimIpcIntegrationTests PRIVATE
+    ZENER_SPICE_WORKER_PATH="$<TARGET_FILE:zener-spice-worker>")
+
+zener_add_gtest(SpiceSimulatorTests
+    SOURCES tests/SpiceSimulatorTests.cpp
+    LABELS ngspice
+    LIBRARIES sim)
+add_dependencies(SpiceSimulatorTests zener-spice-worker)
+target_compile_definitions(SpiceSimulatorTests PRIVATE
     ZENER_SPICE_WORKER_PATH="$<TARGET_FILE:zener-spice-worker>")
 
 zener_add_gtest(WallClockPacerTests

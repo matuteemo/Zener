@@ -83,7 +83,6 @@ flowchart TD
 ## Kanban Board
 
 ### Todo
-* [TASK-019](../../tasks/sprint-02-ui-first-slice/TASK-019-simulator-adapter.md) — Adapt SimClient to the ISimulator port | owner: `claude` | auditor: `antigravity` | status: `todo` (2026-12-21, @claude)
 * [TASK-020](../../tasks/sprint-02-ui-first-slice/TASK-020-session.md) — Build the session and the sample circuit | owner: `claude` | auditor: `antigravity` | status: `todo` (2026-12-21, @claude)
 * [TASK-023](../../tasks/sprint-02-ui-first-slice/TASK-023-simulation-graph.md) — Run the drawn circuit and plot its signals | owner: `antigravity` | auditor: `claude` | status: `todo` (2026-12-22, @claude)
 
@@ -91,6 +90,7 @@ flowchart TD
 * *(empty)*
 
 ### Audit
+* [TASK-019](../../tasks/sprint-02-ui-first-slice/TASK-019-simulator-adapter.md) — Adapt SimClient to the ISimulator port | owner: `claude` | auditor: `antigravity` | status: `audit` (2026-12-22, @claude)
 * [TASK-022](../../tasks/sprint-02-ui-first-slice/TASK-022-circuit-editing.md) — Move, delete and edit the elements of a circuit | owner: `claude` | auditor: `antigravity` | status: `audit` (2026-12-22, @claude)
 * [TASK-021](../../tasks/sprint-02-ui-first-slice/TASK-021-wiring-window.md) — Draw components and wires by hand in a Qt window | owner: `claude` | auditor: `antigravity` | status: `audit` (2026-12-22, @claude)
 
