@@ -6,7 +6,7 @@ sprint: sprint-02-ui-first-slice
 module: schematic
 owner: claude
 auditor: antigravity
-status: audit
+status: done
 updated: 2026-12-22
 signed_by: "@claude"
 depends_on: ["TASK-016", "TASK-017"]
@@ -54,10 +54,10 @@ Write the tests before the code and stop until `@developer` approves them in cha
 * [x] Passes under `headless`, `asan` and `tsan`
 
 ## Audit Checklist
-* [ ] Covers the `schematic` spec, except `Scenario: Sample circuit`, and the replay scenario of `contracts`
-* [ ] `schematic` depends only on `contracts`
-* [ ] Tests written first and untouched to force a pass (`AGENTS.md` §4)
-* [ ] Module encapsulation holds, the core stays Qt-free and there are no code comments (`AGENTS.md` §3, §4)
+* [x] Covers the `schematic` spec, except `Scenario: Sample circuit`, and the replay scenario of `contracts`
+* [x] `schematic` depends only on `contracts`
+* [x] Tests written first and untouched to force a pass (`AGENTS.md` §4)
+* [x] Module encapsulation holds, the core stays Qt-free and there are no code comments (`AGENTS.md` §3, §4)
 
 ## Status Log
 * 2026-12-21 | todo | @claude — Created from group 5 of `openspec/changes/add-session-core/tasks.md`, on @developer order
@@ -67,3 +67,4 @@ Write the tests before the code and stop until `@developer` approves them in cha
 * 2026-12-22 | in-progress | @claude — 68 tests written on @developer order; all fail against the stubs in `headless`. Waiting for @developer to approve them
 * 2026-12-22 | in-progress | @claude — @developer approved the 68 tests in chat and ordered the implementation
 * 2026-12-22 | audit | @claude — Full suites pass: `headless` 346, `asan` 342, `tsan` 277; the 68 new tests also pass under `debug` and `release`, unchanged since the approval
+* 2026-12-22 | done | @claude — @antigravity audit passed with no defects (`docs/sync/019`); full `debug` and `release` suites pass, 348 tests each; approved by @developer in chat
