@@ -1,0 +1,309 @@
+#include <zener/ui/SchematicCanvas.hpp>
+
+#include "CircuitPainter.hpp"
+#include "Grid.hpp"
+#include "HitTest.hpp"
+#include "References.hpp"
+
+#include <QApplication>
+#include <QKeyEvent>
+#include <QLineF>
+#include <QMouseEvent>
+#include <QPainter>
+#include <QSurfaceFormat>
+#include <QUuid>
+#include <QWheelEvent>
+
+#include <algorithm>
+#include <cmath>
+#include <utility>
+
+namespace zener::ui {
+
+namespace {
+
+constexpr int samplesPerPixel = 4;
+constexpr double zoomPerWheelStep = 1.2;
+constexpr double smallestZoom = 0.25;
+constexpr double largestZoom = 4;
+
+std::string newUuid()
+{
+    return QUuid::createUuid().toString(QUuid::WithoutBraces).toStdString();
+}
+
+void extendTo(contracts::Point target, std::vector<contracts::Point>& path)
+{
+    const auto last = path.back();
+    if (last == target) {
+        return;
+    }
+    if (last.x != target.x && last.y != target.y) {
+        path.push_back({.x = target.x, .y = last.y});
+    }
+    path.push_back(target);
+}
+
+}
+
+SchematicCanvas::SchematicCanvas(QWidget* parent)
+    : QOpenGLWidget(parent)
+{
+    auto surface = format();
+    surface.setSamples(samplesPerPixel);
+    setFormat(surface);
+    setMouseTracking(true);
+    setFocusPolicy(Qt::StrongFocus);
+}
+
+void SchematicCanvas::setCircuit(contracts::Circuit circuit, contracts::CircuitNets nets)
+{
+    shownCircuit = std::move(circuit);
+    shownNets = std::move(nets);
+    std::erase_if(selected, [this](const std::string& id) {
+        return std::ranges::find(shownCircuit.components, id, &contracts::Component::id)
+                   == shownCircuit.components.end()
+               && std::ranges::find(shownCircuit.wires, id, &contracts::Wire::id) == shownCircuit.wires.end();
+    });
+    update();
+}
+
+void SchematicCanvas::startPlacement(std::string libraryId)
+{
+    wirePoints.clear();
+    placement = Placement{.libraryId = std::move(libraryId)};
+    setFocus();
+    update();
+}
+
+std::set<std::string> SchematicCanvas::selection() const
+{
+    return selected;
+}
+
+void SchematicCanvas::draw(QPainter& painter) const
+{
+    CircuitPainter circuitPainter(painter);
+    circuitPainter.drawBackground(size(), toView({}), zoom);
+    painter.save();
+    painter.setTransform(viewTransform(), true);
+    circuitPainter.drawSelection(shownCircuit, selected);
+    circuitPainter.drawCircuit(shownCircuit, shownNets);
+    drawPreview(painter);
+    painter.restore();
+    if (const auto box = selectionBox()) {
+        circuitPainter.drawSelectionBox(*box);
+    }
+}
+
+void SchematicCanvas::drawPreview(QPainter& painter) const
+{
+    if (!mouse) {
+        return;
+    }
+    const auto point = gridPointAt(*mouse);
+    CircuitPainter circuitPainter(painter);
+    if (placement) {
+        circuitPainter.drawComponentPreview(placement->libraryId, point, placement->rotation);
+    } else if (!wirePoints.empty()) {
+        auto preview = wirePoints;
+        extendTo(point, preview);
+        circuitPainter.drawWirePreview(preview);
+    }
+}
+
+QPointF SchematicCanvas::toView(contracts::Point point) const
+{
+    return viewTransform().map(toScene(point));
+}
+
+QTransform SchematicCanvas::viewTransform() const
+{
+    const auto origin = QPoint(width() / 2, height() / 2) + movement;
+    return QTransform::fromTranslate(origin.x(), origin.y()).scale(zoom, zoom);
+}
+
+QPointF SchematicCanvas::sceneAt(QPointF viewPosition) const
+{
+    return viewTransform().inverted().map(viewPosition);
+}
+
+contracts::Point SchematicCanvas::gridPointAt(QPointF viewPosition) const
+{
+    return closestGridPoint(sceneAt(viewPosition));
+}
+
+bool SchematicCanvas::isIdle() const
+{
+    return !placement && wirePoints.empty();
+}
+
+std::optional<QRectF> SchematicCanvas::selectionBox() const
+{
+    if (!pressed || !dragging || !isIdle() || componentAt(sceneAt(*pressed), shownCircuit)) {
+        return std::nullopt;
+    }
+    return QRectF(*pressed, *mouse).normalized();
+}
+
+void SchematicCanvas::paintGL()
+{
+    QPainter painter(this);
+    draw(painter);
+}
+
+void SchematicCanvas::mouseMoveEvent(QMouseEvent* event)
+{
+    if (mouse && event->buttons().testFlag(Qt::MiddleButton)) {
+        movement += event->position() - *mouse;
+    }
+    mouse = event->position();
+    if (pressed && QLineF(*pressed, *mouse).length() >= QApplication::startDragDistance()) {
+        dragging = true;
+    }
+    update();
+}
+
+void SchematicCanvas::mousePressEvent(QMouseEvent* event)
+{
+    mouse = event->position();
+    if (event->button() == Qt::LeftButton) {
+        pressed = mouse;
+        dragging = false;
+    }
+}
+
+void SchematicCanvas::mouseReleaseEvent(QMouseEvent* event)
+{
+    if (event->button() != Qt::LeftButton || !pressed) {
+        return;
+    }
+    mouse = event->position();
+    const auto addToSelection = event->modifiers().testFlag(Qt::ControlModifier);
+    if (const auto box = selectionBox()) {
+        selectInside(*box, addToSelection);
+    } else if (!dragging || !isIdle()) {
+        clickAt(*pressed, addToSelection);
+    }
+    pressed.reset();
+    dragging = false;
+    update();
+}
+
+void SchematicCanvas::mouseDoubleClickEvent(QMouseEvent* event)
+{
+    if (event->button() == Qt::LeftButton) {
+        finishWire();
+    }
+}
+
+void SchematicCanvas::wheelEvent(QWheelEvent* event)
+{
+    const auto anchor = sceneAt(event->position());
+    const auto steps = event->angleDelta().y() / static_cast<double>(QWheelEvent::DefaultDeltasPerStep);
+    zoom = std::clamp(zoom * std::pow(zoomPerWheelStep, steps), smallestZoom, largestZoom);
+    movement += event->position() - viewTransform().map(anchor);
+    event->accept();
+    update();
+}
+
+void SchematicCanvas::keyPressEvent(QKeyEvent* event)
+{
+    switch (event->key()) {
+    case Qt::Key_R:
+        if (placement) {
+            placement->rotation = (placement->rotation + 90) % 360;
+        }
+        break;
+    case Qt::Key_Escape:
+        placement.reset();
+        wirePoints.clear();
+        selected.clear();
+        pressed.reset();
+        break;
+    case Qt::Key_Return:
+    case Qt::Key_Enter:
+        finishWire();
+        break;
+    default:
+        QOpenGLWidget::keyPressEvent(event);
+        return;
+    }
+    update();
+}
+
+void SchematicCanvas::clickAt(QPointF viewPosition, bool addToSelection)
+{
+    const auto point = gridPointAt(viewPosition);
+    if (placement) {
+        placeAt(point);
+    } else if (!wirePoints.empty()) {
+        addWirePoint(point);
+    } else if (addToSelection) {
+        toggleAt(viewPosition);
+    } else {
+        selectAt(viewPosition);
+        if (selected.empty()) {
+            addWirePoint(point);
+        }
+    }
+}
+
+void SchematicCanvas::selectAt(QPointF viewPosition)
+{
+    selected.clear();
+    if (const auto component = componentAt(sceneAt(viewPosition), shownCircuit)) {
+        selected.insert(*component);
+    }
+}
+
+void SchematicCanvas::toggleAt(QPointF viewPosition)
+{
+    auto element = componentAt(sceneAt(viewPosition), shownCircuit);
+    if (!element) {
+        element = wireAt(gridPointAt(viewPosition), shownCircuit);
+    }
+    if (element && selected.erase(*element) == 0) {
+        selected.insert(*element);
+    }
+}
+
+void SchematicCanvas::selectInside(const QRectF& box, bool addToSelection)
+{
+    if (!addToSelection) {
+        selected.clear();
+    }
+    selected.merge(elementsInside(QRectF(sceneAt(box.topLeft()), sceneAt(box.bottomRight())), shownCircuit));
+}
+
+void SchematicCanvas::placeAt(contracts::Point point)
+{
+    emit commandReady(contracts::PlaceComponent{.id = newUuid(),
+                                                .reference = firstFreeReference(placement->libraryId, shownCircuit),
+                                                .library_id = placement->libraryId,
+                                                .position = point,
+                                                .rotation = placement->rotation});
+}
+
+void SchematicCanvas::addWirePoint(contracts::Point point)
+{
+    if (wirePoints.empty()) {
+        wirePoints.push_back(point);
+        return;
+    }
+    extendTo(point, wirePoints);
+    if (wirePoints.size() > 1 && (isPin(point, shownCircuit) || wireAt(point, shownCircuit))) {
+        finishWire();
+    }
+}
+
+void SchematicCanvas::finishWire()
+{
+    const auto points = std::exchange(wirePoints, {});
+    if (points.size() > 1) {
+        emit commandReady(contracts::AddWire{.id = newUuid(), .points = points});
+    }
+    update();
+}
+
+}

@@ -1,0 +1,162 @@
+#include "CircuitPainter.hpp"
+
+#include "Grid.hpp"
+#include "HitTest.hpp"
+#include "NetColors.hpp"
+#include "Symbols.hpp"
+
+#include <QLineF>
+#include <QMarginsF>
+#include <QPainter>
+#include <QPolygonF>
+
+#include <cmath>
+
+namespace zener::ui {
+
+namespace {
+
+constexpr QColor backgroundColor(0xf5, 0xf4, 0xef);
+constexpr QColor gridColor(0xc4, 0xc3, 0xbb);
+constexpr QColor symbolColor(0x2f, 0x34, 0x3b);
+constexpr QColor previewColor(0x9a, 0xa0, 0xa8);
+constexpr QColor selectionColor(0xa9, 0xcd, 0xf2);
+constexpr QColor boxColor(0x3b, 0x7d, 0xc4);
+constexpr int boxOpacity = 40;
+constexpr double wireWidth = 3;
+constexpr double selectedWireWidth = 11;
+constexpr QMarginsF selectionMargins(5, 5, 5, 5);
+constexpr double selectionRadius = 5;
+constexpr double zoomOfSparseGrid = 0.5;
+constexpr int pitchesOfSparseGrid = 5;
+constexpr double symbolWidth = 2;
+constexpr double junctionRadius = 5;
+
+QPen penOf(const QColor& color, double width)
+{
+    return QPen(color, width, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin);
+}
+
+}
+
+CircuitPainter::CircuitPainter(QPainter& target)
+    : painter(target)
+{
+    painter.setRenderHint(QPainter::Antialiasing);
+}
+
+void CircuitPainter::drawBackground(QSize size, QPointF origin, double zoom)
+{
+    painter.fillRect(QRect(QPoint(0, 0), size), backgroundColor);
+    const auto step = pixelsPerPitch * zoom * (zoom < zoomOfSparseGrid ? pitchesOfSparseGrid : 1);
+    for (double x = std::fmod(origin.x(), step); x < size.width(); x += step) {
+        for (double y = std::fmod(origin.y(), step); y < size.height(); y += step) {
+            painter.fillRect(QRectF(x - 1, y - 1, 2, 2), gridColor);
+        }
+    }
+}
+
+void CircuitPainter::drawSelection(const contracts::Circuit& circuit, const std::set<std::string>& selected)
+{
+    for (const auto& wire : circuit.wires) {
+        if (selected.contains(wire.id)) {
+            drawPath(wire.points, selectionColor, selectedWireWidth);
+        }
+    }
+    painter.setPen(Qt::NoPen);
+    painter.setBrush(selectionColor);
+    for (const auto& component : circuit.components) {
+        if (selected.contains(component.id)) {
+            painter.drawRoundedRect(areaOf(component).marginsAdded(selectionMargins), selectionRadius,
+                                    selectionRadius);
+        }
+    }
+}
+
+void CircuitPainter::drawCircuit(const contracts::Circuit& circuit, const contracts::CircuitNets& nets)
+{
+    const auto colors = colorsOfNets(circuit, nets);
+    for (std::size_t index = 0; index < circuit.wires.size(); ++index) {
+        drawPath(circuit.wires[index].points, colors.at(nets.wires.at(index)), wireWidth);
+    }
+    for (std::size_t index = 0; index < circuit.components.size(); ++index) {
+        drawComponent(circuit.components[index], nets.componentPins.at(index), colors);
+    }
+    for (const auto& junction : findJunctions(circuit, nets)) {
+        drawJunction(junction, colors.at(junction.net));
+    }
+}
+
+void CircuitPainter::drawComponentPreview(std::string_view libraryId, contracts::Point position,
+                                          std::int64_t rotation)
+{
+    const auto center = toScene(position);
+    const auto turn = QTransform().rotate(static_cast<double>(rotation));
+    for (const auto pin : pinsOfSymbol(libraryId)) {
+        drawLead(center + turn.map(pin), center, bodyHalfLength(libraryId), previewColor);
+    }
+    painter.setPen(penOf(previewColor, symbolWidth));
+    painter.setBrush(Qt::NoBrush);
+    drawSymbolBody(painter, libraryId, center, rotation);
+}
+
+void CircuitPainter::drawWirePreview(const std::vector<contracts::Point>& points)
+{
+    drawPath(points, previewColor, wireWidth);
+}
+
+void CircuitPainter::drawSelectionBox(const QRectF& box)
+{
+    painter.setPen(QPen(boxColor, 1, Qt::DashLine));
+    auto fill = boxColor;
+    fill.setAlpha(boxOpacity);
+    painter.setBrush(fill);
+    painter.drawRect(box);
+}
+
+void CircuitPainter::drawPath(const std::vector<contracts::Point>& points, const QColor& color, double width)
+{
+    QPolygonF path;
+    for (const auto point : points) {
+        path.append(toScene(point));
+    }
+    painter.setPen(penOf(color, width));
+    painter.setBrush(Qt::NoBrush);
+    painter.drawPolyline(path);
+}
+
+void CircuitPainter::drawComponent(const contracts::Component& component, const std::vector<std::size_t>& netOfPins,
+                                   const std::map<std::size_t, QColor>& colors)
+{
+    const auto center = toScene(component.position);
+    painter.setPen(penOf(symbolColor, symbolWidth));
+    painter.setBrush(Qt::NoBrush);
+    drawSymbolBody(painter, component.library_id, center, component.rotation);
+    drawReference(painter, component.library_id, center, component.rotation,
+                  QString::fromStdString(component.reference));
+    for (std::size_t pin = 0; pin < component.pins.size(); ++pin) {
+        drawLead(toScene(component.pins[pin].position), center, bodyHalfLength(component.library_id),
+                 colors.at(netOfPins.at(pin)));
+    }
+}
+
+void CircuitPainter::drawJunction(const Junction& junction, const QColor& color)
+{
+    painter.setPen(Qt::NoPen);
+    painter.setBrush(color);
+    painter.drawEllipse(toScene(junction.position), junctionRadius, junctionRadius);
+}
+
+void CircuitPainter::drawLead(QPointF pin, QPointF center, double bodyLength, const QColor& color)
+{
+    painter.setPen(penOf(color, wireWidth));
+    QLineF lead(pin, center);
+    if (lead.length() <= bodyLength) {
+        painter.drawPoint(pin);
+        return;
+    }
+    lead.setLength(lead.length() - bodyLength);
+    painter.drawLine(lead);
+}
+
+}

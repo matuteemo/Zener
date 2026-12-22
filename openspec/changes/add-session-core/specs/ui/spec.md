@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Shows the circuit on a canvas where the user places components and draws wires with the mouse, and turns those actions into commands.
+Shows the circuit on a canvas where the user places components, draws wires and selects elements with the mouse, and turns those actions into commands.
 
 ## ADDED Requirements
 
@@ -44,7 +44,7 @@ The user SHALL place the chosen component with a click. The `R` key SHALL turn i
 - **THEN** no command is emitted
 
 ### Requirement: Wire drawing
-The first click SHALL start a wire and each later click SHALL add a point. A click on a pin, a double click or `Enter` SHALL finish it. A click on another wire SHALL only add a point, so a wire can turn there or go on.
+A click outside the body of a component SHALL start a wire and each later click SHALL add a point. A click on a pin or on a wire of the circuit, a double click or `Enter` SHALL finish it.
 
 #### Scenario: Wire between two pins
 - **WHEN** the user clicks a pin and then another pin on the same horizontal line
@@ -54,9 +54,9 @@ The first click SHALL start a wire and each later click SHALL add a point. A cli
 - **WHEN** the next click shares neither `x` nor `y` with the last point
 - **THEN** the wire gets a corner, with the horizontal segment first, and no segment is diagonal
 
-#### Scenario: Corner on another wire
-- **WHEN** the user clicks on another wire and then clicks somewhere else
-- **THEN** the wire is not finished by the first of those clicks, and it has a point on the other wire
+#### Scenario: End on another wire
+- **WHEN** the user starts a wire at a pin and clicks on a wire of the circuit
+- **THEN** one wire is emitted, and it ends at the clicked point
 
 #### Scenario: Loose end
 - **WHEN** the user finishes a wire with a double click where there is no pin
@@ -86,11 +86,15 @@ The canvas SHALL draw every component with a symbol for its type, its rotation a
 - **THEN** the canvas shows where the element would be, without emitting a command
 
 ### Requirement: Net colors
-Wires and pins of the same net SHALL have the same color. Up to eight nets without ground SHALL have different colors. Every net with a ground component SHALL have one color that no other net uses.
+Wires and pins of the same net SHALL have the same color. Two nets without ground SHALL NOT have the same color. Every net with a ground component SHALL have one color that no other net uses.
 
 #### Scenario: Crossing without connection
 - **WHEN** the circuit has two wires that cross and belong to different nets
 - **THEN** they have different colors
+
+#### Scenario: Many nets
+- **WHEN** the circuit has 40 nets without ground
+- **THEN** it shows 40 different colors
 
 #### Scenario: Two grounds
 - **WHEN** two nets that no wire joins have a ground component each
@@ -118,3 +122,41 @@ The canvas SHALL draw a dot on a pin or a point of a wire when the number of dir
 #### Scenario: Plain corner or end
 - **WHEN** a wire turns where nothing else is, or ends on a single pin
 - **THEN** there is no dot
+
+### Requirement: Selection
+A click on the body of a component SHALL select only that component. `Ctrl` and a click on a component or a wire SHALL add it to the selection or take it out. Dragging from an empty place SHALL draw a box and select the components and wires that are completely inside it; with `Ctrl`, they SHALL be added to the selection. Selected elements SHALL look different. No selection SHALL emit a command.
+
+#### Scenario: Click on a component
+- **WHEN** `R1` is selected and the user clicks the body of `R2`
+- **THEN** only `R2` is selected and no wire is started
+
+#### Scenario: Several elements one by one
+- **WHEN** the user holds `Ctrl` and clicks `R1`, `R2` and `R1` again
+- **THEN** only `R2` is selected
+
+#### Scenario: Box
+- **WHEN** the user drags a box, in any direction, that contains `R1` and only a part of `R2`
+- **THEN** only `R1` is selected and no wire is started
+
+#### Scenario: Selection cleared
+- **WHEN** the user presses `Escape` or clicks outside every component without `Ctrl`
+- **THEN** nothing is selected
+
+#### Scenario: Element that disappears
+- **WHEN** the canvas receives a circuit without a selected element
+- **THEN** that element is no longer selected
+
+### Requirement: View
+The wheel SHALL zoom between 25 % and 400 % of the initial scale and keep the point under the mouse in its place. Dragging with the middle button SHALL move the view. Neither SHALL emit a command.
+
+#### Scenario: Zoom
+- **WHEN** the user turns the wheel over a point
+- **THEN** the distance between two grid points changes on the screen and the point under the mouse does not move
+
+#### Scenario: Movement
+- **WHEN** the user drags with the middle button
+- **THEN** the drawing moves the same distance as the mouse
+
+#### Scenario: Placement after both
+- **WHEN** the user zooms, moves the view and clicks to place a component
+- **THEN** it is placed at the grid point that is under the mouse

@@ -1,0 +1,77 @@
+#pragma once
+
+#include <zener/contracts/CircuitNets.hpp>
+#include <zener/contracts/Formats.hpp>
+
+#include <QOpenGLWidget>
+#include <QPointF>
+#include <QRectF>
+#include <QTransform>
+
+#include <cstdint>
+#include <optional>
+#include <set>
+#include <string>
+#include <vector>
+
+class QPainter;
+
+namespace zener::ui {
+
+class SchematicCanvas : public QOpenGLWidget {
+    Q_OBJECT
+
+public:
+    explicit SchematicCanvas(QWidget* parent = nullptr);
+
+    void setCircuit(contracts::Circuit circuit, contracts::CircuitNets nets);
+    void startPlacement(std::string libraryId);
+    std::set<std::string> selection() const;
+    void draw(QPainter& painter) const;
+    QPointF toView(contracts::Point point) const;
+
+signals:
+    void commandReady(const zener::contracts::Command& command);
+
+protected:
+    void paintGL() override;
+    void mouseMoveEvent(QMouseEvent* event) override;
+    void mousePressEvent(QMouseEvent* event) override;
+    void mouseReleaseEvent(QMouseEvent* event) override;
+    void mouseDoubleClickEvent(QMouseEvent* event) override;
+    void wheelEvent(QWheelEvent* event) override;
+    void keyPressEvent(QKeyEvent* event) override;
+
+private:
+    struct Placement {
+        std::string libraryId;
+        std::int64_t rotation{};
+    };
+
+    QTransform viewTransform() const;
+    QPointF sceneAt(QPointF viewPosition) const;
+    contracts::Point gridPointAt(QPointF viewPosition) const;
+    bool isIdle() const;
+    std::optional<QRectF> selectionBox() const;
+    void drawPreview(QPainter& painter) const;
+    void clickAt(QPointF viewPosition, bool addToSelection);
+    void selectAt(QPointF viewPosition);
+    void toggleAt(QPointF viewPosition);
+    void selectInside(const QRectF& box, bool addToSelection);
+    void placeAt(contracts::Point point);
+    void addWirePoint(contracts::Point point);
+    void finishWire();
+
+    contracts::Circuit shownCircuit;
+    contracts::CircuitNets shownNets;
+    std::optional<Placement> placement;
+    std::vector<contracts::Point> wirePoints;
+    std::set<std::string> selected;
+    std::optional<QPointF> mouse;
+    std::optional<QPointF> pressed;
+    bool dragging = false;
+    double zoom = 1;
+    QPointF movement;
+};
+
+}
