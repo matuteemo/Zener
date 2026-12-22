@@ -6,7 +6,7 @@ sprint: sprint-02-ui-first-slice
 module: sim
 owner: claude
 auditor: antigravity
-status: audit
+status: done
 updated: 2026-12-22
 signed_by: "@claude"
 depends_on: ["TASK-016"]
@@ -61,10 +61,10 @@ Write the tests before the code and stop until `@developer` approves them in cha
 * [x] Passes under `headless` and `asan`
 
 ## Audit Checklist
-* [ ] Covers the simulator side of `Simulation control`, `Failure of the simulator` and `Responsive session` of the `session` spec
-* [ ] No conflict with the cards of Sprint 01b that change `SimClient`
-* [ ] Tests written first and untouched to force a pass (`AGENTS.md` §4)
-* [ ] Module encapsulation holds, the core stays Qt-free and there are no code comments (`AGENTS.md` §3, §4)
+* [x] Covers the simulator side of `Simulation control`, `Failure of the simulator` and `Responsive session` of the `session` spec
+* [x] No conflict with the cards of Sprint 01b that change `SimClient`
+* [x] Tests written first and untouched to force a pass (`AGENTS.md` §4)
+* [x] Module encapsulation holds, the core stays Qt-free and there are no code comments (`AGENTS.md` §3, §4)
 
 ## Status Log
 * 2026-12-21 | todo | @claude — Created from group 6 of `openspec/changes/add-session-core/tasks.md`, on @developer order
@@ -75,3 +75,4 @@ Write the tests before the code and stop until `@developer` approves them in cha
 * 2026-12-22 | audit | @claude — `LatestCurrentFindsTheSourceInAnyLetterCase` compares both readings with `EXPECT_NEAR` instead of `EXPECT_EQ` (test rules §3), authorized by @developer in chat
 * 2026-12-22 | audit | @claude — @antigravity audit passed with no defects (`docs/sync/021`). It recommended that the destructor calls `stop()`; @developer ordered it in this task
 * 2026-12-22 | audit | @claude — 2 destructor tests written on @developer order and seen failing, approved in chat together with the implementation. Full suites pass: `headless` 425, `asan` 421, `tsan` 332, `debug` and `release` 520 each
+* 2026-12-22 | done | @claude — @antigravity audit passed with no defects and verified the destructor (`docs/sync/021`, resolved); approved by @developer in chat
