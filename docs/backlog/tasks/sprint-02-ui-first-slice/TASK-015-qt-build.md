@@ -6,7 +6,7 @@ sprint: sprint-02-ui-first-slice
 module: build
 owner: claude
 auditor: antigravity
-status: audit
+status: done
 updated: 2026-12-22
 signed_by: "@claude"
 depends_on: []
@@ -53,9 +53,9 @@ Write the tests before the code and stop until `@developer` approves them in cha
 * [x] If Qt does not build, the task moves to `blocked` and `@developer` decides before the UI code starts
 
 ## Audit Checklist
-* [ ] The dependency matches what `@developer` approved in `proposal.md`: version, features and presets
-* [ ] Tests written first and untouched to force a pass (`AGENTS.md` §4)
-* [ ] Module encapsulation holds, the core stays Qt-free and there are no code comments (`AGENTS.md` §3, §4)
+* [x] The dependency matches what `@developer` approved in `proposal.md`: version, features and presets
+* [x] Tests written first and untouched to force a pass (`AGENTS.md` §4)
+* [x] Module encapsulation holds, the core stays Qt-free and there are no code comments (`AGENTS.md` §3, §4)
 
 ## Status Log
 * 2026-12-21 | todo | @claude — Created from group 2 of `openspec/changes/add-session-core/tasks.md`, on @developer order
@@ -66,3 +66,5 @@ Write the tests before the code and stop until `@developer` approves them in cha
 * 2026-12-22 | in-progress | @claude — @developer approved both tests in chat
 * 2026-12-22 | in-progress | @claude — `offscreen` and `wayland` plugins imported, and `QtSmokeTests` runs on `offscreen` with empty `DISPLAY` and `WAYLAND_DISPLAY`. Both tests pass in `debug` and `release` (195 of 195 each). `headless` (193), `asan` (189) and `tsan` (124) pass, with no Qt package in their `CMakeCache.txt` or `vcpkg_installed`
 * 2026-12-22 | audit | @claude — Handed to @antigravity for audit on @developer order
+* 2026-12-22 | audit | @antigravity — Audit passed with no defects; the five presets were run again with the same results (`docs/sync/016`)
+* 2026-12-22 | done | @claude — Explicitly approved by @developer in chat
