@@ -1,0 +1,57 @@
+# Tasks
+
+Scope, acceptance criteria and audit checklists live in the backlog cards `TASK-015` to `TASK-020`; this list only orders the work. Decisions D1 to D13 are in `design.md`.
+
+## 1. Backlog
+
+- [ ] 1.1 Create the cards `TASK-015` to `TASK-020` from `docs/backlog/templates/task.md`, one for each of groups 2 to 7, in `docs/backlog/tasks/sprint-02-ui-first-slice/`, and list them on the Sprint 02 board. Verify each card links this change in its `openspec` field
+
+## 2. TASK-015: Qt build
+
+- [ ] 2.1 List the system packages that `qtbase` needs, from the output of vcpkg, and ask `@developer` to install them. Verify `pkg-config` finds each library
+- [ ] 2.2 Write `QtSmokeTests` (D11) and the CMake option. Verify it fails without the dependency
+- [ ] 2.3 Stop until `@developer` approves the test of 2.2 in chat, and record the approval in the `TASK-015` status log
+- [ ] 2.4 Add the `ui` feature and enable it in `debug` and `release`. Verify `QtSmokeTests` passes under both, and that no Qt file appears in the `CMakeCache.txt` of `headless`, `asan` and `tsan`
+
+## 3. TASK-016: contracts and generator
+
+- [ ] 3.1 Write the three schemas (D1, D3, D4). Verify they are valid JSON Schema Draft-07
+- [ ] 3.2 Add `json-schema-validator` and write `ContractsConformanceTests` and `ContractsJsonTests`, with a test that the generator rejects an unsupported keyword. Verify they build and fail
+- [ ] 3.3 Stop until `@developer` approves the schemas of 3.1 and the tests of 3.2 in chat, and record both approvals in the `TASK-016` status log
+- [ ] 3.4 Implement the generator (D2), the module and its CMake rule. Verify the tests pass under `headless`, `asan` and `tsan`, and that changing a schema regenerates the code
+
+## 4. TASK-017: library
+
+- [ ] 4.1 Write `ComponentLibraryTests` and `LightOutputTests`. Verify they build and fail
+- [ ] 4.2 Stop until `@developer` approves the tests of 4.1 in chat, and record the approval in the `TASK-017` status log
+- [ ] 4.3 Implement loading, resolution and light output, and write the five descriptors in `assets/library/` (D4, D12). Verify the tests pass under `headless`, `asan` and `tsan`
+
+## 5. TASK-018: schematic and netlist
+
+- [ ] 5.1 Write `SchematicTests`, `ConnectivityTests` and `NetlistCompilerTests`; the LED current of the sample circuit is checked in 7.1. Verify they build and fail
+- [ ] 5.2 Stop until `@developer` approves the tests of 5.1 in chat, and record the approval in the `TASK-018` status log
+- [ ] 5.3 Implement the circuit model, connectivity (D6) and the compiler (D5). Verify the tests pass under `headless`, `asan` and `tsan`
+
+## 6. TASK-019: simulator adapter
+
+- [ ] 6.1 Write `SpiceSimulatorTests`: full cycle, state right after a pause, input change, latest value by channel name, killed worker and stop with a suspended worker. Verify they build and fail
+- [ ] 6.2 Stop until `@developer` approves the tests of 6.1 in chat, and record the approval in the `TASK-019` status log
+- [ ] 6.3 Implement `SpiceSimulator` (D7, D9). Verify the tests pass under `headless` and `asan`
+
+## 7. TASK-020: session
+
+- [ ] 7.1 Write `SessionTests` with a fake simulator and `LiveCircuitTests` with the real worker, the shipped library and the sample circuit. Verify they build and fail
+- [ ] 7.2 Stop until `@developer` approves the tests of 7.1 in chat, and record the approval in the `TASK-020` status log
+- [ ] 7.3 Implement `ISession` and `Session` (D8, D13) and write the sample circuit (D10, D12). Verify that a file that links only `session` cannot include a header of `schematic`, `library` or `sim`, and that both suites pass under `headless` and `asan`, and `SessionTests` under `tsan`
+
+## 8. Integration checks
+
+- [ ] 8.1 Run the full suites of `headless`, `asan`, `tsan`, `debug` and `release` and verify all pass
+- [ ] 8.2 Replace the suite names in the traceability table of `design.md` with the final ones, and verify every scenario of the four specs has a test
+
+## Workflow follow-up
+
+- `@antigravity` proposes the change for `zener-ui` and `apps/zener`, with its own cards, once `proposal.md` is approved. Its code needs `TASK-015`, `TASK-016` and the `ISession` header; the final wiring needs `TASK-020`.
+- Groups 2 and 3 are independent. Groups 4, 5 and 6 need group 3, and group 7 needs 4, 5 and 6.
+- Each task gets its own branch from `develop`, pull request and audit by `@antigravity`.
+- Archive the change after `@developer` approves the result of the six tasks.

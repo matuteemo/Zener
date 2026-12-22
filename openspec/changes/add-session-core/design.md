@@ -1,0 +1,167 @@
+# Design
+
+## Context
+
+See `proposal.md` for the motivation. The constraints that shape the approach:
+
+* `SimClient` starts a run in its constructor and is polled. It has no callbacks, and it is not thread-safe.
+* A probe ran the netlist that D5 describes on the current worker, built with `headless`:
+
+| Measurement | Result |
+| :--- | :--- |
+| LED current with the switch open / closed | 11 nA / 12.75 mA |
+| Speed with `.tran 20u 1e6 0 20u` | 100 % of real time |
+| Worker memory after 9 s, with and without `.save none` | 12 MB, constant / 44 MB, growing |
+| `SimClient` constructor / first sample | 0.2 ms / 17 ms, at a poll every 16 ms |
+| `SimClient::stop()` | 1 to 2 ms |
+| Input changed while paused | Applied on resume |
+| State after `pause()` | `SimClient` reports running until a later poll, about 0.4 ms |
+
+* Tests: three presets (`headless`, `asan`, `tsan`) run without Qt, and `tsan` excludes tests that use ngspice.
+
+## Goals / Non-Goals
+
+**Goals:**
+* A `session` interface that `@antigravity` can design against before it is implemented.
+* `session` logic testable without ngspice, so it also runs under `tsan`.
+
+**Non-Goals:**
+* Threads, executors or snapshots in `session`.
+* A general JSON Schema compiler. The generator supports only what the three schemas use.
+
+## Module Dependencies
+
+```mermaid
+flowchart TD
+    UI["ui (separate change)"] --> SES["session"]
+    SES --> SCH["schematic"]
+    SES --> LIB["library"]
+    SES --> SIM["sim"]
+    SCH --> CON["contracts"]
+    LIB --> CON
+    SIM --> CON
+    SIM --> IPC["sim_ipc"]
+    GEN["tools/ generator"] --> CON
+    JSON["specs/schemas/"] --> GEN
+```
+
+## Decisions
+
+**D1. Three schemas.** `commands.json`, `circuit.json` and `component.json`. The simulation query returns a plain struct of `session`, because it never leaves the process in this slice.
+* `docs/Proposal.md` also names `SimStream`. It stays in `sim_ipc`, as D8 of `define-sim-module-spec` decided.
+
+**D2. Generator in Python, standard library only.** `tools/generate_contracts.py` reads the schemas and writes one header and one source file into the build tree. It supports objects, arrays, strings, integers, numbers, booleans, enums, `$ref` to local definitions, optional fields, maps of numbers and one tagged union for commands. It stops with an error on anything else, so an unsupported keyword is never ignored.
+* The schemas use JSON Schema Draft-07 (`definitions`), the version that `json-schema-validator` supports.
+* Structs are plain C++ with `operator==`. Commands are a `std::variant`.
+* Alternative rejected: a C++ generator. It would have to be built before the project and needs a JSON library at that stage.
+* Alternative rejected: quicktype or similar. It adds a Node dependency and does not reject unknown fields.
+* The conformance test uses `json-schema-validator`, not the generator, so an error in the generator cannot hide itself.
+
+**D3. Commands.** The `type` field selects the command.
+
+| Command | Fields |
+| :--- | :--- |
+| `place_component` | `id`, `reference`, `library_id`, `position {x, y}`, `rotation`, `parameters` |
+| `add_wire` | `id`, `points` |
+| `start_simulation`, `pause_simulation`, `resume_simulation`, `stop_simulation` | none |
+| `set_switch` | `component_id`, `closed` |
+
+* `set_switch` is specific on purpose. A generic control command would need its own validation per component kind, and potentiometers are not in this slice.
+
+**D4. Component descriptors.** The simulation model is a list of SPICE lines with placeholders: `{ref}`, `{pin.anode}`, `{param.resistance}`. Internal nodes and elements are written with the reference, as in `{ref}_k`.
+* A switch declares `control`: the name of its external source. A light declares `light`: the source that measures its current, and its nominal current.
+* The switch reuses the smooth behavioral switch already validated in `switched_led_potentiometer.cir`. The LED reuses its diode model.
+* The current source of a light is oriented so that forward current is positive. ngspice reports names in lower case, so channels and inputs are looked up in lower case.
+* Parameters are numbers and references are alphanumeric, so no user text can add a line to the netlist.
+* Rejecting unknown placeholders at load time means a broken descriptor fails when the application opens, not when the user presses *Play*.
+
+**D5. Netlist.** Title, `.save none`, the lines of each component in reference order, `.tran 20u 1e6 0 20u` and `.end`. Nets are numbered in that same order, and ground is `0`.
+* 1e6 s is about 11 days. It stands for "no end", because `.tran` needs a stop time.
+* The 20 us maximum step fulfils D7 of `define-sim-module-spec` for *Accurate* mode. The 100 us value waits for the mode selector.
+* `.save none` is written here although `TASK-012` will make the worker enforce it. Both can coexist, and this sprint then does not depend on Sprint 01b.
+
+**D6. Connectivity.** Pins and wire points are integers and segments are horizontal or vertical, so "lies on" is a comparison of integers, with no tolerance and no risk of overflow. Nets are recomputed from scratch on each compilation.
+* An incremental graph belongs to the sprint that adds editing and ERC.
+
+**D7. `ISimulator` in `contracts`, implemented in `sim`.** The port covers one run: start with a netlist, pause, resume, stop, set an input, advance, and read the state, speed, error and latest value of a channel by name. `SpiceSimulator` adapts `SimClient`.
+* The adapter reports the state that was requested, not the one that `SimClient` last polled: a pause is visible, with speed 0, as soon as the command returns. A failure of the client always wins.
+* `session` receives the port, so its tests use a fake.
+* `sim` links `contracts`; `sim_ipc` and the worker do not. This follows D8 of `define-sim-module-spec`.
+* `TASK-012` changes the `SimClient` constructor with default values, so the adapter keeps compiling.
+
+**D8. The UI drives the session.** `session` creates no threads. The caller invokes `advance()` once per frame (about 60 Hz); it drains the samples, updates readings and publishes events. All calls come from one thread, which is the writer thread of `AGENTS.md` §3.6.
+* `IExecutor` is not needed until another thread produces commands, which first happens with the session server.
+* If the UI stalls, the ring drops samples and the next `advance()` catches up. Readings use only the latest value.
+
+**D9. Stop waits 100 ms at most.** `SpiceSimulator` calls `SimClient::stop()` with that limit before it destroys the client, whose destructor could wait 1 s. The client kills a worker that does not answer. A normal stop takes 2 ms, so the user does not notice it. A stop requested by the user always ends in the stopped state, even if the worker had to be killed.
+* Alternative rejected: stopping on another thread. It adds an intermediate state to the interface for a case that only happens with a hung worker.
+
+**D10. Sample circuit as commands.** `assets/sample_projects/switched_led.json` is an array of commands. The application replays it, so it exercises the same path as the future editor and no project format is fixed yet.
+* `apps/zener` will read the files and pass their content or directory. `session` and `library` do not search for assets.
+
+**D11. Qt through a manifest feature.** `vcpkg.json` gains a `ui` feature with `qtbase` and these features, without the defaults: `widgets`, `opengl`, `egl`, `wayland`, `xcb`, `xcb-xlib`, `fontconfig`, `harfbuzz`, `png` and `pcre2`. The `debug` and `release` presets enable it together with a CMake option, `ZENER_ENABLE_UI`.
+* `egl` is required because the vcpkg recipe disables EGL without it, and `QOpenGLWidget` needs EGL on Wayland. `harfbuzz`, `png` and `pcre2` cover text shaping, images and regular expressions; adding them later would compile Qt again.
+* `qtbase` is pinned to the version of the current baseline, so no other dependency moves.
+* The smoke test creates a window with a `QOpenGLWidget` on the `offscreen` platform. It proves that Qt compiles, links and starts without a display.
+* Alternative rejected: Qt from Ubuntu (6.10.2). It avoids the compilation, but `AGENTS.md` §4 requires vcpkg.
+
+**D12. Geometry.** The `x` axis points right and the `y` axis points down. Rotation is clockwise: 90 degrees turns `(x, y)` into `(-y, x)`, as `QPainter::rotate` does, so drawing and connectivity cannot diverge. The grid pitch is 2 540 000 nm. Pin offsets without rotation, in nm:
+
+| Component | Pins |
+| :--- | :--- |
+| `resistor`, `switch` | `1` at (-5080000, 0), `2` at (5080000, 0) |
+| `led` | `anode` at (-5080000, 0), `cathode` at (5080000, 0) |
+| `dc_source` | `positive` at (0, -5080000), `negative` at (0, 5080000) |
+| `ground` | `gnd` at (0, 0) |
+
+* The grid is a convention of the descriptors and the sample circuit. The model does not reject coordinates outside it.
+* The command schema accepts only the rotations 0, 90, 180 and 270, so any other value fails when the command is read.
+
+**D13. Encapsulation of `session`.** It links `contracts` as `PUBLIC` and `schematic`, `library` and `sim` as `PRIVATE`. Its public header names only its own types and those of `contracts`, so `zener-ui` does not compile if it includes a domain module. `apps/zener` links `library` and `sim` to build the objects that `Session` receives.
+
+## Session Interface
+
+This is the part that `@antigravity` reviews. Names can still change in that review.
+
+```cpp
+class ISession {
+public:
+    virtual ~ISession() = default;
+
+    virtual CommandResult execute(const contracts::Command& command) = 0;
+    virtual void advance() = 0;
+
+    virtual contracts::Circuit circuit() const = 0;
+    virtual SimulationView simulation() const = 0;
+
+    [[nodiscard]] virtual Subscription subscribe(std::function<void(const Event&)> listener) = 0;
+};
+```
+
+* `Session` implements `ISession` and receives an `IComponentResolver` and an `ISimulator`. `zener-ui` depends on `ISession`, so its tests use a mock.
+* `CommandResult` has `ok()`, `code` and `message`.
+* `Circuit` holds components (`id`, `library_id`, `reference`, `position`, `rotation`, `parameters`, and `pins` with `name` and final `position`) and wires (`id`, `points`).
+* `zener-ui` calls `advance()` from a timer of about 16 ms, not while painting, because a minimized window may stop painting.
+* `SimulationView` holds the state, the speed, the last error, and two maps by component id: `switchClosed` and `brightness`.
+* `Event` is `CircuitChanged`, `SimulationStateChanged` or `SwitchChanged`. It says what changed; the data comes from the queries.
+* `Subscription` ends when it is destroyed.
+
+Error codes: `invalid_component`, `invalid_wire`, `unknown_component`, `not_a_switch`, `invalid_circuit`, `simulation_active`, `simulation_not_running`, `simulation_not_paused` and `simulator_unavailable`.
+
+## Traceability
+
+| Capability | Test suites, all new |
+| :--- | :--- |
+| `contracts` | `ContractsConformanceTests`, `ContractsJsonTests` |
+| `library` | `ComponentLibraryTests`, `LightOutputTests` |
+| `schematic` | `SchematicTests`, `ConnectivityTests`, `NetlistCompilerTests` |
+| `sim` adapter | `SpiceSimulatorTests` (label `ngspice`) |
+| `session` | `SessionTests` (fake simulator), `LiveCircuitTests` (label `ngspice`, real worker) |
+
+## Risks / Trade-offs
+
+* [Qt does not build, or takes too long, with vcpkg] → It is the first task. If it fails, `@developer` decides before the UI starts; the rest of this change does not depend on Qt.
+* [The interface does not fit the UI] → `@antigravity` reviews it before `@developer` approves this proposal.
+* [The generator grows into a project of its own] → It rejects what it does not support, and each new keyword needs a schema that uses it.
+* [A suspended worker with a full control socket can block a command for up to 2 s, the send limit of `SimClient`] → Only stop has a guaranteed limit. The messages are tiny, so the socket does not fill in normal use.
+* [`{ref}` descriptors allow any SPICE line] → Only the library shipped with Zener is loaded. Importing third-party components is Phase 2 and needs its own validation.

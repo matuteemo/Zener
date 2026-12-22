@@ -1,0 +1,57 @@
+# Spec Delta
+
+## Purpose
+
+Defines the data formats that every Zener module, client and test shares: commands, circuits and component descriptors, with one validation rule set for all of them.
+
+## ADDED Requirements
+
+### Requirement: Schemas are the source of the formats
+Every command, circuit and component descriptor that Zener writes SHALL be valid JSON under the schemas in `specs/schemas/`.
+
+#### Scenario: Serialized output conforms
+- **WHEN** one instance of every command, a circuit and a component descriptor are serialized
+- **THEN** an independent JSON Schema validator accepts each of them
+
+### Requirement: Lossless round trip
+Reading a serialized command, circuit or component descriptor SHALL give back an equal value.
+
+#### Scenario: Coordinates beyond the precision of a double
+- **WHEN** a command with the coordinate 9007199254740993 nm is serialized and read back
+- **THEN** the coordinate is still 9007199254740993
+
+### Requirement: Invalid input is rejected
+Reading SHALL reject JSON with a missing field, an unknown field, a wrong type or an unknown command type, and name the offending field.
+
+#### Scenario: Missing field
+- **WHEN** a `place_component` command has no `reference`
+- **THEN** it is rejected with an error that names `reference`
+
+#### Scenario: Unknown field
+- **WHEN** a command contains a field that its schema does not define
+- **THEN** it is rejected with an error that names that field
+
+#### Scenario: Unknown command
+- **WHEN** a command has a `type` that no schema defines
+- **THEN** it is rejected with an error that names the type
+
+### Requirement: Units
+Coordinates SHALL be integers in nanometers. Physical quantities SHALL be finite numbers in SI units without prefixes.
+
+#### Scenario: Fractional coordinate
+- **WHEN** a command has the coordinate 2.5
+- **THEN** it is rejected
+
+### Requirement: Rotation
+A rotation SHALL be 0, 90, 180 or 270 degrees.
+
+#### Scenario: Other angle
+- **WHEN** a `place_component` command has a rotation of 45 or 360
+- **THEN** it is rejected with an error that names `rotation`
+
+### Requirement: Identity comes from the command
+A command that creates an element SHALL carry the UUID of that element, so that replaying the same commands produces the same circuit.
+
+#### Scenario: Replay
+- **WHEN** the same list of commands is applied to two empty circuits
+- **THEN** both circuits serialize to identical text
