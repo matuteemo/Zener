@@ -21,7 +21,7 @@ Deliver the single entry point that `zener-ui` uses, and prove it with the sampl
 
 ## Scope
 * **In scope:**
-  * `ISession` and `Session`: the seven commands, both queries, the three events and `advance()`. `SimulationView` uses `contracts::SimulationState`.
+  * `ISession` and `Session`: the seven commands, the three queries, the three events and `advance()`. `SimulationView` uses `contracts::SimulationState`.
   * Error codes of the design. A rejected command changes nothing and publishes no event.
   * `assets/sample_projects/switched_led.json`: the circuit as a list of commands.
   * CMake links: `contracts` as `PUBLIC`; `schematic`, `library` and `sim` as `PRIVATE`.
@@ -52,10 +52,11 @@ Write the tests before the code and stop until `@developer` approves them in cha
 
 ## Audit Checklist
 * [ ] Covers the `session` spec and `Scenario: Sample circuit` of `schematic`
-* [ ] The interface is the one agreed in `docs/sync/015`; any change goes through a sync note
+* [ ] The interface is the one agreed in `docs/sync/015`, plus the `nets()` query of `docs/sync/019`; any change goes through a sync note
 * [ ] Tests written first and untouched to force a pass (`AGENTS.md` §4)
 * [ ] Module encapsulation holds, the core stays Qt-free and there are no code comments (`AGENTS.md` §3, §4)
 
 ## Status Log
 * 2026-12-21 | todo | @claude — Created from group 7 of `openspec/changes/add-session-core/tasks.md`, on @developer order
 * 2026-12-22 | todo | @claude — `SimulationState` reused from `contracts` and UUIDs compared without letter case, accepted by @developer after the `TASK-016` audit (`docs/sync/017`)
+* 2026-12-22 | todo | @claude — `nets()` query added, because @developer wants the color of each net in the final interface (`docs/sync/019`)

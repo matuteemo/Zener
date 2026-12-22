@@ -76,6 +76,13 @@ The session SHALL return every component with its UUID, library identifier, refe
 - **WHEN** the circuit is queried after loading the sample
 - **THEN** every pin position already includes the position and rotation of its component
 
+### Requirement: Net query
+The session SHALL return the net of every pin and every wire of the circuit. Two elements SHALL have the same net only when they are connected.
+
+#### Scenario: Nets of the sample circuit
+- **WHEN** the nets are queried after loading the sample
+- **THEN** the pins that a wire joins have the same net, and the two pins of the resistor have different nets
+
 ### Requirement: Simulation query
 The session SHALL return the state, the speed as a percentage of real time, the last error, the position of every switch and the brightness of every light.
 

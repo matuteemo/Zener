@@ -92,7 +92,8 @@ flowchart TD
 * A wire connects at all its points, not only at its ends. Splitting a wire at a corner then never changes the circuit, and segments that overlap always connect. Alternative rejected: connecting only at the ends, because two overlapping wires would look like one and be two nets.
 * Adding the offset of a pin to the position of its component can overflow, so a placement whose pins do not fit in `int64_t` is rejected.
 * A net with a single pin is an error, even with a wire on that pin. ngspice simulates it without a warning, so the user would only see an LED that does not light.
-* `schematic` offers the net of each pin and wire in its public interface. The compiler and the wiring window (D14) use the same function.
+* `schematic` offers the net of each pin and wire in its public interface. The compiler, the wiring window (D14) and the `nets()` query of `session` use the same function.
+* The result is `CircuitNets`, a struct of `contracts` written by hand, because `ui` needs it and cannot link `schematic`. It has no schema: nets are derived from the circuit and are never saved. `TASK-021` moves there the struct that `TASK-018` left in `schematic`.
 * An incremental graph belongs to the sprint that adds editing and ERC.
 
 **D7. `ISimulator` in `contracts`, implemented in `sim`.** The port covers one run: start with a netlist, pause, resume, stop, set an input, advance, and read the state, speed, error and latest value of a channel by name. `SpiceSimulator` adapts `SimClient`.
@@ -136,10 +137,14 @@ flowchart TD
 **D13. Encapsulation of `session`.** It links `contracts` as `PUBLIC` and `schematic`, `library` and `sim` as `PRIVATE`. Its public header names only its own types and those of `contracts`, so `zener-ui` does not compile if it includes a domain module. `apps/zener` links `library` and `sim` to build the objects that `Session` receives.
 
 **D14. Wiring window.** A Qt window lets `@developer` draw components and wires by hand before `session` exists. It is the first piece of the graphical interface, not a prototype to throw away.
-* The canvas is a widget of `modules/ui`. It receives a `contracts::Circuit` and the net of each element, and emits `contracts::Command` values. It links `contracts` and Qt, never `schematic` or `library`.
+* The canvas is a widget of `modules/ui`. It receives a `contracts::Circuit` and its `contracts::CircuitNets`, and emits `contracts::Command` values. It links `contracts` and Qt, never `schematic` or `library`.
+* Agreed with `@antigravity` in `docs/sync/019`: target `ui`, namespace `zener::ui`, and class `SchematicCanvas`, a `QOpenGLWidget` that draws with `QPainter`. The drawing accepts any `QPainter`, so the tests paint on an image and do not need OpenGL, which `offscreen` lacks (D11). The module is built only with `ZENER_ENABLE_UI`.
+* The canvas draws the symbols of the five components itself, because descriptors have no graphics yet. It also chooses the UUID and the reference of each new element.
+* Colors are muted, never neon. Their final values belong to `@antigravity`.
 * `tests/manual/wiring_window` is a small program that joins the canvas with `Schematic`, the compiler and the shipped library. It is built only with `ZENER_ENABLE_UI` and is not part of the product. `zener` will connect the same canvas to `ISession`.
 * Clicks snap to the grid of D12 and wires are always horizontal or vertical. Each net has its own color, and a panel shows the netlist or the error of the compiler.
-* `ISession` has no query for the nets. If `zener-ui` keeps the colors, that query is added through a sync note.
+* `zener` keeps the color of each net, by `@developer` decision of 2026-12-22, so `ISession` has the query `nets()`.
+* The view has a fixed scale. Zoom and panning belong to the `zener-ui` change.
 * `@claude` writes it on `@developer` order. The final look belongs to `@antigravity`.
 * Alternative rejected: a console program that reads JSON. It is smaller, but it does not advance the interface that the user will consume.
 
@@ -156,6 +161,7 @@ public:
     virtual void advance() = 0;
 
     virtual contracts::Circuit circuit() const = 0;
+    virtual contracts::CircuitNets nets() const = 0;
     virtual SimulationView simulation() const = 0;
 
     [[nodiscard]] virtual Subscription subscribe(std::function<void(const Event&)> listener) = 0;
@@ -165,6 +171,7 @@ public:
 * `Session` implements `ISession` and receives an `IComponentResolver` and an `ISimulator`. `zener-ui` depends on `ISession`, so its tests use a mock.
 * `CommandResult` has `ok()`, `code` and `message`.
 * `Circuit` holds components (`id`, `library_id`, `reference`, `position`, `rotation`, `parameters`, and `pins` with `name` and final `position`) and wires (`id`, `points`).
+* `CircuitNets` holds the net number of each pin, in the order of the components and pins of `Circuit`, and of each wire. Two elements are connected when their numbers are equal.
 * `zener-ui` calls `advance()` from a timer of about 16 ms, not while painting, because a minimized window may stop painting.
 * `SimulationView` holds the state (`contracts::SimulationState`), the speed, the last error, and two maps by component id: `switchClosed` and `brightness`.
 * `Event` is `CircuitChanged`, `SimulationStateChanged` or `SwitchChanged`. It says what changed; the data comes from the queries.
@@ -180,7 +187,7 @@ Error codes: `invalid_component`, `invalid_wire`, `unknown_component`, `not_a_sw
 | `library` | `ComponentLibraryTests`, `LightOutputTests` |
 | `schematic` | `SchematicTests`, `ConnectivityTests`, `NetlistCompilerTests` |
 | `sim` adapter | `SpiceSimulatorTests` (label `ngspice`) |
-| Wiring canvas (D14) | `WiringCanvasTests` (Qt on `offscreen`, only `debug` and `release`) |
+| `ui`, wiring canvas (D14) | `WiringCanvasTests` (Qt on `offscreen`, only `debug` and `release`) |
 | `session` | `SessionTests` (fake simulator), `LiveCircuitTests` (label `ngspice`, real worker) |
 
 ## Risks / Trade-offs
