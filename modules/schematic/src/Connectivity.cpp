@@ -1,35 +1,14 @@
 #include <zener/schematic/Connectivity.hpp>
 
+#include "Geometry.hpp"
+
 #include <algorithm>
 #include <numeric>
-#include <span>
+#include <vector>
 
 namespace zener::schematic {
 
 namespace {
-
-using contracts::Point;
-using Path = std::span<const Point>;
-
-bool liesBetween(const Point& point, const Point& start, const Point& end)
-{
-    const auto [left, right] = std::minmax(start.x, end.x);
-    const auto [top, bottom] = std::minmax(start.y, end.y);
-    return left <= point.x && point.x <= right && top <= point.y && point.y <= bottom;
-}
-
-bool liesOn(const Point& point, Path path)
-{
-    if (path.size() == 1) {
-        return point == path.front();
-    }
-    for (std::size_t index = 1; index < path.size(); ++index) {
-        if (liesBetween(point, path[index - 1], path[index])) {
-            return true;
-        }
-    }
-    return false;
-}
 
 bool areConnected(Path left, Path right)
 {

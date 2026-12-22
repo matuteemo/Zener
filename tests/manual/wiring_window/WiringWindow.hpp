@@ -7,6 +7,7 @@
 #include <QMainWindow>
 
 #include <optional>
+#include <string>
 
 class QPlainTextEdit;
 
@@ -21,6 +22,7 @@ public:
 private:
     void addToolBarActions();
     void apply(const zener::contracts::Command& command);
+    void edit(const std::string& componentId);
     void startAgain();
     void showCircuit();
 

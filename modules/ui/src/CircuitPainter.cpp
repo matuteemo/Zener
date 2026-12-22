@@ -105,6 +105,24 @@ void CircuitPainter::drawWirePreview(const std::vector<contracts::Point>& points
     drawPath(points, previewColor, wireWidth);
 }
 
+void CircuitPainter::drawMovementPreview(const contracts::Circuit& circuit, const std::set<std::string>& moved,
+                                         contracts::Point offset)
+{
+    painter.save();
+    painter.translate(toScene(offset));
+    for (const auto& wire : circuit.wires) {
+        if (moved.contains(wire.id)) {
+            drawWirePreview(wire.points);
+        }
+    }
+    for (const auto& component : circuit.components) {
+        if (moved.contains(component.id)) {
+            drawComponentPreview(component.library_id, component.position, component.rotation);
+        }
+    }
+    painter.restore();
+}
+
 void CircuitPainter::drawSelectionBox(const QRectF& box)
 {
     painter.setPen(QPen(boxColor, 1, Qt::DashLine));

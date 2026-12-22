@@ -1,10 +1,12 @@
 add_library(ui STATIC
+    include/zener/ui/ParameterDialog.hpp
     include/zener/ui/SchematicCanvas.hpp
     src/CircuitPainter.cpp
     src/Grid.cpp
     src/HitTest.cpp
     src/Junctions.cpp
     src/NetColors.cpp
+    src/ParameterDialog.cpp
     src/References.cpp
     src/SchematicCanvas.cpp
     src/Symbols.cpp)
@@ -18,9 +20,16 @@ target_link_libraries(ui PUBLIC contracts Qt6::OpenGLWidgets Qt6::Widgets PRIVAT
 zener_add_gtest(WiringCanvasTests
     SOURCES
         tests/WiringCanvasDrawingTests.cpp
+        tests/WiringCanvasEditingTests.cpp
         tests/WiringCanvasSelectionTests.cpp
         tests/WiringCanvasTests.cpp
         tests/WiringCanvasViewTests.cpp
     LIBRARIES ui
     ENVIRONMENT QT_QPA_PLATFORM=offscreen DISPLAY= WAYLAND_DISPLAY=)
 qt_import_plugins(WiringCanvasTests INCLUDE Qt6::QOffscreenIntegrationPlugin)
+
+zener_add_gtest(ParameterDialogTests
+    SOURCES tests/ParameterDialogTests.cpp
+    LIBRARIES ui
+    ENVIRONMENT QT_QPA_PLATFORM=offscreen DISPLAY= WAYLAND_DISPLAY=)
+qt_import_plugins(ParameterDialogTests INCLUDE Qt6::QOffscreenIntegrationPlugin)

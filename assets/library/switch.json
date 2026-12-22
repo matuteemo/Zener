@@ -4,10 +4,11 @@
     { "name": "1", "position": { "x": -5080000, "y": 0 } },
     { "name": "2", "position": { "x": 5080000, "y": 0 } }
   ],
-  "parameters": {},
+  "parameters": { "closed_resistance": 1 },
+  "positive": ["closed_resistance"],
   "model": [
     "V{ref}_control {ref}_control 0 dc 0 external",
-    "B{ref} {pin.1} {pin.2} I=V({pin.1},{pin.2})*(1e-9+(1-1e-9)*0.5*(1+tanh((V({ref}_control)-0.5)/0.05)))"
+    "B{ref} {pin.1} {pin.2} I=V({pin.1},{pin.2})*(1e-9+(1/{param.closed_resistance}-1e-9)*0.5*(1+tanh((V({ref}_control)-0.5)/0.05)))"
   ],
   "control": "V{ref}_control"
 }

@@ -31,6 +31,8 @@ public:
     void drawCircuit(const contracts::Circuit& circuit, const contracts::CircuitNets& nets);
     void drawComponentPreview(std::string_view libraryId, contracts::Point position, std::int64_t rotation);
     void drawWirePreview(const std::vector<contracts::Point>& points);
+    void drawMovementPreview(const contracts::Circuit& circuit, const std::set<std::string>& moved,
+                             contracts::Point offset);
     void drawSelectionBox(const QRectF& box);
 
 private:

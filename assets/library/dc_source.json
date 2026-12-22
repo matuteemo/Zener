@@ -4,6 +4,10 @@
     { "name": "positive", "position": { "x": 0, "y": -5080000 } },
     { "name": "negative", "position": { "x": 0, "y": 5080000 } }
   ],
-  "parameters": { "voltage": 5 },
-  "model": ["V{ref} {pin.positive} {pin.negative} {param.voltage}"]
+  "parameters": { "voltage": 5, "internal_resistance": 0.1 },
+  "positive": ["internal_resistance"],
+  "model": [
+    "V{ref} {ref}_ideal {pin.negative} {param.voltage}",
+    "R{ref}_internal {ref}_ideal {pin.positive} {param.internal_resistance}"
+  ]
 }

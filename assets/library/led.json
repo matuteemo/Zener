@@ -4,11 +4,17 @@
     { "name": "anode", "position": { "x": -5080000, "y": 0 } },
     { "name": "cathode", "position": { "x": 5080000, "y": 0 } }
   ],
-  "parameters": {},
+  "parameters": {
+    "saturation_current": 1e-20,
+    "emission_coefficient": 2,
+    "series_resistance": 2,
+    "nominal_current": 0.02
+  },
+  "positive": ["saturation_current", "emission_coefficient", "series_resistance", "nominal_current"],
   "model": [
     "D{ref} {pin.anode} {ref}_k D{ref}_model",
     "V{ref}_sense {ref}_k {pin.cathode} 0",
-    ".model D{ref}_model D(IS=1e-20 N=2 RS=2)"
+    ".model D{ref}_model D(IS={param.saturation_current} N={param.emission_coefficient} RS={param.series_resistance})"
   ],
   "light": { "source": "V{ref}_sense", "nominal_current": 0.02 }
 }

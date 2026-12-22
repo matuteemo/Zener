@@ -167,4 +167,34 @@ INSTANTIATE_TEST_SUITE_P(
                           "'nominal_current'"}),
     [](const auto& test) { return test.param.name; });
 
+class PositiveParameterLibraryTests : public ComponentLibraryTests,
+                                      public ::testing::WithParamInterface<InvalidDescriptor> {};
+
+TEST_P(PositiveParameterLibraryTests, InvalidListFailsNamingTheFileAndTheParameter)
+{
+    auto descriptor = lamp();
+    descriptor.positive = {"resistance"};
+    write("lamp.json", toJson(descriptor));
+    const auto validMessage = loadingError();
+    GetParam().damage(descriptor);
+    write("lamp.json", toJson(descriptor));
+
+    const auto message = loadingError();
+
+    EXPECT_EQ(validMessage, "loaded");
+    EXPECT_THAT(message, HasSubstr("lamp.json"));
+    EXPECT_THAT(message, HasSubstr(GetParam().culprit));
+}
+
+INSTANTIATE_TEST_SUITE_P(
+    EveryRule, PositiveParameterLibraryTests,
+    ::testing::Values(
+        InvalidDescriptor{"UnknownParameter", [](auto& broken) { broken.positive->push_back("resistence"); },
+                          "'resistence'"},
+        InvalidDescriptor{"DefaultOfZero", [](auto& broken) { broken.parameters["resistance"] = 0.0; },
+                          "'resistance'"},
+        InvalidDescriptor{"NegativeDefault", [](auto& broken) { broken.parameters["resistance"] = -1.0; },
+                          "'resistance'"}),
+    [](const auto& test) { return test.param.name; });
+
 }
