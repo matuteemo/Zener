@@ -46,6 +46,21 @@ Writing SHALL reject a value that its schema does not allow, and name the offend
 - **WHEN** a command with a parameter equal to NaN or infinity is serialized
 - **THEN** it is rejected with an error that names the parameter
 
+### Requirement: Placeholders
+The texts for SPICE of a component descriptor SHALL accept the placeholders `{ref}`, `{pin.NAME}` and `{param.NAME}`. Replacing them SHALL fail for a placeholder that has no value or no closing brace, and the error SHALL name it.
+
+#### Scenario: Replacement
+- **WHEN** the placeholders of `R{ref} {pin.1} {pin.2} {param.resistance}` are replaced for the reference `R1`, the nodes `1` and `0` and the resistance `220`
+- **THEN** the result is `RR1 1 0 220`
+
+#### Scenario: Placeholder without a value
+- **WHEN** a text contains `{pin.3}` and there is no value for it
+- **THEN** the replacement fails with an error that names `pin.3`
+
+#### Scenario: Placeholder without a closing brace
+- **WHEN** the text `R{ref` is replaced
+- **THEN** the replacement fails with an error that names `{ref`
+
 ### Requirement: Units
 Coordinates SHALL be integers in nanometers. Physical quantities SHALL be finite numbers in SI units without prefixes.
 

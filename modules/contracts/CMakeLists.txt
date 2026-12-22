@@ -16,7 +16,7 @@ add_custom_command(
     COMMENT "Generating the contracts from their schemas"
     VERBATIM)
 
-add_library(contracts STATIC src/JsonFormat.cpp ${CONTRACTS_SOURCE} ${CONTRACTS_HEADER})
+add_library(contracts STATIC src/JsonFormat.cpp src/Placeholders.cpp ${CONTRACTS_SOURCE} ${CONTRACTS_HEADER})
 target_include_directories(contracts
     PUBLIC include ${CONTRACTS_GENERATED_DIR}/include
     PRIVATE src)
@@ -31,6 +31,10 @@ target_compile_definitions(ContractsConformanceTests PRIVATE
 
 zener_add_gtest(ContractsJsonTests
     SOURCES tests/ContractsJsonTests.cpp
+    LIBRARIES contracts GTest::gmock)
+
+zener_add_gtest(ContractsPlaceholderTests
+    SOURCES tests/ContractsPlaceholderTests.cpp
     LIBRARIES contracts GTest::gmock)
 
 add_test(NAME ContractsGeneratorTests

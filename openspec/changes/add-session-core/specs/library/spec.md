@@ -24,6 +24,18 @@ Loading SHALL fail when a descriptor is invalid or two descriptors share an iden
 - **WHEN** the simulation model of a descriptor refers to a pin or parameter that the descriptor does not define
 - **THEN** loading fails with an error that names the file and the placeholder
 
+#### Scenario: Unknown placeholder in a source name
+- **WHEN** the control or the light source of a descriptor contains a placeholder that the descriptor does not define
+- **THEN** loading fails with an error that names the file and the placeholder
+
+#### Scenario: Repeated pin
+- **WHEN** a descriptor has two pins with the same name
+- **THEN** loading fails with an error that names the file and the pin
+
+#### Scenario: Nominal current that is not positive
+- **WHEN** a descriptor declares a nominal current of 0 or below
+- **THEN** loading fails with an error that names the file and `nominal_current`
+
 #### Scenario: Repeated identifier
 - **WHEN** two files define the same identifier
 - **THEN** loading fails with an error that names the identifier and one of the files

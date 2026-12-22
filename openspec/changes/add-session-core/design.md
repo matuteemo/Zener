@@ -73,12 +73,17 @@ flowchart TD
 
 **D4. Component descriptors.** The simulation model is a list of SPICE lines with placeholders: `{ref}`, `{pin.anode}`, `{param.resistance}`. Internal nodes and elements are written with the reference, as in `{ref}_k`.
 * A switch declares `control`: the name of its external source. A light declares `light`: the source that measures its current, and its nominal current.
-* The switch reuses the smooth behavioral switch already validated in `switched_led_potentiometer.cir`. The LED reuses its diode model.
+* One function of `contracts` replaces the placeholders of a text and asks its caller for each value. `library` uses it to validate, `schematic` to write the netlist and `session` to name the sources of `control` and `light`, so all three follow the same rules. Alternative rejected: one parser per module, because `library` and `schematic` cannot share code and their rules could diverge.
+* The switch reuses the smooth behavioral switch already validated in `switched_led_potentiometer.cir`. The LED reuses its diode model, declared once per LED with a name that includes `{ref}`, because ngspice accepts repeated model names without an error.
 * The current source of a light is oriented so that forward current is positive. ngspice reports names in lower case, so channels and inputs are looked up in lower case.
 * Parameters are numbers and references are alphanumeric, so no user text can add a line to the netlist.
-* Rejecting unknown placeholders at load time means a broken descriptor fails when the application opens, not when the user presses *Play*.
+* Rejecting unknown placeholders at load time means a broken descriptor fails when the application opens, not when the user presses *Play*. The same check covers `control` and the source of `light`.
+* Loading also rejects repeated pin names, which make a placeholder ambiguous, and a nominal current that is not above zero, which can give a brightness of NaN.
+* The library reads the `*.json` files of one directory, without subdirectories. An invalid descriptor throws `InvalidFormat` with the file name. A missing directory throws the standard filesystem error, which already names the path.
+* Default values: 5 V for `dc_source`, 1000 ohm for `resistor` and a nominal current of 20 mA for `led`.
 
 **D5. Netlist.** Title, `.save none`, the lines of each component in reference order, `.tran 20u 1e6 0 20u` and `.end`. Nets are numbered in that same order, and ground is `0`.
+* The compiler recognizes a ground by the library identifier `ground`, which is reserved. Alternative rejected: a field in `component.json`, because this slice has a single ground symbol.
 * 1e6 s is about 11 days. It stands for "no end", because `.tran` needs a stop time.
 * The 20 us maximum step fulfils D7 of `define-sim-module-spec` for *Accurate* mode. The 100 us value waits for the mode selector.
 * `.save none` is written here although `TASK-012` will make the worker enforce it. Both can coexist, and this sprint then does not depend on Sprint 01b.
@@ -159,7 +164,7 @@ Error codes: `invalid_component`, `invalid_wire`, `unknown_component`, `not_a_sw
 
 | Capability | Test suites, all new |
 | :--- | :--- |
-| `contracts` | `ContractsConformanceTests`, `ContractsJsonTests` |
+| `contracts` | `ContractsConformanceTests`, `ContractsJsonTests`, `ContractsPlaceholderTests` |
 | `library` | `ComponentLibraryTests`, `LightOutputTests` |
 | `schematic` | `SchematicTests`, `ConnectivityTests`, `NetlistCompilerTests` |
 | `sim` adapter | `SpiceSimulatorTests` (label `ngspice`) |

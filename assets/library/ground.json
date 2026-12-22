@@ -1,0 +1,6 @@
+{
+  "id": "ground",
+  "pins": [{ "name": "gnd", "position": { "x": 0, "y": 0 } }],
+  "parameters": {},
+  "model": []
+}

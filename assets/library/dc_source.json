@@ -1,0 +1,9 @@
+{
+  "id": "dc_source",
+  "pins": [
+    { "name": "positive", "position": { "x": 0, "y": -5080000 } },
+    { "name": "negative", "position": { "x": 0, "y": 5080000 } }
+  ],
+  "parameters": { "voltage": 5 },
+  "model": ["V{ref} {pin.positive} {pin.negative} {param.voltage}"]
+}
