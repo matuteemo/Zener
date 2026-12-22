@@ -15,7 +15,7 @@ The mandatory simulation spike (`docs/Proposal.md` §3, `zener-sim`) is finished
 * **Bounded memory and channel selection (`TASK-012`).** Live runs always use `.save none`. The client can name the channels it wants, so large circuits do not fill the ring.
 * **Step after an input change (`TASK-013`).** The worker limits the timestep during the 10 us ramp of a `set_input`, in both modes. Today ngspice can cross the whole ramp in one step.
 * **Real-time mode (`TASK-014`).** The client selects *Accurate* (default) or *Real-time* at start. *Real-time* caps the step adaptively and relaxes the tolerance. It is best effort: a saturated run still reports its slow motion.
-* **BREAKING (internal):** the `start` message gains `channels` and `mode`, and the protocol version becomes 2. Client and worker ship together, so there is no compatibility layer.
+* **BREAKING (internal):** the `start` message gains `channels` and `mode`, and the protocol version becomes 2. `TASK-012` adds both fields. Client and worker ship together, so there is no compatibility layer.
 
 **Out of scope:**
 
@@ -39,7 +39,7 @@ None.
 
 * **Code:** `modules/sim/` only: `src/worker/`, `src/client/`, `src/ipc/` and the public headers of `sim` and `sim_ipc`.
 * **Public API:** the `SimClient` constructor gains the mode and the channel list as trailing parameters with defaults, so current callers still compile.
-* **Existing tests that must change:** `ControlProtocolTests` contains literal `start` messages with `"version":1`. They have to move to version 2 and the new fields. `AGENTS.md` §4 requires explicit `@developer` approval for this, requested in tasks 3.2 and 5.2.
+* **Existing tests that must change:** `ControlProtocolTests` contains literal `start` messages with `"version":1`. They have to move to version 2 and the new fields. `AGENTS.md` §4 requires explicit `@developer` approval for this, requested in task 3.2.
 * **Backlog:** `TASK-011` to `TASK-014` are new cards. They do not exist yet; task 1.1 creates them after this proposal is approved.
 * **Freeze:** the spec reaches `openspec/specs/sim/spec.md` when the change is archived, after all four tasks are done.
 * **Dependencies:** none added.

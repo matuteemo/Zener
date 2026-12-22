@@ -49,22 +49,24 @@ The full report is `docs/sim/2026-12-21_sim_ngspice-spike-results.md`. These fig
 
 ## Decisions
 
-**D1. Initialization isolation with an empty `.spiceinit`.** The worker creates an empty `.spiceinit` in its temporary directory before `ngSpice_Init`. ngspice reads the file of the working directory first, and only looks in the home directory when there is none.
+**D1. Initialization isolation with a comment-only `.spiceinit`.** Before `ngSpice_Init`, the worker writes a `.spiceinit` with one comment line (`*`) in its temporary directory. ngspice reads the file of the working directory first, and only looks in the home directory when there is none.
 * The home directory comes from `getpwuid`, so the current `setenv("HOME")` protects nothing and is removed. This corrects the `TASK-003` decision, which was based on a test with `$HOME`.
+* The file must not be empty: on a file of 0 bytes ngspice leaks 2 bytes, and every worker run fails under `asan`. With the comment line the same probe exits cleanly.
 * Alternative rejected: `ngSpice_nospiceinit()`. It crashed before `ngSpice_Init` in `TASK-003`, and this Linux build ignores its flag.
-* Test: a small preloaded library makes `getpwuid` return a test directory, so the real home is never touched. Under `asan` it needs `verify_asan_link_order=0` for that worker process only.
+* Test: a small preloaded library makes `getpwuid` return a test directory, so the real home is never touched. The library is built without sanitizers, and under `asan` that worker process alone needs `verify_asan_link_order=0`.
 
 **D2. The temporary directory is removed right after `ngSpice_Init`.** ngspice does not need it later: a prototype ran a full transient after the removal. The worker stays in the deleted directory, so relative `.include` paths keep failing as they do today. A kill during start-up, before the removal, can still leave the directory.
+* Test: `/proc/<pid>/cwd` of the worker points to a deleted directory. Listing `/tmp` would race with other tests.
 * Alternative rejected: cleanup by `SimClient` when it reaps the worker. It needs the path to travel between processes and does nothing if the client dies too.
 
-**D3. The worker enforces `.save none` in live mode.** It inserts the directive after the title line of the netlist. With it, ngspice ignores the other `.save` lines and still streams every vector. Batch mode does not insert it, because the CSV needs the full history.
+**D3. The worker enforces `.save none` in live mode.** It inserts the directive after the title line of the netlist. With it, ngspice ignores the signals listed in other `.save` lines and streams every vector. The flags `.save nosub` and `.save nointernals` still hide the nodes they name; memory stays bounded either way. Batch mode does not insert it, because the CSV needs the full history.
 * Alternative rejected: leaving it to the netlist compiler. A caller could forget it, and memory would grow without a visible failure.
 
-**D4. Channel selection in `start`.** `channels` is a list of vector names as the channel table reports them (`out`, `vled#branch`), compared in lower case. An empty list means every channel. The filter runs in the worker when it builds the channel table, so unselected vectors cost nothing in the ring.
+**D4. Channel selection in `start`.** `channels` is a list of vector names as the channel table reports them (`out`, `vled#branch`), compared in lower case. An empty list means every channel. Decoding rejects empty names, and repeated names are merged. The filter runs in the worker when it builds the channel table, so unselected vectors cost nothing in the ring.
 * Without a selection, a client that polls at 60 Hz with a 20 us step has room for about 78 channels in the default ring of 65 536 samples.
 * Alternative rejected: reading the `.save` lines of the netlist. It needs a SPICE parser in the worker and gives `.save` a second meaning.
 
-**D5. Step limit after an input change.** The `GetSyncData` callback lowers the next step to 2 us while any input ramp is active. Input changes are applied in `SendData`, just before the callback, so the first step of the ramp is already limited. It never forces a longer step or a redo.
+**D5. Step limit after an input change.** The `GetSyncData` callback lowers the next step to 2 us while any input ramp is active. Input changes are applied in `SendData`, just before the callback, so the first step of the ramp is already limited. It acts only when `loc` is 0, always returns 0 and only lowers the proposed step, so it never forces a longer step or a redo.
 * An external source sets no breakpoint, so ngspice does not see the ramp. That is why a step limit alone cannot solve this.
 * The cost is about 8 extra points per change. It applies to *Accurate* mode too, where the error without it reached 5 % of the jump.
 * The batch input schedule keeps its behavior.
@@ -75,11 +77,11 @@ The full report is `docs/sim/2026-12-21_sim_ngspice-spike-results.md`. These fig
 * The ramp limit of D5 takes precedence.
 * Alternatives rejected: a fixed 60 us step did not hold 95 % in every run, and a fixed 100 us step loses accuracy on circuits that do not need it. Relaxing `reltol` alone barely helps. Forcing the step gives almost the same speed (92 % on 300 sections) and overrides the error control of ngspice.
 
-**D7. Maximum step of the netlist.** ngspice never exceeds the `TMAX` of `.tran`, so the netlist sets the upper bound: 20 us in *Accurate* mode and 100 us in *Real-time* mode. The netlist compiler (Sprint 02) must emit these values. The worker does not rewrite `.tran`, because that needs a parser and existing tests use long steps on purpose. In *Real-time* mode the worker still enforces its 100 us limit.
+**D7. Maximum step of the netlist.** ngspice never exceeds the `TMAX` of `.tran`, so the netlist sets the upper bound: 20 us in *Accurate* mode and 100 us in *Real-time* mode. The netlist compiler must emit these values; Sprint 02 records that requirement in `openspec/specs/schematic/spec.md`, so it outlives this change. The worker does not rewrite `.tran`, because that needs a parser and existing tests use long steps on purpose. In *Real-time* mode the worker still enforces its 100 us limit.
 
 **D8. `contracts` stays out for now.** `docs/Proposal.md` §4.3 makes `sim_ipc` depend on `contracts`, which does not exist yet. `sim_ipc` stays free of Zener dependencies until the `SimStream` IR is generated from its schema; it then links `contracts`. The `ISimulator` port follows the same path. The control protocol is internal to the module, so it has no JSON Schema.
 
-**D9. Protocol version 2.** `start` becomes `{type, version, netlist, channels, mode}` with every field required, and `mode` is `accurate` or `real_time`. The version changes once, in `TASK-012`; `TASK-014` adds `mode` before version 2 is released with the archived change. The ring header shares the version constant.
+**D9. Protocol version 2.** `start` becomes `{type, version, netlist, channels, mode}` with every field required, and `mode` is `accurate` or `real_time`. `TASK-012` adds both fields at once, so the schema and the approved literals of `ControlProtocolTests` change only once. Until `TASK-014` implements *Real-time* mode, the worker ends a `real_time` run with an error instead of silently running it as *Accurate*. The ring header shares the version constant.
 
 ## Traceability
 
@@ -99,14 +101,15 @@ Existing suites live in `modules/sim/tests/`. A task id means that the test does
 | Resolved input transitions | `TASK-013` (*Accurate*), `TASK-014` (*Real-time*) |
 | Pause, resume and stop | `SimIpcIntegrationTests`, `WallClockSessionTests`, `WallClockTimingTests` (`*WakesAWaitingWorker`) |
 | Wall-clock pacing | `WallClockPacerTests`, `WallClockSessionTests`, `WallClockTimingTests` (`LightLoadRunsInRealTime`) |
-| Speed reporting | `WallClockPacerTests`, `WallClockSessionTests`, `WallClockTimingTests` (`HeavyLoadReportsItsSlowMotion`) |
-| Execution modes, Real-time mode, best effort | `TASK-014` |
+| Speed reporting | `WallClockPacerTests`, `WallClockSessionTests`, `WallClockTimingTests` (`HeavyLoadReportsItsSlowMotion`); warm-up: `TASK-014` |
+| Execution modes | protocol and default: `TASK-012`; behavior: `TASK-014` |
+| Real-time mode, best effort | `TASK-014` |
 | Bounded live memory | `TASK-012`; today `WallClockMeasurementTests` only records values |
 | Channel selection | `TASK-012` |
 | Sample transport | `ShmRingBufferTests`, `WallClockLiveTests` |
 | Shared-memory safety | `ShmRingBufferTests`, `StreamSampleTests`, `SimIpcIntegrationTests` (`SharedMemoryCannotBeResized`, `InvalidSamplesNeverReachTheConsumer`) |
 | Control protocol | `ControlProtocolTests`, `ControlChannelTests` |
-| Protocol version | `ControlProtocolTests`; new fields: `TASK-012`, `TASK-014` |
+| Protocol version | `ControlProtocolTests`; new fields: `TASK-012` |
 | Message framing | `ControlChannelTests` |
 | Worker supervision | `SimIpcIntegrationTests` (`KilledWorkerLeavesTheClientInError`, `CommandsToAKilledWorkerAreHarmless`, `MissingWorkerExecutableThrows`) |
 | No orphan processes | `SimIpcIntegrationTests` (`DestroyedClientLeavesNoWorker`), `SimIpcWorkerTests` |

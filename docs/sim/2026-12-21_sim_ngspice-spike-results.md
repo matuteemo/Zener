@@ -155,7 +155,7 @@ The 20 us run is a valid reference: it differs from a 5 us run by at most 0.15 %
 | A worker killed with `SIGKILL` leaves an empty `/tmp/zener-spice-worker-*` directory | 31 of them had accumulated on the development machine | `TASK-011` |
 
 * **Cause of the first:** ngspice finds the home directory in the password database, not in `HOME`, so the isolation chosen in `TASK-003` does not cover it.
-* **Fix of both, checked with a prototype:** place an empty `.spiceinit` in the temporary directory, and delete that directory as soon as ngspice has started. Only a kill during start-up can then leave it behind.
+* **Fix of both, checked with a prototype:** place a `.spiceinit` with a single comment line in the temporary directory, and delete that directory as soon as ngspice has started. Only a kill during start-up can then leave it behind. The file must not be empty, because ngspice then leaks 2 bytes and the run fails under `asan`.
 
 ## Limits of these results
 

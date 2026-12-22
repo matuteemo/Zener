@@ -195,7 +195,7 @@ A live run SHALL execute in *Accurate* or *Real-time* mode, chosen at start, wit
 - **THEN** the request is rejected
 
 ### Requirement: Real-time mode
-*Real-time* mode SHALL adapt the timestep limit to the load, between 20 us and 100 us and never above the maximum step of the netlist, and relax the relative tolerance to 1e-2 unless the netlist sets its own.
+*Real-time* mode SHALL adapt its timestep limit to the load between 20 us and 100 us, except while the limit after an input change applies. It MUST NOT raise a step above the maximum step of the netlist. It SHALL relax the relative tolerance to 1e-2 unless the netlist sets its own.
 
 #### Scenario: Heavy load
 - **WHEN** the 200-section reference ladder runs in both modes with a maximum step of 100 us in the *Real-time* netlist and 20 us in the *Accurate* one
@@ -233,6 +233,10 @@ The client SHALL be able to name the channels that a live run streams. Without a
 #### Scenario: Unknown channel
 - **WHEN** the selection contains a name that the circuit does not have, besides valid ones
 - **THEN** an error that names it is reported and the valid channels are streamed
+
+#### Scenario: Repeated channel
+- **WHEN** the selection contains the same name twice, even in different letter case
+- **THEN** that channel is announced and streamed once
 
 #### Scenario: No valid channel
 - **WHEN** none of the selected names exists in the circuit
@@ -272,7 +276,7 @@ Control messages SHALL be JSON objects sent over a local socket: `start`, `pause
 - **THEN** the peer receives the same message
 
 #### Scenario: Rejected message
-- **WHEN** a message is not valid JSON, has an unknown type, lacks a field, has an extra one or contains a non-finite number
+- **WHEN** a message is not valid JSON, has an unknown type, lacks a field, has an extra one, contains a non-finite number or selects a channel with an empty name
 - **THEN** it is rejected
 
 ### Requirement: Protocol version
