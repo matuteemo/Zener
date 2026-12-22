@@ -1,0 +1,59 @@
+---
+id: TASK-019
+title: "Adapt SimClient to the ISimulator port"
+phase: mvp
+sprint: sprint-02-ui-first-slice
+module: sim
+owner: claude
+auditor: antigravity
+status: todo
+updated: 2026-12-21
+signed_by: "@claude"
+depends_on: ["TASK-016"]
+openspec: "add-session-core"
+created: 2026-12-21
+---
+
+# TASK-019 — Adapt SimClient to the ISimulator port
+
+## Goal
+Let `session` control a live run through `ISimulator`, without knowing `SimClient` (design D7, D9).
+
+## Scope
+* **In scope:**
+  * `SpiceSimulator`: start, pause, resume, stop, set input, advance, and the latest value of a channel by name in any letter case.
+  * The state that was requested is reported at once. A failure of the client always wins.
+  * Stop waits 100 ms at most, before the client is destroyed, and always ends as stopped.
+* **Out of scope:**
+  * Changes to the worker, the protocol or the behavior of `SimClient`.
+  * Channel selection and *Real-time* mode (Sprint 01b).
+
+## Target Files
+* `modules/sim/include/zener/sim/SpiceSimulator.hpp`
+* `modules/sim/src/client/SpiceSimulator.cpp`
+* `modules/sim/tests/SpiceSimulatorTests.cpp`
+* `modules/sim/CMakeLists.txt`
+
+## Test First
+Write the tests before the code and stop until `@developer` approves them in chat (`AGENTS.md` §4):
+* Assertions:
+  1. Start, pause, resume, stop and a new start give the expected states against the real worker.
+  2. Right after a pause, without advancing, the state is paused and the speed is 0.
+  3. An input change reaches the latest value of a channel.
+  4. A killed worker gives the failed state with an error.
+  5. Stopping a suspended worker returns within 250 ms as stopped, and the process no longer exists.
+* Verification command: `cmake --preset headless && cmake --build --preset headless && ctest --preset headless -R "SpiceSimulatorTests" --output-on-failure`
+
+## Acceptance Criteria
+* [ ] `sim` links `contracts`; `sim_ipc` and the worker do not
+* [ ] The existing `sim` suites pass without changes
+* [ ] Passes under `headless` and `asan`
+
+## Audit Checklist
+* [ ] Covers the simulator side of `Simulation control`, `Failure of the simulator` and `Responsive session` of the `session` spec
+* [ ] No conflict with the cards of Sprint 01b that change `SimClient`
+* [ ] Tests written first and untouched to force a pass (`AGENTS.md` §4)
+* [ ] Module encapsulation holds, the core stays Qt-free and there are no code comments (`AGENTS.md` §3, §4)
+
+## Status Log
+* 2026-12-21 | todo | @claude — Created from group 6 of `openspec/changes/add-session-core/tasks.md`, on @developer order

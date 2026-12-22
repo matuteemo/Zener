@@ -34,22 +34,28 @@ Scope confirmed by `@developer` (2026-12-21).
 
 ```mermaid
 flowchart TD
-    P["OpenSpec change & scope approval"]
-    C["contracts"]
-    S["schematic"]
-    L["library"]
-    E["session"]
-    U["ui & apps/zener"]
-    M["sim (exists)"]
+    T15["TASK-015: Qt build"]
+    T16["TASK-016: contracts & generator"]
+    T17["TASK-017: library"]
+    T18["TASK-018: schematic & netlist"]
+    T19["TASK-019: simulator adapter"]
+    T20["TASK-020: session & sample circuit"]
+    U["zener-ui (change by @antigravity)"]
+    A["apps/zener wiring"]
 
-    P --> C
-    C --> S
-    C --> L
-    S --> E
-    L --> E
-    M --> E
-    E --> U
+    T16 --> T17
+    T16 --> T18
+    T16 --> T19
+    T17 --> T20
+    T18 --> T20
+    T19 --> T20
+    T15 --> U
+    T16 --> U
+    T20 --> A
+    U --> A
 ```
+
+`TASK-015` goes first because it holds the main risk of the sprint. `TASK-016` does not depend on it.
 
 `@antigravity` can design the window against the agreed `session` interface before `session` is finished.
 
@@ -57,12 +63,18 @@ flowchart TD
 * [x] `@developer` confirms the scope
 * [x] OpenSpec change `add-session-core` proposed and approved: it adds modules, schemas and the Qt 6 dependency (`AGENTS.md` §4, §6)
 * [ ] OpenSpec change for `zener-ui` and `apps/zener` proposed by `@antigravity` and approved
-* [ ] Task cards created from both changes
+* [x] Task cards of `add-session-core` created: `TASK-015` to `TASK-020`
+* [ ] Task cards of the UI change created
 
 ## Kanban Board
 
 ### Todo
-* *(empty)*
+* [TASK-015](../../tasks/sprint-02-ui-first-slice/TASK-015-qt-build.md) — Build Qt 6 through vcpkg for the UI presets | owner: `claude` | auditor: `antigravity` | status: `todo` (2026-12-21, @claude)
+* [TASK-016](../../tasks/sprint-02-ui-first-slice/TASK-016-contracts-and-generator.md) — Define the shared formats and generate their C++ code | owner: `claude` | auditor: `antigravity` | status: `todo` (2026-12-21, @claude)
+* [TASK-017](../../tasks/sprint-02-ui-first-slice/TASK-017-component-library.md) — Load the component library from descriptors | owner: `claude` | auditor: `antigravity` | status: `todo` (2026-12-21, @claude)
+* [TASK-018](../../tasks/sprint-02-ui-first-slice/TASK-018-schematic-and-netlist.md) — Model the circuit and compile its netlist | owner: `claude` | auditor: `antigravity` | status: `todo` (2026-12-21, @claude)
+* [TASK-019](../../tasks/sprint-02-ui-first-slice/TASK-019-simulator-adapter.md) — Adapt SimClient to the ISimulator port | owner: `claude` | auditor: `antigravity` | status: `todo` (2026-12-21, @claude)
+* [TASK-020](../../tasks/sprint-02-ui-first-slice/TASK-020-session.md) — Build the session and the sample circuit | owner: `claude` | auditor: `antigravity` | status: `todo` (2026-12-21, @claude)
 
 ### In Progress
 * *(empty)*
@@ -85,3 +97,4 @@ flowchart TD
 ## Status Log
 * 2026-12-21 | draft | @claude — Sprint created on @developer order; scope confirmed, cards pending the OpenSpec change
 * 2026-12-21 | draft | @claude — `proposal.md` of `add-session-core` explicitly approved by @developer in chat, with its dependencies and deviations, after the @antigravity review (`docs/sync/015`)
+* 2026-12-21 | draft | @claude — `TASK-015` to `TASK-020` created on @developer order after PR #21 was merged
