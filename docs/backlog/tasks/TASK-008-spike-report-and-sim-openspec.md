@@ -6,7 +6,7 @@ sprint: sprint-01-spice-spike
 module: sim
 owner: claude
 auditor: antigravity
-status: audit
+status: done
 updated: 2026-12-21
 signed_by: "@claude"
 depends_on: ["TASK-004", "TASK-005", "TASK-006", "TASK-007"]
@@ -47,9 +47,9 @@ Verification before marking ready for `audit`:
 * Verify 100% traceability between requirements in `specs/sim/spec.md` and automated GTest suites from `TASK-002`–`TASK-007` and `TASK-009`.
 
 ## Acceptance Criteria
-* [ ] Spike report documents concrete numbers for convergence, IPC throughput, `% real time` pacing, and *Real-time* mode trade-offs
-* [ ] OpenSpec proposal defines `sim` and `sim_ipc` contracts without leaving `Real-time` mode ambiguous
-* [ ] Every spec requirement maps to at least one automated test scenario
+* [x] Spike report documents concrete numbers for convergence, IPC throughput, `% real time` pacing, and *Real-time* mode trade-offs
+* [x] OpenSpec proposal defines `sim` and `sim_ipc` contracts without leaving `Real-time` mode ambiguous
+* [x] Every spec requirement maps to at least one automated test scenario
 
 ## Audit Checklist
 * [x] Antigravity audits report and OpenSpec artifacts against `docs/Proposal.md` §3–§4 and `AGENTS.md` §3 invariants
@@ -65,3 +65,4 @@ Verification before marking ready for `audit`:
 * 2026-12-21 | audit | @claude — Spike report and OpenSpec change `define-sim-module-spec` written on @developer order; `openspec validate --strict` passes. By @developer decision the change holds the complete spec, so requirements without code yet name the task that writes their tests (`TASK-011` to `TASK-014`); waiting for @antigravity audit and @developer approval
 * 2026-12-21 | audit | @claude — @antigravity audit recommendations (`docs/sync/014`) approved by @developer and applied to the report and the change
 * 2026-12-21 | audit | @claude — `proposal.md` of `define-sim-module-spec` explicitly approved by @developer in chat
+* 2026-12-21 | done | @claude — Audit passed (`docs/sync/014` resolved, @antigravity); @developer approved the task, accepting that requirements without code are traced to the tests that `TASK-011` to `TASK-014` will write
