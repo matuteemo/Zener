@@ -6,7 +6,7 @@ sprint: sprint-02-ui-first-slice
 module: library
 owner: claude
 auditor: antigravity
-status: audit
+status: done
 updated: 2026-12-22
 signed_by: "@claude"
 depends_on: ["TASK-016"]
@@ -52,10 +52,10 @@ Write the tests before the code and stop until `@developer` approves them in cha
 * [x] Passes under `headless`, `asan` and `tsan`
 
 ## Audit Checklist
-* [ ] Covers the `library` spec and the placeholder requirement of `contracts`
-* [ ] `library` depends only on `contracts`
-* [ ] Tests written first and untouched to force a pass (`AGENTS.md` §4)
-* [ ] Module encapsulation holds, the core stays Qt-free and there are no code comments (`AGENTS.md` §3, §4)
+* [x] Covers the `library` spec and the placeholder requirement of `contracts`
+* [x] `library` depends only on `contracts`
+* [x] Tests written first and untouched to force a pass (`AGENTS.md` §4)
+* [x] Module encapsulation holds, the core stays Qt-free and there are no code comments (`AGENTS.md` §3, §4)
 
 ## Status Log
 * 2026-12-21 | todo | @claude — Created from group 4 of `openspec/changes/add-session-core/tasks.md`, on @developer order
@@ -64,3 +64,4 @@ Write the tests before the code and stop until `@developer` approves them in cha
 * 2026-12-22 | in-progress | @claude — Tests of 4.1 approved by @developer in chat, after the 38 new `headless` tests were seen failing against stubs
 * 2026-12-22 | in-progress | @claude — 4.3 implemented; all tests pass: `headless` 278, `asan` 274, `tsan` 209
 * 2026-12-22 | audit | @claude — `debug` and `release` also pass, 280 tests each; ready for the @antigravity audit
+* 2026-12-22 | done | @claude — @antigravity audit passed with no defects (`docs/sync/018`); approved by @developer in chat
