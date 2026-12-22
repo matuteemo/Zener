@@ -61,6 +61,10 @@ A command SHALL open or close a switch in any simulation state. The position SHA
 - **WHEN** the switch is closed while the simulation is stopped, and the simulation is then started
 - **THEN** the LED lights up
 
+#### Scenario: UUID in another letter case
+- **WHEN** the command names a switch with its UUID in upper case and the circuit has it in lower case
+- **THEN** the switch is operated
+
 #### Scenario: Not a switch
 - **WHEN** the command names a component that is not a switch
 - **THEN** it is rejected with the code `not_a_switch`

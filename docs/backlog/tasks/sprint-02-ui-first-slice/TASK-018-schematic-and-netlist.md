@@ -7,7 +7,7 @@ module: schematic
 owner: claude
 auditor: antigravity
 status: todo
-updated: 2026-12-21
+updated: 2026-12-22
 signed_by: "@claude"
 depends_on: ["TASK-016"]
 openspec: "add-session-core"
@@ -37,7 +37,7 @@ Hold components and wires, find which pins are connected and compile the SPICE n
 ## Test First
 Write the tests before the code and stop until `@developer` approves them in chat (`AGENTS.md` §4):
 * Assertions:
-  1. Repeated references (in any letter case) and UUIDs, invalid references, unknown components or parameters and diagonal wires are rejected, and the circuit does not change.
+  1. Repeated references and UUIDs (both in any letter case), invalid references, unknown components or parameters and diagonal wires are rejected, and the circuit does not change.
   2. Pins joined by a wire and by a T junction share a net; wires that only cross do not.
   3. A pin at (-5080000, 0) of a component rotated 90 degrees connects at (0, -5080000).
   4. The same commands on two empty circuits give identical serialized circuits and netlists.
@@ -57,3 +57,4 @@ Write the tests before the code and stop until `@developer` approves them in cha
 
 ## Status Log
 * 2026-12-21 | todo | @claude — Created from group 5 of `openspec/changes/add-session-core/tasks.md`, on @developer order
+* 2026-12-22 | todo | @claude — UUIDs are compared without letter case, accepted by @developer after the `TASK-016` audit (`docs/sync/017`)

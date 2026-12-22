@@ -7,7 +7,7 @@ module: session
 owner: claude
 auditor: antigravity
 status: todo
-updated: 2026-12-21
+updated: 2026-12-22
 signed_by: "@claude"
 depends_on: ["TASK-017", "TASK-018", "TASK-019"]
 openspec: "add-session-core"
@@ -21,7 +21,7 @@ Deliver the single entry point that `zener-ui` uses, and prove it with the sampl
 
 ## Scope
 * **In scope:**
-  * `ISession` and `Session`: the seven commands, both queries, the three events and `advance()`.
+  * `ISession` and `Session`: the seven commands, both queries, the three events and `advance()`. `SimulationView` uses `contracts::SimulationState`.
   * Error codes of the design. A rejected command changes nothing and publishes no event.
   * `assets/sample_projects/switched_led.json`: the circuit as a list of commands.
   * CMake links: `contracts` as `PUBLIC`; `schematic`, `library` and `sim` as `PRIVATE`.
@@ -38,7 +38,7 @@ Deliver the single entry point that `zener-ui` uses, and prove it with the sampl
 ## Test First
 Write the tests before the code and stop until `@developer` approves them in chat (`AGENTS.md` §4):
 * Assertions:
-  1. With a fake simulator: states, error codes, circuit locked during a run, switch position kept between runs, events after the change, and end of a subscription.
+  1. With a fake simulator: states, error codes, circuit locked during a run, switch position kept between runs, switch found by its UUID in any letter case, events after the change, and end of a subscription.
   2. With the real worker: the sample loads five components and closing the switch raises the LED from below 0.01 to 0.64, within 0.01, without a restart.
   3. The LED current of the sample circuit is within 1 % of 12.75 mA.
   4. A killed worker gives the failed state, and a new run can start.
@@ -58,3 +58,4 @@ Write the tests before the code and stop until `@developer` approves them in cha
 
 ## Status Log
 * 2026-12-21 | todo | @claude — Created from group 7 of `openspec/changes/add-session-core/tasks.md`, on @developer order
+* 2026-12-22 | todo | @claude — `SimulationState` reused from `contracts` and UUIDs compared without letter case, accepted by @developer after the `TASK-016` audit (`docs/sync/017`)

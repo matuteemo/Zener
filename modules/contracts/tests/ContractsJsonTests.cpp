@@ -1,0 +1,216 @@
+#include "SampleFormats.hpp"
+
+#include <gmock/gmock.h>
+#include <gtest/gtest.h>
+
+#include <cstdint>
+#include <functional>
+#include <limits>
+#include <ostream>
+#include <string>
+#include <variant>
+#include <vector>
+
+namespace {
+
+namespace samples = zener::contracts::samples;
+
+using ::testing::HasSubstr;
+using zener::contracts::Command;
+using zener::contracts::InvalidFormat;
+using zener::contracts::readCircuit;
+using zener::contracts::readCommand;
+using zener::contracts::readCommands;
+using zener::contracts::readComponentDescriptor;
+using zener::contracts::toJson;
+
+std::string rejectionOf(const std::function<void()>& action)
+{
+    try {
+        action();
+    } catch (const InvalidFormat& error) {
+        return error.what();
+    }
+    return "accepted";
+}
+
+class ContractsCommandRoundTripTests : public ::testing::TestWithParam<samples::NamedCommand> {};
+
+TEST_P(ContractsCommandRoundTripTests, CommandReadsBackAsAnEqualValue)
+{
+    const auto& command = GetParam().command;
+
+    const auto readBack = readCommand(toJson(command));
+
+    EXPECT_EQ(readBack, command);
+}
+
+INSTANTIATE_TEST_SUITE_P(EveryCommand, ContractsCommandRoundTripTests,
+                         ::testing::ValuesIn(samples::everyCommand()));
+
+class ContractsCoordinateTests : public ::testing::TestWithParam<std::int64_t> {};
+
+TEST_P(ContractsCoordinateTests, CoordinateSurvivesARoundTrip)
+{
+    auto command = samples::placeComponent();
+    command.position.x = GetParam();
+
+    const auto readBack = readCommand(toJson(command));
+
+    EXPECT_EQ(readBack, Command{command});
+}
+
+INSTANTIATE_TEST_SUITE_P(BeyondDoublePrecision, ContractsCoordinateTests,
+                         ::testing::Values(9007199254740993, std::numeric_limits<std::int64_t>::max(),
+                                           std::numeric_limits<std::int64_t>::min()));
+
+class ContractsRotationTests : public ::testing::TestWithParam<std::int64_t> {};
+
+TEST_P(ContractsRotationTests, RightAngleSurvivesARoundTrip)
+{
+    auto command = samples::placeComponent();
+    command.rotation = GetParam();
+
+    const auto readBack = readCommand(toJson(command));
+
+    EXPECT_EQ(readBack, Command{command});
+}
+
+INSTANTIATE_TEST_SUITE_P(EveryRightAngle, ContractsRotationTests, ::testing::Values(0, 90, 180, 270));
+
+TEST(ContractsJsonTests, CircuitReadsBackAsAnEqualValue)
+{
+    const auto circuit = samples::circuit();
+
+    const auto readBack = readCircuit(toJson(circuit));
+
+    EXPECT_EQ(readBack, circuit);
+}
+
+TEST(ContractsJsonTests, PlainDescriptorReadsBackWithoutOptionalFields)
+{
+    const auto descriptor = samples::plainDescriptor();
+
+    const auto readBack = readComponentDescriptor(toJson(descriptor));
+
+    EXPECT_EQ(readBack, descriptor);
+}
+
+TEST(ContractsJsonTests, DescriptorWithEveryFieldReadsBackAsAnEqualValue)
+{
+    const auto descriptor = samples::descriptorWithEveryField();
+
+    const auto readBack = readComponentDescriptor(toJson(descriptor));
+
+    EXPECT_EQ(readBack, descriptor);
+}
+
+TEST(ContractsJsonTests, CommandListKeepsItsOrder)
+{
+    const std::string text = R"([{"type":"stop_simulation"},{"type":"start_simulation"}])";
+
+    const auto commands = readCommands(text);
+
+    ASSERT_EQ(commands.size(), 2U);
+    EXPECT_TRUE(std::holds_alternative<zener::contracts::StopSimulation>(commands[0]));
+    EXPECT_TRUE(std::holds_alternative<zener::contracts::StartSimulation>(commands[1]));
+}
+
+TEST(ContractsJsonTests, CommandListWithAnInvalidCommandIsRejected)
+{
+    const std::string text = R"([{"type":"start_simulation"},{"type":"stop_simulation","delay":1}])";
+
+    const auto message = rejectionOf([&] { readCommands(text); });
+
+    EXPECT_THAT(message, HasSubstr("'delay'"));
+}
+
+TEST(ContractsJsonTests, CommandListThatIsNotAnArrayIsRejected)
+{
+    const std::string text = R"({"type":"start_simulation"})";
+
+    EXPECT_THROW(readCommands(text), InvalidFormat);
+}
+
+TEST(ContractsJsonTests, TextThatIsNotJsonIsRejected)
+{
+    const std::string text = R"({"type":)";
+
+    EXPECT_THROW(readCommand(text), InvalidFormat);
+}
+
+struct InvalidCommand {
+    std::string name;
+    std::string text;
+    std::string culprit;
+};
+
+std::ostream& operator<<(std::ostream& stream, const InvalidCommand& invalid)
+{
+    return stream << invalid.name;
+}
+
+std::string placeWith(const std::string& id, const std::string& x, const std::string& rotation,
+                      const std::string& extra = R"("reference":"R1",)")
+{
+    return R"({"type":"place_component",)" + extra + R"("library_id":"resistor","parameters":{},"id":)" + id +
+           R"(,"position":{"x":)" + x + R"(,"y":0},"rotation":)" + rotation + "}";
+}
+
+const std::string validId = "\"" + samples::componentId + "\"";
+
+class ContractsRejectionTests : public ::testing::TestWithParam<InvalidCommand> {};
+
+TEST_P(ContractsRejectionTests, InvalidCommandIsRejectedNamingTheCulprit)
+{
+    const auto& invalid = GetParam();
+
+    const auto message = rejectionOf([&] { readCommand(invalid.text); });
+
+    EXPECT_THAT(message, HasSubstr(invalid.culprit));
+}
+
+INSTANTIATE_TEST_SUITE_P(
+    EveryRule, ContractsRejectionTests,
+    ::testing::Values(
+        InvalidCommand{"MissingField", placeWith(validId, "0", "0", ""), "'reference'"},
+        InvalidCommand{"UnknownField", placeWith(validId, "0", "0", R"("reference":"R1","colour":1,)"), "'colour'"},
+        InvalidCommand{"WrongType", placeWith(validId, "0", "0", R"("reference":7,)"), "'reference'"},
+        InvalidCommand{"FractionalCoordinate", placeWith(validId, "2.5", "0"), "'x'"},
+        InvalidCommand{"CoordinateAboveRange", placeWith(validId, "9223372036854775808", "0"), "'x'"},
+        InvalidCommand{"CoordinateBelowRange", placeWith(validId, "-9223372036854775809", "0"), "'x'"},
+        InvalidCommand{"RotationOf45", placeWith(validId, "0", "45"), "'rotation'"},
+        InvalidCommand{"RotationOf360", placeWith(validId, "0", "360"), "'rotation'"},
+        InvalidCommand{"IdentifierThatIsNotAUuid", placeWith(R"("abc")", "0", "0"), "'id'"},
+        InvalidCommand{"UnknownCommand", R"({"type":"explode"})", "'explode'"},
+        InvalidCommand{"MissingType", R"({"closed":true})", "'type'"}),
+    [](const auto& test) { return test.param.name; });
+
+class ContractsNonFiniteTests : public ::testing::TestWithParam<double> {};
+
+TEST_P(ContractsNonFiniteTests, NonFiniteParameterIsNotWritten)
+{
+    auto command = samples::placeComponent();
+    command.parameters["resistance"] = GetParam();
+
+    const auto message = rejectionOf([&] { toJson(command); });
+
+    EXPECT_THAT(message, HasSubstr("'resistance'"));
+}
+
+INSTANTIATE_TEST_SUITE_P(EveryNonFiniteValue, ContractsNonFiniteTests,
+                         ::testing::Values(std::numeric_limits<double>::quiet_NaN(),
+                                           std::numeric_limits<double>::infinity(),
+                                           -std::numeric_limits<double>::infinity()));
+
+TEST(ContractsJsonTests, InvalidRotationIsNotWritten)
+{
+    auto command = samples::placeComponent();
+    command.rotation = 45;
+
+    const auto message = rejectionOf([&] { toJson(command); });
+
+    EXPECT_THAT(message, HasSubstr("'rotation'"));
+}
+
+}

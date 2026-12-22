@@ -50,9 +50,12 @@ flowchart TD
 **D1. Three schemas.** `commands.json`, `circuit.json` and `component.json`. The simulation query returns a plain struct of `session`, because it never leaves the process in this slice.
 * `docs/Proposal.md` also names `SimStream`. It stays in `sim_ipc`, as D8 of `define-sim-module-spec` decided.
 
-**D2. Generator in Python, standard library only.** `tools/generate_contracts.py` reads the schemas and writes one header and one source file into the build tree. It supports objects, arrays, strings, integers, numbers, booleans, enums, `$ref` to local definitions, optional fields, maps of numbers and one tagged union for commands. It stops with an error on anything else, so an unsupported keyword is never ignored.
+**D2. Generator in Python, standard library only.** `tools/generate_contracts.py` reads the schemas and writes one header and one source file into the build tree. It supports objects, arrays, strings, integers, numbers, booleans, enums of integers, the `uuid` format, `$ref` to local definitions, optional fields, maps of numbers and one tagged union for commands, whose `type` is a `const`. It stops with an error on anything else, so an unsupported keyword is never ignored.
 * The schemas use JSON Schema Draft-07 (`definitions`), the version that `json-schema-validator` supports.
 * Structs are plain C++ with `operator==`. Commands are a `std::variant`.
+* A definition that several schemas need, such as `Point`, is repeated in each one and generates a single struct. The generator fails if two definitions with the same name differ. Alternative rejected: a fourth schema for shared definitions, because the validator would need a loader for references between files.
+* The interface reads and writes JSON text, so `nlohmann-json` stays private to the module. An invalid value throws `InvalidFormat`, whose message names the field. `readCommands` reads an array of commands, the format of the sample circuit (D10).
+* Writing applies the same rules as reading, so a value that the schema forbids, such as NaN, is never written. An integer that does not fit in `int64_t` is rejected, because `nlohmann-json` would wrap it without an error.
 * Alternative rejected: a C++ generator. It would have to be built before the project and needs a JSON library at that stage.
 * Alternative rejected: quicktype or similar. It adds a Node dependency and does not reject unknown fields.
 * The conformance test uses `json-schema-validator`, not the generator, so an error in the generator cannot hide itself.
@@ -146,7 +149,7 @@ public:
 * `CommandResult` has `ok()`, `code` and `message`.
 * `Circuit` holds components (`id`, `library_id`, `reference`, `position`, `rotation`, `parameters`, and `pins` with `name` and final `position`) and wires (`id`, `points`).
 * `zener-ui` calls `advance()` from a timer of about 16 ms, not while painting, because a minimized window may stop painting.
-* `SimulationView` holds the state, the speed, the last error, and two maps by component id: `switchClosed` and `brightness`.
+* `SimulationView` holds the state (`contracts::SimulationState`), the speed, the last error, and two maps by component id: `switchClosed` and `brightness`.
 * `Event` is `CircuitChanged`, `SimulationStateChanged` or `SwitchChanged`. It says what changed; the data comes from the queries.
 * `Subscription` ends when it is destroyed.
 

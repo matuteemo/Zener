@@ -35,12 +35,27 @@ Reading SHALL reject JSON with a missing field, an unknown field, a wrong type o
 - **WHEN** a command has a `type` that no schema defines
 - **THEN** it is rejected with an error that names the type
 
+#### Scenario: List of commands
+- **WHEN** a JSON array of commands is read and one of them is invalid
+- **THEN** the whole list is rejected with an error that names the offending field
+
+### Requirement: Invalid values are not written
+Writing SHALL reject a value that its schema does not allow, and name the offending field.
+
+#### Scenario: Value that is not finite
+- **WHEN** a command with a parameter equal to NaN or infinity is serialized
+- **THEN** it is rejected with an error that names the parameter
+
 ### Requirement: Units
 Coordinates SHALL be integers in nanometers. Physical quantities SHALL be finite numbers in SI units without prefixes.
 
 #### Scenario: Fractional coordinate
 - **WHEN** a command has the coordinate 2.5
 - **THEN** it is rejected
+
+#### Scenario: Coordinate out of range
+- **WHEN** a command has the coordinate 9223372036854775808, which does not fit in 64 bits with sign
+- **THEN** it is rejected with an error that names the coordinate
 
 ### Requirement: Rotation
 A rotation SHALL be 0, 90, 180 or 270 degrees.
@@ -55,3 +70,7 @@ A command that creates an element SHALL carry the UUID of that element, so that 
 #### Scenario: Replay
 - **WHEN** the same list of commands is applied to two empty circuits
 - **THEN** both circuits serialize to identical text
+
+#### Scenario: Identifier that is not a UUID
+- **WHEN** a `place_component` command has the `id` `abc`
+- **THEN** it is rejected with an error that names `id`

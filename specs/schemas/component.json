@@ -1,0 +1,68 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "ComponentDescriptor",
+  "description": "A component of the library. Its texts for SPICE accept the placeholders {ref}, {pin.NAME} and {param.NAME}.",
+  "type": "object",
+  "properties": {
+    "id": { "type": "string" },
+    "pins": {
+      "description": "Pins with their offset from the origin of the component, without rotation.",
+      "type": "array",
+      "items": { "$ref": "#/definitions/Pin" }
+    },
+    "parameters": {
+      "description": "Default value of each parameter, in SI units without prefixes.",
+      "type": "object",
+      "additionalProperties": { "type": "number" }
+    },
+    "model": {
+      "description": "SPICE lines that the component adds to the netlist.",
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "control": {
+      "description": "External voltage source that operates the component: 1 V closes a switch and 0 V opens it.",
+      "type": "string"
+    },
+    "light": { "$ref": "#/definitions/Light" }
+  },
+  "required": ["id", "pins", "parameters", "model"],
+  "additionalProperties": false,
+  "definitions": {
+    "Point": {
+      "description": "Position in nanometers. The x axis points right and the y axis points down.",
+      "type": "object",
+      "properties": {
+        "x": { "type": "integer" },
+        "y": { "type": "integer" }
+      },
+      "required": ["x", "y"],
+      "additionalProperties": false
+    },
+    "Pin": {
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "position": { "$ref": "#/definitions/Point" }
+      },
+      "required": ["name", "position"],
+      "additionalProperties": false
+    },
+    "Light": {
+      "description": "Light that the component emits.",
+      "type": "object",
+      "properties": {
+        "source": {
+          "description": "Voltage source that measures the forward current as a positive value.",
+          "type": "string"
+        },
+        "nominal_current": {
+          "description": "Current of full brightness, in amperes.",
+          "type": "number"
+        }
+      },
+      "required": ["source", "nominal_current"],
+      "additionalProperties": false
+    }
+  }
+}
