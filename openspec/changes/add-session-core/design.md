@@ -144,7 +144,9 @@ flowchart TD
 * `tests/manual/wiring_window` is a small program that joins the canvas with `Schematic`, the compiler and the shipped library. It is built only with `ZENER_ENABLE_UI` and is not part of the product. `zener` will connect the same canvas to `ISession`.
 * Clicks snap to the grid of D12 and wires are always horizontal or vertical. Each net has its own color, and a panel shows the netlist or the error of the compiler.
 * `zener` keeps the color of each net, by `@developer` decision of 2026-12-22, so `ISession` has the query `nets()`.
-* The view has a fixed scale. Zoom and panning belong to the `zener-ui` change.
+* Zoom, panning, selection and one color per net without repetition were added on 2026-12-22, after `@developer` tried the window. The first eight nets use a fixed palette and the rest get computed colors, which become hard to tell apart as the circuit grows.
+* A click acts when the button is released, so the canvas can tell it from a drag.
+* Moving, deleting and editing parameters need new commands. They belong to `TASK-022`, in the change `add-circuit-editing`.
 * `@claude` writes it on `@developer` order. The final look belongs to `@antigravity`.
 * Alternative rejected: a console program that reads JSON. It is smaller, but it does not advance the interface that the user will consume.
 

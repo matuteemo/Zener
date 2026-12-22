@@ -77,13 +77,12 @@ flowchart TD
 ### Todo
 * [TASK-019](../../tasks/sprint-02-ui-first-slice/TASK-019-simulator-adapter.md) — Adapt SimClient to the ISimulator port | owner: `claude` | auditor: `antigravity` | status: `todo` (2026-12-21, @claude)
 * [TASK-020](../../tasks/sprint-02-ui-first-slice/TASK-020-session.md) — Build the session and the sample circuit | owner: `claude` | auditor: `antigravity` | status: `todo` (2026-12-21, @claude)
-* [TASK-021](../../tasks/sprint-02-ui-first-slice/TASK-021-wiring-window.md) — Draw components and wires by hand in a Qt window | owner: `claude` | auditor: `antigravity` | status: `todo` (2026-12-22, @claude)
 
 ### In Progress
 * *(empty)*
 
 ### Audit
-* *(empty)*
+* [TASK-021](../../tasks/sprint-02-ui-first-slice/TASK-021-wiring-window.md) — Draw components and wires by hand in a Qt window | owner: `claude` | auditor: `antigravity` | status: `audit` (2026-12-22, @claude)
 
 ### Blocked
 * *(empty)*

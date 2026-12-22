@@ -80,11 +80,11 @@ std::vector<std::size_t> netOfEachPath(const std::vector<Path>& paths)
 
 }
 
-Nets findNets(const contracts::Circuit& circuit)
+contracts::CircuitNets findNets(const contracts::Circuit& circuit)
 {
     const auto netOfPaths = netOfEachPath(pathsOf(circuit));
     auto next = netOfPaths.begin();
-    Nets nets;
+    contracts::CircuitNets nets;
     for (const auto& component : circuit.components) {
         const auto end = next + static_cast<std::ptrdiff_t>(component.pins.size());
         nets.componentPins.emplace_back(next, end);
