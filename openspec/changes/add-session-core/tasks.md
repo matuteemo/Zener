@@ -22,9 +22,9 @@ Scope, acceptance criteria and audit checklists live in the backlog cards `TASK-
 
 ## 4. TASK-017: library
 
-- [ ] 4.1 Write `ComponentLibraryTests` and `LightOutputTests`. Verify they build and fail
-- [ ] 4.2 Stop until `@developer` approves the tests of 4.1 in chat, and record the approval in the `TASK-017` status log
-- [ ] 4.3 Implement loading, resolution and light output, and write the five descriptors in `assets/library/` (D4, D12). Verify the tests pass under `headless`, `asan` and `tsan`
+- [x] 4.1 Write `ContractsPlaceholderTests`, `ComponentLibraryTests` and `LightOutputTests`. Verify they build and fail
+- [x] 4.2 Stop until `@developer` approves the tests of 4.1 in chat, and record the approval in the `TASK-017` status log
+- [x] 4.3 Implement the placeholder function in `contracts`, then loading, resolution and light output, and write the five descriptors in `assets/library/` (D4, D12). Verify the tests pass under `headless`, `asan` and `tsan`
 
 ## 5. TASK-018: schematic and netlist
 
@@ -52,6 +52,6 @@ Scope, acceptance criteria and audit checklists live in the backlog cards `TASK-
 ## Workflow follow-up
 
 - `@antigravity` proposes the change for `zener-ui` and `apps/zener`, with its own cards, once `proposal.md` is approved. Its code needs `TASK-015`, `TASK-016` and the `ISession` header; the final wiring needs `TASK-020`.
-- Groups 2 and 3 are independent. Groups 4, 5 and 6 need group 3, and group 7 needs 4, 5 and 6.
+- Groups 2 and 3 are independent. Groups 4 and 6 need group 3, group 5 also needs group 4 for the placeholder function, and group 7 needs 4, 5 and 6.
 - Each task gets its own branch from `develop`, pull request and audit by `@antigravity`.
 - Archive the change after `@developer` approves the result of the six tasks.

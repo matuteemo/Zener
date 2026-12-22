@@ -9,7 +9,7 @@ auditor: antigravity
 status: todo
 updated: 2026-12-22
 signed_by: "@claude"
-depends_on: ["TASK-016"]
+depends_on: ["TASK-016", "TASK-017"]
 openspec: "add-session-core"
 created: 2026-12-21
 ---
@@ -24,6 +24,8 @@ Hold components and wires, find which pins are connected and compile the SPICE n
   * Placement of components and wires, with their validation.
   * Connectivity from integer coordinates: shared points, T junctions and rotated pins.
   * Netlist with `.save none` and `.tran 20u 1e6 0 20u`, always equal for the same circuit.
+  * Placeholders replaced with the function of `contracts` that `TASK-017` adds.
+  * Ground recognized by the reserved library identifier `ground` (design D5).
   * Compilation errors for a missing ground, a circuit of only grounds and an unconnected pin.
 * **Out of scope:**
   * Moving or deleting elements, *Undo/Redo* and ERC.
@@ -58,3 +60,4 @@ Write the tests before the code and stop until `@developer` approves them in cha
 ## Status Log
 * 2026-12-21 | todo | @claude — Created from group 5 of `openspec/changes/add-session-core/tasks.md`, on @developer order
 * 2026-12-22 | todo | @claude — UUIDs are compared without letter case, accepted by @developer after the `TASK-016` audit (`docs/sync/017`)
+* 2026-12-22 | todo | @claude — Shared placeholder function, which adds the dependency on `TASK-017`, and reserved identifier `ground`, decided by @developer in chat

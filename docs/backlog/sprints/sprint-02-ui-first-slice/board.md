@@ -46,6 +46,7 @@ flowchart TD
     T16 --> T17
     T16 --> T18
     T16 --> T19
+    T17 --> T18
     T17 --> T20
     T18 --> T20
     T19 --> T20
@@ -69,7 +70,6 @@ flowchart TD
 ## Kanban Board
 
 ### Todo
-* [TASK-017](../../tasks/sprint-02-ui-first-slice/TASK-017-component-library.md) — Load the component library from descriptors | owner: `claude` | auditor: `antigravity` | status: `todo` (2026-12-21, @claude)
 * [TASK-018](../../tasks/sprint-02-ui-first-slice/TASK-018-schematic-and-netlist.md) — Model the circuit and compile its netlist | owner: `claude` | auditor: `antigravity` | status: `todo` (2026-12-21, @claude)
 * [TASK-019](../../tasks/sprint-02-ui-first-slice/TASK-019-simulator-adapter.md) — Adapt SimClient to the ISimulator port | owner: `claude` | auditor: `antigravity` | status: `todo` (2026-12-21, @claude)
 * [TASK-020](../../tasks/sprint-02-ui-first-slice/TASK-020-session.md) — Build the session and the sample circuit | owner: `claude` | auditor: `antigravity` | status: `todo` (2026-12-21, @claude)
@@ -86,6 +86,7 @@ flowchart TD
 ### Done
 * [TASK-015](../../tasks/sprint-02-ui-first-slice/TASK-015-qt-build.md) — Build Qt 6 through vcpkg for the UI presets | owner: `claude` | auditor: `antigravity` | status: `done` (2026-12-22, @claude)
 * [TASK-016](../../tasks/sprint-02-ui-first-slice/TASK-016-contracts-and-generator.md) — Define the shared formats and generate their C++ code | owner: `claude` | auditor: `antigravity` | status: `done` (2026-12-22, @claude)
+* [TASK-017](../../tasks/sprint-02-ui-first-slice/TASK-017-component-library.md) — Load the component library from descriptors | owner: `claude` | auditor: `antigravity` | status: `done` (2026-12-22, @claude)
 
 ## Exit Criteria
 * [ ] The user opens the application, starts the circuit, operates the switch and sees the LED respond to the simulation

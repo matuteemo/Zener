@@ -1,0 +1,9 @@
+{
+  "id": "resistor",
+  "pins": [
+    { "name": "1", "position": { "x": -5080000, "y": 0 } },
+    { "name": "2", "position": { "x": 5080000, "y": 0 } }
+  ],
+  "parameters": { "resistance": 1000 },
+  "model": ["R{ref} {pin.1} {pin.2} {param.resistance}"]
+}
