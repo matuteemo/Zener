@@ -102,7 +102,11 @@ flowchart TD
 **D11. Qt through a manifest feature.** `vcpkg.json` gains a `ui` feature with `qtbase` and these features, without the defaults: `widgets`, `opengl`, `egl`, `wayland`, `xcb`, `xcb-xlib`, `fontconfig`, `harfbuzz`, `png` and `pcre2`. The `debug` and `release` presets enable it together with a CMake option, `ZENER_ENABLE_UI`.
 * `egl` is required because the vcpkg recipe disables EGL without it, and `QOpenGLWidget` needs EGL on Wayland. `harfbuzz`, `png` and `pcre2` cover text shaping, images and regular expressions; adding them later would compile Qt again.
 * `qtbase` is pinned to the version of the current baseline, so no other dependency moves.
-* The smoke test creates a window with a `QOpenGLWidget` on the `offscreen` platform. It proves that Qt compiles, links and starts without a display.
+* vcpkg links Qt statically on Linux, and Qt then links only the `xcb` platform plugin by default. Each executable imports the other plugin it needs with `qt_import_plugins`: `offscreen` for the startup test, `wayland` for the OpenGL test and for `apps/zener`.
+* Two smoke tests, because in Qt 6.11.2 `offscreen` gets OpenGL only through an X server and otherwise shows the window without a context:
+  * Startup, on `offscreen`: Qt links, has the pinned version and shows a window without a display.
+  * OpenGL, on the Wayland session of the developer: a `QOpenGLWidget` has a valid context. It carries the label `display`, so a machine without a session can exclude it.
+* The commit gate runs only `headless`, so it does not see these tests. Until that changes, the `debug` suite is run by hand before each commit that touches the UI or its build.
 * Alternative rejected: Qt from Ubuntu (6.10.2). It avoids the compilation, but `AGENTS.md` §4 requires vcpkg.
 
 **D12. Geometry.** The `x` axis points right and the `y` axis points down. Rotation is clockwise: 90 degrees turns `(x, y)` into `(-y, x)`, as `QPainter::rotate` does, so drawing and connectivity cannot diverge. The grid pitch is 2 540 000 nm. Pin offsets without rotation, in nm:

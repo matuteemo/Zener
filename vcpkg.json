@@ -8,8 +8,32 @@
     "nlohmann-json",
     { "name": "ngspice", "platform": "linux" }
   ],
+  "features": {
+    "ui": {
+      "description": "Desktop interface",
+      "dependencies": [
+        {
+          "name": "qtbase",
+          "default-features": false,
+          "features": [
+            "egl",
+            "fontconfig",
+            "harfbuzz",
+            "opengl",
+            "pcre2",
+            "png",
+            "wayland",
+            "widgets",
+            "xcb",
+            "xcb-xlib"
+          ]
+        }
+      ]
+    }
+  },
   "overrides": [
     { "name": "gtest", "version": "1.18.0" },
-    { "name": "nlohmann-json", "version": "3.12.0", "port-version": 2 }
+    { "name": "nlohmann-json", "version": "3.12.0", "port-version": 2 },
+    { "name": "qtbase", "version": "6.11.2" }
   ]
 }

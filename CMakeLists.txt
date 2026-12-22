@@ -1,4 +1,10 @@
 cmake_minimum_required(VERSION 3.28)
+
+option(ZENER_ENABLE_UI "Build the Qt desktop interface" OFF)
+if(ZENER_ENABLE_UI)
+    list(APPEND VCPKG_MANIFEST_FEATURES ui)
+endif()
+
 project(Zener LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20)
@@ -17,6 +23,10 @@ include(RequireNgspice)
 find_package(GTest CONFIG REQUIRED)
 find_package(nlohmann_json CONFIG REQUIRED)
 include(ZenerTesting)
+
+if(ZENER_ENABLE_UI)
+    find_package(Qt6 6.11.2 EXACT CONFIG REQUIRED COMPONENTS OpenGLWidgets Widgets)
+endif()
 
 enable_testing()
 add_subdirectory(modules/sim)
