@@ -13,14 +13,18 @@ docs/backlog/
 │   ├── task.md                        # Atomic task card template
 │   └── sprint.md                      # Sprint goal and Kanban board template
 ├── tasks/
-│   └── TASK-NNN-<short-slug>.md       # Immutable task cards (files never move)
+│   ├── backlog/                       # Unscheduled task cards (created when needed)
+│   └── sprint-NN-<short-slug>/        # Task cards of that sprint
+│       └── TASK-NNN-<short-slug>.md
 └── sprints/
     └── sprint-NN-<short-slug>/
         └── board.md                   # Sprint goal, scope boundaries, and status columns
 ```
 
-* **Stable task paths:** Task files live permanently in `docs/backlog/tasks/TASK-NNN-<short-slug>.md`. Never move task files across folders or renumber IDs—links, Git commits, and audit history stay intact.
-* **Product backlog:** Unscheduled tasks have `sprint: null` and `status: backlog`.
+* **Tasks grouped by sprint:** Each card lives in `docs/backlog/tasks/<sprint>/`, where `<sprint>` equals its `sprint` field and the name of its folder in `sprints/`. When a task changes sprint, move the file and update that field and both boards in the same commit.
+* **Stable IDs:** Never renumber or reuse a task ID. Archived OpenSpec changes and closed sync notes may cite an older path; find the card by its ID.
+* **Corrective sprints:** `sprint-NNb-<short-slug>` runs in parallel with the next sprint.
+* **Product backlog:** Unscheduled tasks have `sprint: null` and `status: backlog`, and live in `docs/backlog/tasks/backlog/`.
 
 ---
 

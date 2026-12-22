@@ -23,7 +23,7 @@ Concise statement of what this sprint validates or delivers and why it matters.
 ## Kanban Board
 
 ### Todo
-* [TASK-000](../../tasks/TASK-000-short-slug.md) — Short imperative title | owner: `claude` | auditor: `antigravity` | status: `todo` (YYYY-MM-DD, @signature)
+* [TASK-000](../../tasks/sprint-00-short-slug/TASK-000-short-slug.md) — Short imperative title | owner: `claude` | auditor: `antigravity` | status: `todo` (YYYY-MM-DD, @signature)
 
 ### In Progress
 * *(empty)*

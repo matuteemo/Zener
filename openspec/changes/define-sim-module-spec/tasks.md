@@ -4,7 +4,7 @@ Scope, acceptance criteria and audit checklists live in the backlog cards `TASK-
 
 ## 1. Backlog
 
-- [ ] 1.1 Create the cards `TASK-011` to `TASK-014` from `docs/backlog/templates/task.md`, one for each of groups 2 to 5, and list them on a sprint board chosen by `@developer`. Verify each card links this change in its `openspec` field
+- [x] 1.1 Create the cards `TASK-011` to `TASK-014` from `docs/backlog/templates/task.md`, one for each of groups 2 to 5, and list them on a sprint board chosen by `@developer`. Verify each card links this change in its `openspec` field
 
 ## 2. TASK-011: initialization isolation and temporary directory
 
