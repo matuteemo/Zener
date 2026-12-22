@@ -27,6 +27,11 @@ bool equalIgnoringCase(std::string_view left, std::string_view right)
 
 SpiceSimulator::SpiceSimulator(std::filesystem::path worker) : workerPath(std::move(worker)) {}
 
+SpiceSimulator::~SpiceSimulator()
+{
+    SpiceSimulator::stop();
+}
+
 void SpiceSimulator::start(const std::vector<std::string>& netlist)
 {
     auto launched = std::make_unique<SimClient>(workerPath, netlist);

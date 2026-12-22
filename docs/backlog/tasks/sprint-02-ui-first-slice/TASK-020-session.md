@@ -63,3 +63,4 @@ Write the tests before the code and stop until `@developer` approves them in cha
 * 2026-12-22 | todo | @claude — `nets()` query added, because @developer wants the color of each net in the final interface (`docs/sync/019`)
 * 2026-12-22 | todo | @claude — Three editing commands added by the change `add-circuit-editing` (`TASK-022`)
 * 2026-12-22 | todo | @claude — The current of a light is read with `ISimulator::latestCurrent`, added in `TASK-019`, decided by @developer in chat
+* 2026-12-22 | todo | @claude — `Session` needs no `stop()` when it is destroyed: the destructor of `SpiceSimulator` does it (`TASK-019`)

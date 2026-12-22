@@ -111,6 +111,7 @@ flowchart TD
 * If the UI stalls, the ring drops samples and the next `advance()` catches up. Readings use only the latest value.
 
 **D9. Stop waits 100 ms at most.** `SpiceSimulator` calls `SimClient::stop()` with that limit before it destroys the client, whose destructor could wait 1 s. The client kills a worker that does not answer. A normal stop takes 2 ms, so the user does not notice it. A stop requested by the user always ends in the stopped state with an empty error, even if the worker had to be killed or the run had already failed.
+* The destructor of `SpiceSimulator` calls `stop()`, so the limit holds however the object ends and a healthy worker exits without writing an error. `session` needs no code for it.
 * Alternative rejected: stopping on another thread. It adds an intermediate state to the interface for a case that only happens with a hung worker.
 
 **D10. Sample circuit as commands.** `assets/sample_projects/switched_led.json` is an array of commands. The application replays it, so it exercises the same path as the future editor and no project format is fixed yet.

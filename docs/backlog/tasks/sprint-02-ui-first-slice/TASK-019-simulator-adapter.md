@@ -24,7 +24,7 @@ Let `session` control a live run through `ISimulator`, without knowing `SimClien
   * `SpiceSimulator`: start, pause, resume, stop, set input, advance, and the latest value of a channel by name in any letter case.
   * `latestCurrent(source)` in `ISimulator` and in the adapter, which adds the `#branch` suffix of ngspice.
   * The state that was requested is reported at once. A failure of the client always wins.
-  * Stop waits 100 ms at most, before the client is destroyed, and always ends as stopped with an empty error.
+  * Stop waits 100 ms at most, before the client is destroyed, and always ends as stopped with an empty error. The destructor calls it.
   * A run that reaches the end of its `.tran` is reported as stopped.
   * If the worker cannot be launched, start throws `std::system_error` and keeps the previous state.
   * `workerPid()`, outside `ISimulator`, for the tests of this card and of `TASK-020`.
@@ -51,6 +51,8 @@ Write the tests before the code and stop until `@developer` approves them in cha
   7. A short run that ends by itself gives the stopped state.
   8. A worker executable that does not exist makes start throw, and the state does not change.
   9. The latest current of a source is found by its netlist name in any letter case.
+  10. Destroying the simulator with a suspended worker takes less than 250 ms, and the process no longer exists.
+  11. Destroying the simulator with a healthy worker ends it without a line in `stderr`.
 * Verification command: `cmake --preset headless && cmake --build --preset headless && ctest --preset headless -R "SpiceSimulatorTests" --output-on-failure`
 
 ## Acceptance Criteria
@@ -71,3 +73,5 @@ Write the tests before the code and stop until `@developer` approves them in cha
 * 2026-12-22 | in-progress | @claude — @developer approved the 18 tests in chat and ordered the implementation
 * 2026-12-22 | audit | @claude — The 18 tests pass under `headless` and `asan`, unchanged since the approval, also when repeated 30 and 10 times. Full suites pass: `headless` 423, `asan` 419, `tsan` 332. `WallClockTimingTests.HeavyLoadReportsItsSlowMotion` failed once while two suites ran in parallel and passed alone
 * 2026-12-22 | audit | @claude — `LatestCurrentFindsTheSourceInAnyLetterCase` compares both readings with `EXPECT_NEAR` instead of `EXPECT_EQ` (test rules §3), authorized by @developer in chat
+* 2026-12-22 | audit | @claude — @antigravity audit passed with no defects (`docs/sync/021`). It recommended that the destructor calls `stop()`; @developer ordered it in this task
+* 2026-12-22 | audit | @claude — 2 destructor tests written on @developer order and seen failing, approved in chat together with the implementation. Full suites pass: `headless` 425, `asan` 421, `tsan` 332, `debug` and `release` 520 each

@@ -19,6 +19,7 @@ namespace zener::sim {
 class SpiceSimulator : public contracts::ISimulator {
 public:
     explicit SpiceSimulator(std::filesystem::path worker);
+    ~SpiceSimulator() override;
 
     void start(const std::vector<std::string>& netlist) override;
     void pause() override;

@@ -11,6 +11,7 @@
 #include <cmath>
 #include <filesystem>
 #include <functional>
+#include <memory>
 #include <optional>
 #include <string>
 #include <system_error>
@@ -304,6 +305,37 @@ TEST(SpiceSimulatorTests, StopEndsASuspendedWorkerInTime)
     EXPECT_LT(elapsed, stopLimit);
     EXPECT_EQ(simulator.state(), SimulationState::Stopped);
     EXPECT_TRUE(simulator.lastError().empty()) << simulator.lastError();
+    EXPECT_FALSE(processExists(worker));
+}
+
+TEST(SpiceSimulatorTests, DestructionEndsASuspendedWorkerInTime)
+{
+    auto simulator = std::make_unique<SpiceSimulator>(ZENER_SPICE_WORKER_PATH);
+    ASSERT_TRUE(startAndAwaitOutput(*simulator)) << simulator->lastError();
+    const pid_t worker = simulator->workerPid().value_or(0);
+    ASSERT_TRUE(signalWorker(*simulator, SIGSTOP));
+
+    const auto begin = std::chrono::steady_clock::now();
+    simulator.reset();
+    const auto elapsed = std::chrono::steady_clock::now() - begin;
+
+    EXPECT_LT(elapsed, stopLimit);
+    EXPECT_FALSE(processExists(worker));
+}
+
+TEST(SpiceSimulatorTests, DestructionEndsAHealthyWorkerWithoutErrors)
+{
+    testing::internal::CaptureStderr();
+    auto simulator = std::make_unique<SpiceSimulator>(ZENER_SPICE_WORKER_PATH);
+    const bool running = startAndAwaitOutput(*simulator);
+    const pid_t worker = simulator->workerPid().value_or(0);
+
+    simulator.reset();
+    const std::string errors = testing::internal::GetCapturedStderr();
+
+    EXPECT_TRUE(running);
+    EXPECT_EQ(errors, "");
+    EXPECT_GT(worker, 0);
     EXPECT_FALSE(processExists(worker));
 }
 
