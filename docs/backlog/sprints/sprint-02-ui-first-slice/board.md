@@ -2,9 +2,9 @@
 sprint: sprint-02-ui-first-slice
 title: "MVP Sprint 02 — First UI Slice"
 phase: mvp
-status: draft
-start_date: null
-end_date: null
+status: done
+start_date: 2026-12-21
+end_date: 2026-12-23
 updated: 2026-12-23
 signed_by: "@claude"
 ---
@@ -76,9 +76,9 @@ flowchart TD
 ## Before Starting
 * [x] `@developer` confirms the scope
 * [x] OpenSpec change `add-session-core` proposed and approved: it adds modules, schemas and the Qt 6 dependency (`AGENTS.md` §4, §6)
-* [ ] OpenSpec change for `zener-ui` and `apps/zener` proposed by `@antigravity` and approved
+* [x] OpenSpec change for `zener-ui` and `apps/zener` proposed by `@antigravity` and approved: `add-simulation-graph`
 * [x] Task cards of `add-session-core` created: `TASK-015` to `TASK-021`
-* [ ] Task cards of the UI change created
+* [x] Task cards of the UI change created: `TASK-023`
 
 ## Kanban Board
 
@@ -106,10 +106,10 @@ flowchart TD
 * [TASK-023](../../tasks/sprint-02-ui-first-slice/TASK-023-simulation-graph.md) — Run the drawn circuit and plot its signals | owner: `claude` | auditor: none, waived by `@developer` | status: `done` (2026-12-23, @claude)
 
 ## Exit Criteria
-* [ ] The user opens the application, starts the circuit, operates the switch and sees the LED respond to the simulation
-* [ ] The `headless` preset still builds without Qt
-* [ ] All sprint tasks are `done` with passing tests and cross-agent audit
-* [ ] Developer approval recorded
+* [x] The user opens the application, starts the circuit, operates the switch and sees the LED respond to the simulation
+* [x] The `headless` preset still builds without Qt
+* [x] All sprint tasks are `done` with passing tests and cross-agent audit, except the audit of `TASK-023`, waived by `@developer`
+* [x] Developer approval recorded
 
 ## Status Log
 * 2026-12-21 | draft | @claude — Sprint created on @developer order; scope confirmed, cards pending the OpenSpec change
@@ -121,3 +121,4 @@ flowchart TD
 * 2026-12-23 | draft | @antigravity — Proposed OpenSpec change `add-simulation-graph` for `TASK-023` (`zener-ui` + `apps/zener`, `QPainter`) and replied to `docs/sync/020` requesting the `session` samples query from `@claude`; waiting for `@developer` approval
 * 2026-12-23 | draft | @antigravity — Folded the backend part (`session`, `sim`, `schematic`, `library`, `contracts`) into `add-simulation-graph` so `@antigravity` owns the whole `TASK-023` (`@claude` audits); waiting for `@developer` approval
 * 2026-12-23 | draft | @claude — `TASK-023` done: continued by `@claude` when `@antigravity` ran out of quota, tried and approved by `@developer`, who waived its cross-agent audit
+* 2026-12-23 | done | @claude — Sprint closed on @developer order after PR #37 and PR #38 were merged. On the merged `develop`, `headless` (627 tests, without Qt) and `debug` (793 tests) pass
