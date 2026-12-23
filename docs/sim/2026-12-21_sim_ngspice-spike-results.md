@@ -3,7 +3,7 @@ category: sim
 date: 2026-12-21
 author: claude
 summary: Measured results of the ngspice worker spike and the choices they support for the sim spec
-status: draft
+status: approved
 ---
 
 # ngspice Worker Spike Results
