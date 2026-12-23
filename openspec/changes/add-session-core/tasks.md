@@ -47,8 +47,8 @@ Scope, acceptance criteria and audit checklists live in the backlog cards `TASK-
 
 ## 8. Integration checks
 
-- [ ] 8.1 Run the full suites of `headless`, `asan`, `tsan`, `debug` and `release` and verify all pass
-- [ ] 8.2 Replace the suite names in the traceability table of `design.md` with the final ones, and verify every scenario of the five specs has a test
+- [x] 8.1 Run the full suites of `headless`, `asan`, `tsan`, `debug` and `release` and verify all pass
+- [x] 8.2 Replace the suite names in the traceability table of `design.md` with the final ones, and verify every scenario of the five specs has a test
 
 ## 9. TASK-021: wiring window
 
