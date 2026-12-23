@@ -6,7 +6,7 @@ sprint: sprint-02-ui-first-slice
 module: ui
 owner: claude
 auditor: antigravity
-status: audit
+status: done
 updated: 2026-12-22
 signed_by: "@claude"
 depends_on: ["TASK-015", "TASK-018"]
@@ -54,10 +54,10 @@ Write the tests before the code and stop until `@developer` approves them in cha
 * [x] The tests pass under `debug` and `release`, and `headless` builds without Qt
 
 ## Audit Checklist
-* [ ] The canvas fits the `zener-ui` change of `@antigravity`
-* [ ] Covers the delta spec of `ui` that task 9.1 writes
-* [ ] Tests written first and untouched to force a pass (`AGENTS.md` §4)
-* [ ] Module encapsulation holds and there are no code comments (`AGENTS.md` §3, §4)
+* [x] The canvas fits the `zener-ui` change of `@antigravity`
+* [x] Covers the delta spec of `ui` that task 9.1 writes
+* [x] Tests written first and untouched to force a pass (`AGENTS.md` §4)
+* [x] Module encapsulation holds and there are no code comments (`AGENTS.md` §3, §4)
 
 ## Status Log
 * 2026-12-22 | todo | @claude — Created on @developer order, to try the wiring by hand and start the graphical interface
@@ -71,3 +71,4 @@ Write the tests before the code and stop until `@developer` approves them in cha
 * 2026-12-22 | in-progress | @claude — 9.6: @developer approved the 22 tests in chat, to implement them
 * 2026-12-22 | in-progress | @claude — 9.7 implemented; full suites pass under `debug`, `release` and `headless`. Waiting for @developer to try the window by hand (9.8)
 * 2026-12-22 | audit | @claude — 9.8: @developer tried the window and approved it in chat. Suites: `debug` and `release` 411, `headless` 346
+* 2026-12-22 | done | @claude — @antigravity audit passed with no defects (`docs/sync/022`); approved by @developer in chat

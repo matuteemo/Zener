@@ -6,7 +6,7 @@ sprint: sprint-02-ui-first-slice
 module: schematic
 owner: claude
 auditor: antigravity
-status: audit
+status: done
 updated: 2026-12-22
 signed_by: "@claude"
 depends_on: ["TASK-021"]
@@ -50,9 +50,9 @@ Write the tests before the code and stop until `@developer` approves them in cha
 * [x] The full suites of the five presets pass
 
 ## Audit Checklist
-* [ ] Covers the specs of `add-circuit-editing`, except the one of `session`
-* [ ] Tests written first and untouched to force a pass (`AGENTS.md` §4)
-* [ ] Module encapsulation holds, the core stays Qt-free and there are no code comments (`AGENTS.md` §3, §4)
+* [x] Covers the specs of `add-circuit-editing`, except the one of `session`
+* [x] Tests written first and untouched to force a pass (`AGENTS.md` §4)
+* [x] Module encapsulation holds, the core stays Qt-free and there are no code comments (`AGENTS.md` §3, §4)
 
 ## Status Log
 * 2026-12-22 | todo | @claude — Created on @developer order after trying the wiring window. Waiting for @developer to approve `add-circuit-editing`
@@ -61,3 +61,4 @@ Write the tests before the code and stop until `@developer` approves them in cha
 * 2026-12-22 | in-progress | @claude — 2.4: @developer approved the tests in chat and ordered the implementation
 * 2026-12-22 | in-progress | @claude — 3.1 and 3.2: implemented without changing the approved tests; the suites of the five presets pass. Waiting for the manual test of @developer (4.1)
 * 2026-12-22 | audit | @claude — 4.1: @developer tried the window and approved it, and ordered one more test, for an extra point on a straight wire. It fails without its fix and passes with it
+* 2026-12-22 | done | @claude — @antigravity audit passed with no defects (`docs/sync/022`); approved by @developer in chat
