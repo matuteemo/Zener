@@ -1,0 +1,21 @@
+add_library(session STATIC src/Session.cpp src/SessionContent.cpp)
+target_include_directories(session PUBLIC include)
+target_compile_features(session PUBLIC cxx_std_20)
+target_link_libraries(session PUBLIC contracts PRIVATE zener_options schematic library sim)
+
+zener_add_gtest(SessionTests
+    SOURCES
+        tests/SessionCircuitTests.cpp
+        tests/SessionEventTests.cpp
+        tests/SessionSimulationTests.cpp
+    LIBRARIES session GTest::gmock)
+
+zener_add_gtest(LiveCircuitTests
+    SOURCES tests/LiveCircuitTests.cpp
+    LABELS ngspice
+    LIBRARIES session library sim)
+add_dependencies(LiveCircuitTests zener-spice-worker)
+target_compile_definitions(LiveCircuitTests PRIVATE
+    ZENER_COMPONENTS_DIR="${PROJECT_SOURCE_DIR}/assets/library"
+    ZENER_SAMPLE_PROJECTS_DIR="${PROJECT_SOURCE_DIR}/assets/sample_projects"
+    ZENER_SPICE_WORKER_PATH="$<TARGET_FILE:zener-spice-worker>")

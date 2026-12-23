@@ -1,0 +1,56 @@
+[
+  {
+    "type": "place_component",
+    "id": "0f6d3c1a-7c1e-4b52-9a54-2f1f6c0e8a01",
+    "reference": "V1",
+    "library_id": "dc_source",
+    "position": { "x": 0, "y": 0 },
+    "rotation": 0,
+    "parameters": {}
+  },
+  {
+    "type": "place_component",
+    "id": "0f6d3c1a-7c1e-4b52-9a54-2f1f6c0e8a02",
+    "reference": "GND1",
+    "library_id": "ground",
+    "position": { "x": 0, "y": 5080000 },
+    "rotation": 0,
+    "parameters": {}
+  },
+  {
+    "type": "place_component",
+    "id": "0f6d3c1a-7c1e-4b52-9a54-2f1f6c0e8a03",
+    "reference": "S1",
+    "library_id": "switch",
+    "position": { "x": 5080000, "y": -5080000 },
+    "rotation": 0,
+    "parameters": {}
+  },
+  {
+    "type": "place_component",
+    "id": "0f6d3c1a-7c1e-4b52-9a54-2f1f6c0e8a04",
+    "reference": "R1",
+    "library_id": "resistor",
+    "position": { "x": 15240000, "y": -5080000 },
+    "rotation": 0,
+    "parameters": { "resistance": 220 }
+  },
+  {
+    "type": "place_component",
+    "id": "0f6d3c1a-7c1e-4b52-9a54-2f1f6c0e8a05",
+    "reference": "D1",
+    "library_id": "led",
+    "position": { "x": 25400000, "y": -5080000 },
+    "rotation": 0,
+    "parameters": {}
+  },
+  {
+    "type": "add_wire",
+    "id": "0f6d3c1a-7c1e-4b52-9a54-2f1f6c0e8a06",
+    "points": [
+      { "x": 30480000, "y": -5080000 },
+      { "x": 30480000, "y": 5080000 },
+      { "x": 0, "y": 5080000 }
+    ]
+  }
+]

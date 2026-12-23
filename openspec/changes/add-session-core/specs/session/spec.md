@@ -20,6 +20,14 @@ A command that cannot be applied SHALL return an error with a stable code and a 
 - **WHEN** the simulation is paused while none is running
 - **THEN** the command is rejected with the code `simulation_not_running`
 
+#### Scenario: Stop without a run
+- **WHEN** the simulation is stopped while it is already stopped
+- **THEN** the command is rejected with the code `simulation_not_running`
+
+#### Scenario: Resume without a pause
+- **WHEN** the simulation is resumed while it is stopped, running or failed
+- **THEN** the command is rejected with the code `simulation_not_paused`
+
 #### Scenario: Circuit that cannot be simulated
 - **WHEN** a simulation is started and the circuit has no ground
 - **THEN** the command is rejected with the code `invalid_circuit` and the simulation stays stopped
@@ -42,6 +50,10 @@ The session SHALL start, pause, resume and stop the simulation of its circuit, a
 #### Scenario: Start while active
 - **WHEN** start is executed while the simulation is running or paused
 - **THEN** it is rejected with the code `simulation_active`
+
+#### Scenario: Stop after a failure
+- **WHEN** stop is executed while the simulation is failed
+- **THEN** the state is stopped and the error is empty
 
 ### Requirement: Circuit locked while simulating
 Commands that edit the circuit SHALL be rejected while the simulation is running or paused.
@@ -68,6 +80,10 @@ A command SHALL open or close a switch in any simulation state. The position SHA
 #### Scenario: Not a switch
 - **WHEN** the command names a component that is not a switch
 - **THEN** it is rejected with the code `not_a_switch`
+
+#### Scenario: Unknown switch
+- **WHEN** the command names a component that the circuit does not have
+- **THEN** it is rejected with the code `unknown_component`
 
 ### Requirement: Circuit query
 The session SHALL return every component with its UUID, library identifier, reference, position, rotation, parameters and pins, and every wire with its UUID and points. Each pin SHALL have its name and its final position in the circuit.
@@ -101,6 +117,10 @@ When the simulator fails, the session SHALL move to the failed state with a read
 - **WHEN** the simulation worker is killed during a run
 - **THEN** the state becomes failed, the error is not empty and a new simulation can be started
 
+#### Scenario: Failure found by a command
+- **WHEN** a running simulation is paused and the simulator fails while it handles the command
+- **THEN** the command is accepted, the state is failed and one event reports the change of state
+
 ### Requirement: Events
 The session SHALL notify its subscribers when the circuit, the simulation state or a switch changes. Events SHALL be delivered on the thread that calls the session, after the change is visible to queries.
 
@@ -111,6 +131,18 @@ The session SHALL notify its subscribers when the circuit, the simulation state 
 #### Scenario: End of a subscription
 - **WHEN** a subscriber ends its subscription
 - **THEN** it receives no further events
+
+#### Scenario: Subscription ended from an event
+- **WHEN** a subscriber ends its own subscription while it handles an event
+- **THEN** it receives no further events and the other subscribers still receive that one
+
+#### Scenario: Subscription that outlives the session
+- **WHEN** a subscription ends after its session was destroyed
+- **THEN** nothing happens
+
+#### Scenario: Command without effect
+- **WHEN** a command closes a switch that is already closed
+- **THEN** it is accepted and no event is published
 
 ### Requirement: Responsive session
 The session SHALL NOT block its caller for more than 250 ms when it stops a simulation, even if the simulator does not respond.

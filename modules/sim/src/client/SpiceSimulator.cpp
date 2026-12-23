@@ -1,5 +1,7 @@
 #include <zener/sim/SpiceSimulator.hpp>
 
+#include <zener/contracts/TextComparison.hpp>
+
 #include <algorithm>
 #include <chrono>
 #include <utility>
@@ -12,16 +14,6 @@ using contracts::SimulationState;
 
 constexpr std::chrono::milliseconds stopPatience{100};
 constexpr std::string_view currentSuffix{"#branch"};
-
-char lowercase(char letter)
-{
-    return letter >= 'A' && letter <= 'Z' ? static_cast<char>(letter - 'A' + 'a') : letter;
-}
-
-bool equalIgnoringCase(std::string_view left, std::string_view right)
-{
-    return std::ranges::equal(left, right, {}, lowercase, lowercase);
-}
 
 }
 
@@ -109,7 +101,7 @@ std::optional<double> SpiceSimulator::latestValue(std::string_view channel) cons
     }
     const auto& channels = client->channels();
     const auto named = std::ranges::find_if(
-        channels, [channel](const auto& candidate) { return equalIgnoringCase(candidate.name, channel); });
+        channels, [channel](const auto& candidate) { return contracts::equalIgnoringCase(candidate.name, channel); });
     if (named == channels.end()) {
         return std::nullopt;
     }

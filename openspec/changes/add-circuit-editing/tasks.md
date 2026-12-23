@@ -24,4 +24,4 @@ All of them belong to `TASK-022`, except group 5.
 
 ## 5. TASK-020: session
 
-- [ ] 5.1 Add the `session` requirement of this change to the tests and the code of `TASK-020`
+- [x] 5.1 Add the `session` requirement of this change to the tests and the code of `TASK-020`

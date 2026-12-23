@@ -13,6 +13,14 @@ The session SHALL execute the editing commands and publish that the circuit chan
 - **WHEN** an editing command names an element that the circuit does not have
 - **THEN** it is rejected with the code `unknown_element`
 
+#### Scenario: Invalid value
+- **WHEN** a component gets a parameter that it does not have or a value that it does not allow
+- **THEN** the command is rejected with the code `invalid_component`
+
+#### Scenario: Movement out of range
+- **WHEN** a movement takes an element outside the range of the coordinates
+- **THEN** it is rejected with the code `invalid_circuit`
+
 #### Scenario: Deleted switch
 - **WHEN** a switch is deleted
 - **THEN** the simulation query no longer reports its position

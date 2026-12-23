@@ -155,6 +155,77 @@ flowchart TD
 * `@claude` writes it on `@developer` order. The final look belongs to `@antigravity`.
 * Alternative rejected: a console program that reads JSON. It is smaller, but it does not advance the interface that the user will consume.
 
+**D15. Commands by simulation state.** Accepted by `@developer` on 2026-12-22. An accepted control command always has an effect, so a stop without a run is rejected, as a pause is.
+
+| Command | stopped | running | paused | failed |
+| :--- | :--- | :--- | :--- | :--- |
+| `start_simulation` | accepted | `simulation_active` | `simulation_active` | accepted |
+| `pause_simulation` | `simulation_not_running` | accepted | `simulation_not_running` | `simulation_not_running` |
+| `resume_simulation` | `simulation_not_paused` | `simulation_not_paused` | accepted | `simulation_not_paused` |
+| `stop_simulation` | `simulation_not_running` | accepted | accepted | accepted, clears the error |
+| Commands that edit the circuit | accepted | `simulation_active` | `simulation_active` | accepted |
+| `set_switch` | accepted | accepted | accepted | accepted |
+
+* Alternative rejected: accepting a stop without a run, with no effect. It is more forgiving with a double click, but it hides an error of the caller.
+* A command that leaves everything as it was, such as closing a closed switch or moving by zero, is accepted and publishes no event.
+* A command can discover that the worker died. It is accepted, because the state allowed it, and the event reports the failed state.
+* A subscriber can end its subscription while it handles an event, and a `Subscription` can outlive the session. Both are easy to reach from Qt.
+
+**D16. Errors of editing and shared text comparison.** Accepted by `@developer` on 2026-12-22, with the changes to `schematic`, `contracts` and `sim` that they need.
+* `schematic` throws `UnknownElement`, derived from `InvalidCircuit`, when a command names an element that does not exist. Without it, `session` could only tell the causes apart by the text of the message. Existing callers and tests stay valid. Alternative rejected: `session` looks for each UUID first, which repeats a check of `schematic`.
+
+| Command | Unknown UUID | Any other rejection by `schematic` |
+| :--- | :--- | :--- |
+| `place_component` | does not apply | `invalid_component` |
+| `add_wire` | does not apply | `invalid_wire` |
+| `set_parameters` | `unknown_element` | `invalid_component` |
+| `move_elements`, `delete_elements` | `unknown_element` | `invalid_circuit` |
+| `set_switch` | `unknown_component` | does not apply |
+
+* The comparison without letter case moves to `contracts`, because `schematic` and `sim` each have a copy and `session` would add a third one. It is a refactor without changes of behavior.
+
+**D17. Measured checks.** `@developer` asked on 2026-12-22 to measure whether D15 and D16 are right. A probe ran the existing modules and the real worker, built with `headless`, without `session`:
+
+| Question | Result |
+| :--- | :--- |
+| Does the text of `InvalidCircuit` mix causes? | Yes: an unknown UUID, a value below zero and a movement out of range throw the same type |
+| Does a command discover a dead worker? | 20 of 20, if the worker died 20 ms before; the state is failed at once, in 0.2 ms at most |
+| And if it dies just before the pause? | 0 of 20 at once; 20 of 20 failed within 2.2 ms of polling every 1 ms |
+| Sample circuit with 220 ohm, switch open / closed | 11 nA / 12.745 mA, a brightness of 0.637 |
+| The same with the default 1000 ohm | 2.9 mA, a brightness of 0.146, so the sample must set 220 ohm |
+| Switch closed right after the start | LED lit after 4.3 ms, 5.5 ms at most, in 20 runs |
+| Stop with a suspended worker | 102 ms, 103 ms at most, in 20 runs |
+| `advance()` of the simulator every 16 ms | 0.28 ms, 0.81 ms at most, in 200 calls |
+| Comparing the circuit before and after a command, with 1000 components | 0.15 ms |
+| `findNets` with 5 / 100 / 1000 components | 0.002 / 0.37 / 5.3 ms |
+
+* `nets()` is queried when the circuit changes, not once per frame, because it can take a third of a frame with 1000 components.
+* Task 7.4 repeats the measurements through `Session`. Proposed limits, which `@developer` can change when approving the tests:
+
+| Decision | It is right if | If not |
+| :--- | :--- | :--- |
+| Closed switches are sent after the start | The LED lights within 16 ms, one frame | Write the position in the netlist |
+| No event without a change | The comparison takes less than 1 ms with 1000 components | Let `schematic` report whether it changed something |
+| A dead worker is reported by an event | One failed event, in the command or in a later `advance()`, in 20 of 20 runs | Reject the command with `simulator_unavailable` |
+| `session` runs on the thread of the interface | `advance()` takes less than 2 ms at the 99th percentile | Review D8 |
+| Shared comparison and `UnknownElement` | The approved tests of `schematic` and `sim` pass unchanged | Undo the refactor |
+
+Task 7.4 repeated them on 2026-12-22 through `Session`, with the sample circuit, the real worker and the optimized `headless` build. Every limit is met, so the decisions stay:
+
+| Decision | Limit | Result through `Session` |
+| :--- | :--- | :--- |
+| Closed switches are sent after the start | 16 ms | Lit after 3.3 ms, 5.5 ms at most, in 100 runs polled every 1 ms |
+| No event without a change | 1 ms | 0.15 ms, 0.19 ms at most, with 1000 components; 200 commands without effect published nothing |
+| A dead worker is reported by an event | 20 of 20 | One failed event in 20 of 20 runs in each of four cases: a pause 20 ms after the death, a pause at once, `set_switch` at once and only `advance()` |
+| `session` runs on the thread of the interface | 2 ms at p99 | `advance()` takes 0.21 ms, 0.54 ms at p99 and 0.72 ms at most, in 1000 calls |
+| Shared comparison and `UnknownElement` | Unchanged tests | The approved tests of `schematic` and `sim` pass unchanged |
+
+* With a timer of 16 ms the LED is already lit at the first tick in 100 of 100 runs, 16.6 ms after the start at most, because nothing is read before that tick.
+* A command sent just after the worker dies is accepted, and the failed event arrives in the next `advance()` calls, 1.3 ms after the death at most when polled every 1 ms. With the timer of the interface it depends on the next tick.
+* Stopping a suspended worker blocks the thread for 102 ms, 103 ms at most, in 20 runs, about six frames. The limit of the test is 250 ms.
+* With 1000 components a whole edit command takes 0.4 ms and `simulation()` 0.18 ms, so it can be queried once per frame.
+* Rejecting a stop without a run cannot be measured here. `@developer` judges it when the interface has its buttons (`TASK-023`).
+
 ## Session Interface
 
 This is the part that `@antigravity` reviews. Names can still change in that review.
@@ -184,7 +255,7 @@ public:
 * `Event` is `CircuitChanged`, `SimulationStateChanged` or `SwitchChanged`. It says what changed; the data comes from the queries.
 * `Subscription` ends when it is destroyed.
 
-Error codes: `invalid_component`, `invalid_wire`, `unknown_component`, `not_a_switch`, `invalid_circuit`, `simulation_active`, `simulation_not_running`, `simulation_not_paused` and `simulator_unavailable`.
+Error codes: `invalid_component`, `invalid_wire`, `unknown_component`, `unknown_element`, `not_a_switch`, `invalid_circuit`, `simulation_active`, `simulation_not_running`, `simulation_not_paused` and `simulator_unavailable`.
 
 ## Traceability
 

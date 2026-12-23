@@ -1,0 +1,49 @@
+#pragma once
+
+#include <zener/contracts/CircuitNets.hpp>
+#include <zener/contracts/Formats.hpp>
+#include <zener/contracts/ISimulator.hpp>
+
+#include <functional>
+#include <map>
+#include <memory>
+#include <string>
+
+namespace zener::session {
+
+struct CommandResult {
+    std::string code{};
+    std::string message{};
+
+    bool ok() const noexcept { return code.empty(); }
+};
+
+struct SimulationView {
+    contracts::SimulationState state{contracts::SimulationState::Stopped};
+    double percentRealTime{};
+    std::string lastError{};
+    std::map<std::string, bool> switchClosed{};
+    std::map<std::string, double> brightness{};
+
+    bool operator==(const SimulationView&) const = default;
+};
+
+enum class Event { CircuitChanged, SimulationStateChanged, SwitchChanged };
+
+using Subscription = std::shared_ptr<void>;
+
+class ISession {
+public:
+    virtual ~ISession() = default;
+
+    virtual CommandResult execute(const contracts::Command& command) = 0;
+    virtual void advance() = 0;
+
+    virtual contracts::Circuit circuit() const = 0;
+    virtual contracts::CircuitNets nets() const = 0;
+    virtual SimulationView simulation() const = 0;
+
+    [[nodiscard]] virtual Subscription subscribe(std::function<void(const Event&)> listener) = 0;
+};
+
+}

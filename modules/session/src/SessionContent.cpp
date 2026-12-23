@@ -1,0 +1,228 @@
+#include "SessionContent.hpp"
+
+#include <zener/contracts/Placeholders.hpp>
+#include <zener/contracts/TextComparison.hpp>
+#include <zener/library/LightOutput.hpp>
+#include <zener/schematic/InvalidCircuit.hpp>
+#include <zener/schematic/NetlistCompiler.hpp>
+#include <zener/schematic/UnknownElement.hpp>
+
+#include <algorithm>
+#include <string_view>
+#include <system_error>
+#include <utility>
+
+namespace zener::session {
+
+namespace {
+
+using contracts::Component;
+using contracts::SimulationState;
+
+bool isActive(SimulationState state)
+{
+    return state == SimulationState::Running || state == SimulationState::Paused;
+}
+
+std::string sourceName(std::string_view text, const Component& component)
+{
+    return contracts::replacePlaceholders(text, [&](std::string_view name) {
+        return name == "ref" ? std::optional{component.reference} : std::nullopt;
+    });
+}
+
+contracts::Light lightOf(const Component& component, contracts::Light light)
+{
+    const auto nominalCurrent = component.parameters.find("nominal_current");
+    if (nominalCurrent != component.parameters.end()) {
+        light.nominal_current = nominalCurrent->second;
+    }
+    return light;
+}
+
+}
+
+Session::Content::Content(const contracts::IComponentResolver& componentResolver,
+                          contracts::ISimulator& usedSimulator)
+    : resolver{componentResolver}, simulator{usedSimulator}, schematic{componentResolver},
+      publishedState{usedSimulator.state()}
+{
+}
+
+void Session::Content::apply(const contracts::PlaceComponent& command)
+{
+    edit("invalid_component", [&] { schematic.place(command); });
+}
+
+void Session::Content::apply(const contracts::AddWire& command)
+{
+    edit("invalid_wire", [&] { schematic.add(command); });
+}
+
+void Session::Content::apply(const contracts::MoveElements& command)
+{
+    edit("invalid_circuit", [&] { schematic.move(command); });
+}
+
+void Session::Content::apply(const contracts::DeleteElements& command)
+{
+    edit("invalid_circuit", [&] { schematic.remove(command); });
+}
+
+void Session::Content::apply(const contracts::SetParameters& command)
+{
+    edit("invalid_component", [&] { schematic.change(command); });
+}
+
+void Session::Content::apply(const contracts::StartSimulation&)
+{
+    requireInactive();
+    const auto netlist = compile();
+    try {
+        simulator.start(netlist);
+    } catch (const std::system_error& error) {
+        throw Rejection{"simulator_unavailable", error.what()};
+    }
+    for (const auto& component : schematic.circuit().components) {
+        if (closedSwitches.contains(component.id)) {
+            operate(component, true);
+        }
+    }
+}
+
+void Session::Content::apply(const contracts::PauseSimulation&)
+{
+    if (simulator.state() != SimulationState::Running) {
+        throw Rejection{"simulation_not_running", "the simulation is not running"};
+    }
+    simulator.pause();
+}
+
+void Session::Content::apply(const contracts::ResumeSimulation&)
+{
+    if (simulator.state() != SimulationState::Paused) {
+        throw Rejection{"simulation_not_paused", "the simulation is not paused"};
+    }
+    simulator.resume();
+}
+
+void Session::Content::apply(const contracts::StopSimulation&)
+{
+    if (simulator.state() == SimulationState::Stopped) {
+        throw Rejection{"simulation_not_running", "the simulation is already stopped"};
+    }
+    simulator.stop();
+}
+
+void Session::Content::apply(const contracts::SetSwitch& command)
+{
+    const auto& component = requireSwitch(command.component_id);
+    if (closedSwitches.contains(component.id) == command.closed) {
+        return;
+    }
+    if (command.closed) {
+        closedSwitches.insert(component.id);
+    } else {
+        closedSwitches.erase(component.id);
+    }
+    operate(component, command.closed);
+    publish(Event::SwitchChanged);
+}
+
+void Session::Content::publishStateChange()
+{
+    const auto state = simulator.state();
+    if (std::exchange(publishedState, state) != state) {
+        publish(Event::SimulationStateChanged);
+    }
+}
+
+double Session::Content::brightnessOf(const Component& component, const contracts::Light& light) const
+{
+    if (!isActive(simulator.state())) {
+        return 0.0;
+    }
+    const auto current = simulator.latestCurrent(sourceName(light.source, component));
+    return library::brightness(lightOf(component, light), current.value_or(0.0));
+}
+
+void Session::Content::edit(const std::string& code, const std::function<void()>& edition)
+{
+    requireInactive();
+    const auto before = schematic.circuit();
+    try {
+        edition();
+    } catch (const schematic::UnknownElement& error) {
+        throw Rejection{"unknown_element", error.what()};
+    } catch (const schematic::InvalidCircuit& error) {
+        throw Rejection{code, error.what()};
+    }
+    if (schematic.circuit() != before) {
+        forgetDeletedSwitches();
+        publish(Event::CircuitChanged);
+    }
+}
+
+void Session::Content::requireInactive() const
+{
+    if (isActive(simulator.state())) {
+        throw Rejection{"simulation_active", "the simulation must be stopped first"};
+    }
+}
+
+std::vector<std::string> Session::Content::compile() const
+{
+    try {
+        return schematic::compileNetlist(schematic.circuit(), resolver);
+    } catch (const schematic::InvalidCircuit& error) {
+        throw Rejection{"invalid_circuit", error.what()};
+    }
+}
+
+const Component& Session::Content::requireSwitch(const std::string& id) const
+{
+    const auto& components = schematic.circuit().components;
+    const auto component = std::ranges::find_if(components, [&](const Component& candidate) {
+        return contracts::equalIgnoringCase(candidate.id, id);
+    });
+    if (component == components.end()) {
+        throw Rejection{"unknown_component", "the component '" + id + "' does not exist"};
+    }
+    if (!controlOf(*component)) {
+        throw Rejection{"not_a_switch", component->reference + " is not a switch"};
+    }
+    return *component;
+}
+
+std::optional<std::string> Session::Content::controlOf(const Component& component) const
+{
+    const auto descriptor = resolver.resolve(component.library_id);
+    return descriptor ? descriptor->control : std::nullopt;
+}
+
+void Session::Content::operate(const Component& component, bool closed)
+{
+    if (const auto control = controlOf(component)) {
+        simulator.setInput(sourceName(*control, component), closed ? 1.0 : 0.0);
+    }
+}
+
+void Session::Content::forgetDeletedSwitches()
+{
+    std::erase_if(closedSwitches, [&](const std::string& id) {
+        return std::ranges::find(schematic.circuit().components, id, &Component::id) ==
+               schematic.circuit().components.end();
+    });
+}
+
+void Session::Content::publish(Event event) const
+{
+    const auto notified = listeners;
+    for (const auto& subscribed : notified) {
+        if (const auto listener = subscribed.lock()) {
+            (*listener)(event);
+        }
+    }
+}
+
+}

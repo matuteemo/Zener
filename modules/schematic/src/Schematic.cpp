@@ -4,7 +4,9 @@
 #include "PinPlacement.hpp"
 
 #include <zener/contracts/InvalidFormat.hpp>
+#include <zener/contracts/TextComparison.hpp>
 #include <zener/schematic/InvalidCircuit.hpp>
+#include <zener/schematic/UnknownElement.hpp>
 
 #include <algorithm>
 #include <cstddef>
@@ -20,20 +22,11 @@ namespace zener::schematic {
 
 namespace {
 
+using contracts::equalIgnoringCase;
 using contracts::Point;
 
 constexpr std::string_view letters{"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ"};
 constexpr std::string_view lettersAndDigits{"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"};
-
-char lowerCase(char character)
-{
-    return character >= 'A' && character <= 'Z' ? static_cast<char>(character - 'A' + 'a') : character;
-}
-
-bool equalIgnoringCase(std::string_view left, std::string_view right)
-{
-    return std::ranges::equal(left, right, {}, lowerCase, lowerCase);
-}
 
 void requireSchema(const contracts::Command& command)
 {
@@ -116,7 +109,7 @@ std::set<std::string> requireElements(const contracts::Circuit& circuit, const s
         } else if (const auto* wire = findElement(circuit.wires, id)) {
             found.insert(wire->id);
         } else {
-            throw InvalidCircuit("the element '" + id + "' does not exist");
+            throw UnknownElement("the element '" + id + "' does not exist");
         }
     }
     return found;
@@ -187,7 +180,7 @@ void Schematic::change(const contracts::SetParameters& edition)
         return equalIgnoringCase(candidate.id, edition.component_id);
     });
     if (component == content.components.end()) {
-        throw InvalidCircuit("the component '" + edition.component_id + "' does not exist");
+        throw UnknownElement("the component '" + edition.component_id + "' does not exist");
     }
     auto parameters = completeParameters(component->parameters, edition.parameters);
     requirePositive(parameters, requireDescriptor(resolver, component->library_id).positive);

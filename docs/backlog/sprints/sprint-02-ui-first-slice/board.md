@@ -83,14 +83,13 @@ flowchart TD
 ## Kanban Board
 
 ### Todo
-* [TASK-020](../../tasks/sprint-02-ui-first-slice/TASK-020-session.md) — Build the session and the sample circuit | owner: `claude` | auditor: `antigravity` | status: `todo` (2026-12-21, @claude)
 * [TASK-023](../../tasks/sprint-02-ui-first-slice/TASK-023-simulation-graph.md) — Run the drawn circuit and plot its signals | owner: `antigravity` | auditor: `claude` | status: `todo` (2026-12-22, @claude)
 
 ### In Progress
 * *(empty)*
 
 ### Audit
-* *(empty)*
+* [TASK-020](../../tasks/sprint-02-ui-first-slice/TASK-020-session.md) — Build the session and the sample circuit | owner: `claude` | auditor: `antigravity` | status: `audit` (2026-12-22, @claude)
 
 ### Blocked
 * *(empty)*

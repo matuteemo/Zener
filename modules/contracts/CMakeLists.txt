@@ -16,7 +16,12 @@ add_custom_command(
     COMMENT "Generating the contracts from their schemas"
     VERBATIM)
 
-add_library(contracts STATIC src/JsonFormat.cpp src/Placeholders.cpp ${CONTRACTS_SOURCE} ${CONTRACTS_HEADER})
+add_library(contracts STATIC
+    src/JsonFormat.cpp
+    src/Placeholders.cpp
+    src/TextComparison.cpp
+    ${CONTRACTS_SOURCE}
+    ${CONTRACTS_HEADER})
 target_include_directories(contracts
     PUBLIC include ${CONTRACTS_GENERATED_DIR}/include
     PRIVATE src)
