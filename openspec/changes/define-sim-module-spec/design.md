@@ -52,8 +52,8 @@ Each task fills the last column with the same test that gave the baseline. Basel
 | `TASK-013` | Speed of 200 sections, still and with an input switched every 50 ms | one-off program | not measured | 39.7 %, 39.6 % |
 | `TASK-014` | Worst RC error with a 100 us step, limit 2 % | `RealTimeModeTests` | 28.0 % | 0.1 % |
 | `TASK-014` | Speed in *Accurate* mode, 200 and 300 sections | `RealTimeMeasurementTests` | 37 %, 27 % | 38 %, 25 % (unchanged) |
-| `TASK-014` | Speed in *Real-time* mode, 200 and 300 sections | `RealTimeMeasurementTests` | no such mode | 99.6 %, 89-96 %; amplitude error 0.9 % and 2.5 % at `t3`, below 0.1 % at `out` |
-| `TASK-014` | Same, with an input switched every 50 ms | `RealTimeMeasurementTests` | no such mode | 99.6 %, 93.6 %; amplitude error 1.0 % and 2.8 % at `t3` |
+| `TASK-014` | Speed in *Real-time* mode, 200 and 300 sections | `RealTimeMeasurementTests` | no such mode | 99.4-99.6 %, 85-96 %; amplitude error 0.9 % and 2.5 % at `t3`, below 0.1 % at `out` |
+| `TASK-014` | Same, with an input switched every 50 ms | `RealTimeMeasurementTests` | no such mode | 99.6 %, 87-94 %; amplitude error 1.0 % and 2.8 % at `t3` |
 | `TASK-014` | Mean step with 200, 300 and 1000 sections | one-off program | no such mode | 60, 98 and 100 us; 1000 sections run at 25 % |
 
 ## Goals / Non-Goals

@@ -6,7 +6,7 @@ sprint: sprint-01b-sim-live-hardening
 module: sim
 owner: claude
 auditor: antigravity
-status: in-progress
+status: audit
 updated: 2026-12-22
 signed_by: "@claude"
 depends_on: ["TASK-008"]
@@ -61,10 +61,10 @@ Write the tests before the code and stop until `@developer` approves them in cha
 * Verification command: `cmake --build --preset headless && ctest --preset headless -R "ControlProtocolTests|ControlChannelTests|LiveChannelTests|SimIpcIntegrationTests|WallClock" --output-on-failure && ctest --test-dir build/headless -L measurement --output-on-failure`
 
 ## Acceptance Criteria
-* [ ] Memory of a live worker does not grow with simulated time, and batch runs keep every vector
-* [ ] Only selected channels reach the ring, and the error policy matches the spec
-* [ ] `@developer` approved the edit of the existing `ControlProtocolTests` literals, recorded in the status log
-* [ ] Passes under `headless` and `asan`; protocol tests also under `tsan`
+* [x] Memory of a live worker does not grow with simulated time, and batch runs keep every vector
+* [x] Only selected channels reach the ring, and the error policy matches the spec
+* [x] `@developer` approved the edit of the existing `ControlProtocolTests` literals, recorded in the status log
+* [x] Passes under `headless` and `asan`; protocol tests also under `tsan`
 
 ## Audit Checklist
 * [ ] Covers `Bounded live memory`, `Channel selection` and `Protocol version` of the `sim` spec, and the protocol part of `Execution modes`
@@ -75,3 +75,4 @@ Write the tests before the code and stop until `@developer` approves them in cha
 ## Status Log
 * 2026-12-21 | todo | @claude — Created from group 3 of `openspec/changes/define-sim-module-spec/tasks.md`, on @developer order
 * 2026-12-22 | in-progress | @claude — `@developer` approved in chat the change `define-sim-module-spec`, its tests and the edits of existing tests, and ordered the implementation in one pull request with one commit for each task
+* 2026-12-22 | audit | @claude — Implemented on `feat/sim-live-hardening`: memory at 11.8 MB from 10 s to 60 s; protocol version 2; `@developer` authorized the edits of `ControlProtocolTests` and `WallClockMeasurementTests`

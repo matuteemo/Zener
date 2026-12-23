@@ -37,9 +37,9 @@ Scope, acceptance criteria and audit checklists live in the backlog cards `TASK-
 
 ## 7. Integration checks
 
-- [ ] 7.1 Verify the full suites pass under `headless`, `asan`, `debug` and `release`, and under `tsan` with `ngspice` excluded
-- [ ] 7.2 Verify that each requirement of `specs/sim/spec.md` names at least one existing test in the Traceability table, and that no measurement is pending
-- [ ] 7.3 Open the pull request to `develop` and leave the audit note for `@antigravity`
+- [x] 7.1 Verify the full suites pass under `headless`, `asan`, `debug` and `release`, and under `tsan` with `ngspice` excluded
+- [x] 7.2 Verify that each requirement of `specs/sim/spec.md` names at least one existing test in the Traceability table, and that no measurement is pending
+- [x] 7.3 Open the pull request to `develop` and leave the audit note for `@antigravity`
 
 ## Workflow follow-up
 

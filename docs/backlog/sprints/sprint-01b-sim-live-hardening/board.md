@@ -49,13 +49,13 @@ flowchart TD
 * *(empty)*
 
 ### In Progress
-* [TASK-011](../../tasks/sprint-01b-sim-live-hardening/TASK-011-worker-init-isolation.md) — Isolate the worker from user init files and leave no temporary directory | owner: `claude` | auditor: `antigravity` | status: `in-progress` (2026-12-22, @claude)
-* [TASK-012](../../tasks/sprint-01b-sim-live-hardening/TASK-012-live-memory-and-channel-selection.md) — Bound live memory and stream only the selected channels | owner: `claude` | auditor: `antigravity` | status: `in-progress` (2026-12-22, @claude)
-* [TASK-013](../../tasks/sprint-01b-sim-live-hardening/TASK-013-input-transition-step-limit.md) — Limit the timestep while an input change ramps | owner: `claude` | auditor: `antigravity` | status: `in-progress` (2026-12-22, @claude)
-* [TASK-014](../../tasks/sprint-01b-sim-live-hardening/TASK-014-real-time-mode.md) — Add the best-effort Real-time mode | owner: `claude` | auditor: `antigravity` | status: `in-progress` (2026-12-22, @claude)
+* *(empty)*
 
 ### Audit
-* *(empty)*
+* [TASK-011](../../tasks/sprint-01b-sim-live-hardening/TASK-011-worker-init-isolation.md) — Isolate the worker from user init files and leave no temporary directory | owner: `claude` | auditor: `antigravity` | status: `audit` (2026-12-22, @claude)
+* [TASK-012](../../tasks/sprint-01b-sim-live-hardening/TASK-012-live-memory-and-channel-selection.md) — Bound live memory and stream only the selected channels | owner: `claude` | auditor: `antigravity` | status: `audit` (2026-12-22, @claude)
+* [TASK-013](../../tasks/sprint-01b-sim-live-hardening/TASK-013-input-transition-step-limit.md) — Limit the timestep while an input change ramps | owner: `claude` | auditor: `antigravity` | status: `audit` (2026-12-22, @claude)
+* [TASK-014](../../tasks/sprint-01b-sim-live-hardening/TASK-014-real-time-mode.md) — Add the best-effort Real-time mode | owner: `claude` | auditor: `antigravity` | status: `audit` (2026-12-22, @claude)
 
 ### Blocked
 * *(empty)*
