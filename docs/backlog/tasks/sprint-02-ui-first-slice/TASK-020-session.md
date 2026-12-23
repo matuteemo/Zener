@@ -6,7 +6,7 @@ sprint: sprint-02-ui-first-slice
 module: session
 owner: claude
 auditor: antigravity
-status: audit
+status: done
 updated: 2026-12-22
 signed_by: "@claude"
 depends_on: ["TASK-017", "TASK-018", "TASK-019", "TASK-022"]
@@ -59,10 +59,10 @@ Write the tests before the code and stop until `@developer` approves them in cha
 * [x] The measurements of design D17 are recorded and within their limits, or `@developer` decided what to change
 
 ## Audit Checklist
-* [ ] Covers the `session` spec and `Scenario: Sample circuit` of `schematic`
-* [ ] The interface is the one agreed in `docs/sync/015`, plus the `nets()` query of `docs/sync/019`; any change goes through a sync note
-* [ ] Tests written first and untouched to force a pass (`AGENTS.md` §4)
-* [ ] Module encapsulation holds, the core stays Qt-free and there are no code comments (`AGENTS.md` §3, §4)
+* [x] Covers the `session` spec and `Scenario: Sample circuit` of `schematic`
+* [x] The interface is the one agreed in `docs/sync/015`, plus the `nets()` query of `docs/sync/019`; any change goes through a sync note
+* [x] Tests written first and untouched to force a pass (`AGENTS.md` §4)
+* [x] Module encapsulation holds, the core stays Qt-free and there are no code comments (`AGENTS.md` §3, §4)
 
 ## Status Log
 * 2026-12-21 | todo | @claude — Created from group 7 of `openspec/changes/add-session-core/tasks.md`, on @developer order
@@ -78,3 +78,4 @@ Write the tests before the code and stop until `@developer` approves them in cha
 * 2026-12-22 | in-progress | @claude — Measurements of design D17 repeated through `Session` on @developer order (task 7.4): every limit is met, so no decision changes
 * 2026-12-22 | audit | @claude — Pull request ordered by @developer. The run against stubs was repeated before the commit, because the commit hook had recorded only one of the failing tests: the 113 tests of `session` fail again
 * 2026-12-22 | audit | @claude — The @antigravity audit found no defects (`docs/sync/023`). While verifying it, @claude found that no test covered a subscription made from an event. @developer ordered that test and approved it in chat; it fails if `publish()` does not copy the list of listeners, and the code does not change
+* 2026-12-22 | done | @claude — @developer approved the task in chat, after the @antigravity audit (`docs/sync/023`) found no defects
