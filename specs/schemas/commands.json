@@ -13,7 +13,9 @@
     { "$ref": "#/definitions/ResumeSimulation" },
     { "$ref": "#/definitions/StopSimulation" },
     { "$ref": "#/definitions/SetSwitch" },
-    { "$ref": "#/definitions/SetWiper" }
+    { "$ref": "#/definitions/SetWiper" },
+    { "$ref": "#/definitions/ConfigureOscilloscope" },
+    { "$ref": "#/definitions/ConfigureMultimeter" }
   ],
   "definitions": {
     "Point": {
@@ -153,6 +155,116 @@
         }
       },
       "required": ["type", "component_id", "position"],
+      "additionalProperties": false
+    },
+    "ChannelSource": {
+      "description": "What a channel observes instead of its wired pin: the net of a pin, or without a pin the current of the component.",
+      "type": "object",
+      "properties": {
+        "component_id": { "type": "string", "format": "uuid" },
+        "pin": { "type": "string" }
+      },
+      "required": ["component_id"],
+      "additionalProperties": false
+    },
+    "OscilloscopeChannel": {
+      "type": "object",
+      "properties": {
+        "volts_per_division": { "type": "number" },
+        "position": {
+          "description": "Divisions from the center of the screen to the zero of the channel, positive upwards.",
+          "type": "number"
+        },
+        "bandwidth": {
+          "description": "Cutoff frequency in hertz. Without it, the bandwidth is full.",
+          "type": "number"
+        },
+        "source": { "$ref": "#/definitions/ChannelSource" }
+      },
+      "required": ["volts_per_division", "position"],
+      "additionalProperties": false
+    },
+    "Trigger": {
+      "type": "object",
+      "properties": {
+        "channel": { "type": "integer", "enum": [1, 2] },
+        "slope": { "type": "string", "enum": ["rising", "falling"] },
+        "level": { "type": "number" },
+        "mode": { "type": "string", "enum": ["automatic", "normal"] }
+      },
+      "required": ["channel", "slope", "level", "mode"],
+      "additionalProperties": false
+    },
+    "SpectrumSettings": {
+      "type": "object",
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "points": {
+          "description": "Power of two from 4096 to 262144.",
+          "type": "integer"
+        }
+      },
+      "required": ["enabled", "points"],
+      "additionalProperties": false
+    },
+    "OscilloscopeSettings": {
+      "type": "object",
+      "properties": {
+        "channel_1": { "$ref": "#/definitions/OscilloscopeChannel" },
+        "channel_2": { "$ref": "#/definitions/OscilloscopeChannel" },
+        "trigger": { "$ref": "#/definitions/Trigger" },
+        "spectrum": { "$ref": "#/definitions/SpectrumSettings" },
+        "seconds_per_division": { "type": "number" },
+        "delay": {
+          "description": "Seconds from the trigger to the center of the screen.",
+          "type": "number"
+        },
+        "vertical_divisions": { "type": "integer" },
+        "sample_rate": {
+          "description": "Samples per second.",
+          "type": "number"
+        }
+      },
+      "required": ["channel_1", "channel_2", "trigger", "spectrum", "seconds_per_division", "delay", "vertical_divisions", "sample_rate"],
+      "additionalProperties": false
+    },
+    "MultimeterSettings": {
+      "type": "object",
+      "properties": {
+        "function": { "type": "string", "enum": ["voltage", "current", "resistance"] },
+        "sample_rate": {
+          "description": "Samples per second.",
+          "type": "number"
+        },
+        "bandwidth": {
+          "description": "Cutoff frequency in hertz. Without it, the bandwidth is full.",
+          "type": "number"
+        },
+        "source": { "$ref": "#/definitions/ChannelSource" }
+      },
+      "required": ["function", "sample_rate"],
+      "additionalProperties": false
+    },
+    "ConfigureOscilloscope": {
+      "description": "Replaces the settings of an oscilloscope.",
+      "type": "object",
+      "properties": {
+        "type": { "const": "configure_oscilloscope" },
+        "component_id": { "type": "string", "format": "uuid" },
+        "settings": { "$ref": "#/definitions/OscilloscopeSettings" }
+      },
+      "required": ["type", "component_id", "settings"],
+      "additionalProperties": false
+    },
+    "ConfigureMultimeter": {
+      "description": "Replaces the settings of a multimeter.",
+      "type": "object",
+      "properties": {
+        "type": { "const": "configure_multimeter" },
+        "component_id": { "type": "string", "format": "uuid" },
+        "settings": { "$ref": "#/definitions/MultimeterSettings" }
+      },
+      "required": ["type", "component_id", "settings"],
       "additionalProperties": false
     }
   }

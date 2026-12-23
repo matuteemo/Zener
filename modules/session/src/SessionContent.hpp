@@ -1,5 +1,7 @@
 #pragma once
 
+#include "InstrumentBench.hpp"
+
 #include <zener/schematic/Schematic.hpp>
 #include <zener/session/Session.hpp>
 
@@ -34,8 +36,12 @@ struct Session::Content {
     void apply(const contracts::StopSimulation& command);
     void apply(const contracts::SetSwitch& command);
     void apply(const contracts::SetWiper& command);
+    void apply(const contracts::ConfigureOscilloscope& command);
+    void apply(const contracts::ConfigureMultimeter& command);
 
     void publishStateChange();
+    void advanceInstruments();
+    const contracts::Component* findComponent(const std::string& id) const;
     std::optional<std::vector<Sample>> samplesOf(const NetVoltage& voltage) const;
     std::optional<std::vector<Sample>> samplesOf(const ComponentCurrent& current) const;
     double wiperPositionOf(const contracts::Component& component) const;
@@ -44,16 +50,19 @@ struct Session::Content {
     const contracts::IComponentResolver& resolver;
     contracts::ISimulator& simulator;
     schematic::Schematic schematic;
+    InstrumentBench bench;
     contracts::SimulationState publishedState;
     std::set<std::string> closedSwitches{};
     std::map<std::string, double> movedWipers{};
     std::vector<std::weak_ptr<const Listener>> listeners{};
 
 private:
+    template <typename Configuration, typename Settings>
+    void configure(const Configuration& command, const Settings& currentSettings);
+    void requireSource(const std::optional<contracts::ChannelSource>& source) const;
     void edit(const std::string& code, const std::function<void()>& edition);
     void requireInactive() const;
     std::vector<std::string> compile() const;
-    const contracts::Component* findComponent(const std::string& id) const;
     const contracts::Component& requireComponent(const std::string& id) const;
     const contracts::Component& requireSwitch(const std::string& id) const;
     std::optional<std::string> controlOf(const contracts::Component& component) const;

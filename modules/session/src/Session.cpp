@@ -31,6 +31,7 @@ void Session::advance()
 {
     content->simulator.advance();
     content->publishStateChange();
+    content->advanceInstruments();
 }
 
 contracts::Circuit Session::circuit() const
@@ -67,6 +68,43 @@ SimulationView Session::simulation() const
 std::optional<std::vector<Sample>> Session::samples(const Signal& signal) const
 {
     return std::visit([this](const auto& chosen) { return content->samplesOf(chosen); }, signal);
+}
+
+std::optional<contracts::OscilloscopeSettings> Session::oscilloscopeSettings(const std::string& id) const
+{
+    const auto* component = content->findComponent(id);
+    return component == nullptr ? std::nullopt : content->bench.oscilloscopeSettings(*component);
+}
+
+std::optional<instruments::OscilloscopeView> Session::oscilloscopeView(const std::string& id,
+                                                                       std::size_t columns) const
+{
+    if (!oscilloscopeSettings(id)) {
+        return std::nullopt;
+    }
+    return content->bench.view(*content->findComponent(id), columns);
+}
+
+std::optional<ChannelSpectra> Session::oscilloscopeSpectra(const std::string& id) const
+{
+    if (!oscilloscopeSettings(id)) {
+        return std::nullopt;
+    }
+    return content->bench.spectra(*content->findComponent(id));
+}
+
+std::optional<contracts::MultimeterSettings> Session::multimeterSettings(const std::string& id) const
+{
+    const auto* component = content->findComponent(id);
+    return component == nullptr ? std::nullopt : content->bench.multimeterSettings(*component);
+}
+
+std::optional<instruments::MultimeterReading> Session::multimeterReading(const std::string& id) const
+{
+    if (!multimeterSettings(id)) {
+        return std::nullopt;
+    }
+    return content->bench.reading(*content->findComponent(id));
 }
 
 Subscription Session::subscribe(std::function<void(const Event&)> listener)

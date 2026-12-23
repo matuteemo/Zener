@@ -67,7 +67,7 @@ inline std::ostream& operator<<(std::ostream& stream, const NamedCommand& sample
 
 inline std::vector<NamedCommand> everyCommand()
 {
-    static_assert(std::variant_size_v<Command> == 11);
+    static_assert(std::variant_size_v<Command> == 13);
     return {{"PlaceComponent", placeComponent()},
             {"AddWire", addWire()},
             {"MoveElements", moveElements()},
@@ -78,7 +78,11 @@ inline std::vector<NamedCommand> everyCommand()
             {"ResumeSimulation", ResumeSimulation{}},
             {"StopSimulation", StopSimulation{}},
             {"SetSwitch", SetSwitch{.component_id = componentId, .closed = true}},
-            {"SetWiper", SetWiper{.component_id = componentId, .position = 0.25}}};
+            {"SetWiper", SetWiper{.component_id = componentId, .position = 0.25}},
+            {"ConfigureOscilloscope",
+             ConfigureOscilloscope{.component_id = componentId, .settings = oscilloscopeSettings()}},
+            {"ConfigureMultimeter",
+             ConfigureMultimeter{.component_id = componentId, .settings = multimeterSettings()}}};
 }
 
 inline Circuit circuit()

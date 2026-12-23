@@ -21,6 +21,10 @@ zener_add_gtest(NetlistCompilerTests
     SOURCES tests/NetlistCompilerTests.cpp
     LIBRARIES schematic GTest::gmock)
 
+zener_add_gtest(InstrumentSettingsOfCircuitTests
+    SOURCES tests/InstrumentSettingsOfCircuitTests.cpp
+    LIBRARIES schematic)
+
 zener_add_gtest(CircuitEditingTests
     SOURCES tests/CircuitEditingTests.cpp
     LIBRARIES schematic GTest::gmock)

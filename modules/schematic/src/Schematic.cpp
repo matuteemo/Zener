@@ -82,6 +82,38 @@ void requirePositive(const std::map<std::string, double>& parameters,
     }
 }
 
+contracts::Component& requireComponent(contracts::Circuit& circuit, const std::string& id)
+{
+    const auto component = std::ranges::find_if(
+        circuit.components, [&](const auto& candidate) { return equalIgnoringCase(candidate.id, id); });
+    if (component == circuit.components.end()) {
+        throw UnknownElement("the component '" + id + "' does not exist");
+    }
+    return *component;
+}
+
+void forgetMissingSource(const contracts::Circuit& circuit, std::optional<contracts::ChannelSource>& source)
+{
+    if (source && std::ranges::none_of(circuit.components, [&](const auto& component) {
+            return equalIgnoringCase(component.id, source->component_id);
+        })) {
+        source.reset();
+    }
+}
+
+void forgetMissingSources(contracts::Circuit& circuit)
+{
+    for (auto& component : circuit.components) {
+        if (component.oscilloscope) {
+            forgetMissingSource(circuit, component.oscilloscope->channel_1.source);
+            forgetMissingSource(circuit, component.oscilloscope->channel_2.source);
+        }
+        if (component.multimeter) {
+            forgetMissingSource(circuit, component.multimeter->source);
+        }
+    }
+}
+
 contracts::ComponentDescriptor requireDescriptor(const contracts::IComponentResolver& resolver,
                                                  const std::string& libraryId)
 {
@@ -171,27 +203,35 @@ void Schematic::remove(const contracts::DeleteElements& deletion)
     const auto isDeleted = [&](const auto& element) { return ids.contains(element.id); };
     std::erase_if(content.components, isDeleted);
     std::erase_if(content.wires, isDeleted);
+    forgetMissingSources(content);
 }
 
 void Schematic::change(const contracts::SetParameters& edition)
 {
     requireSchema(edition);
-    const auto component = std::ranges::find_if(content.components, [&](const auto& candidate) {
-        return equalIgnoringCase(candidate.id, edition.component_id);
-    });
-    if (component == content.components.end()) {
-        throw UnknownElement("the component '" + edition.component_id + "' does not exist");
-    }
-    auto parameters = completeParameters(component->parameters, edition.parameters);
-    requirePositive(parameters, requireDescriptor(resolver, component->library_id).positive);
+    auto& component = requireComponent(content, edition.component_id);
+    auto parameters = completeParameters(component.parameters, edition.parameters);
+    requirePositive(parameters, requireDescriptor(resolver, component.library_id).positive);
     if (edition.reference) {
-        requireReference(content, *edition.reference, component->id);
-        component->reference = *edition.reference;
+        requireReference(content, *edition.reference, component.id);
+        component.reference = *edition.reference;
     }
     if (edition.reference_offset) {
-        component->reference_offset = edition.reference_offset;
+        component.reference_offset = edition.reference_offset;
     }
-    component->parameters = std::move(parameters);
+    component.parameters = std::move(parameters);
+}
+
+void Schematic::configure(const contracts::ConfigureOscilloscope& configuration)
+{
+    requireSchema(configuration);
+    requireComponent(content, configuration.component_id).oscilloscope = configuration.settings;
+}
+
+void Schematic::configure(const contracts::ConfigureMultimeter& configuration)
+{
+    requireSchema(configuration);
+    requireComponent(content, configuration.component_id).multimeter = configuration.settings;
 }
 
 const contracts::Circuit& Schematic::circuit() const

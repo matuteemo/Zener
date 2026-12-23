@@ -22,6 +22,13 @@ public:
     SimulationView simulation() const override;
     std::optional<std::vector<Sample>> samples(const Signal& signal) const override;
 
+    std::optional<contracts::OscilloscopeSettings> oscilloscopeSettings(const std::string& id) const override;
+    std::optional<instruments::OscilloscopeView> oscilloscopeView(const std::string& id,
+                                                                  std::size_t columns) const override;
+    std::optional<ChannelSpectra> oscilloscopeSpectra(const std::string& id) const override;
+    std::optional<contracts::MultimeterSettings> multimeterSettings(const std::string& id) const override;
+    std::optional<instruments::MultimeterReading> multimeterReading(const std::string& id) const override;
+
     [[nodiscard]] Subscription subscribe(std::function<void(const Event&)> listener) override;
 
 private:
