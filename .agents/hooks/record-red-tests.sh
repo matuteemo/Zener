@@ -33,7 +33,7 @@ log="$test_dir/Testing/Temporary/LastTest.log"
 (($(date +%s) - $(stat -c %Y "$log") <= freshness_seconds)) || done_recording
 
 red="$(awk '
-    /^[0-9]+\/[0-9]+ Test: / { name = $3; failed = 0; assertion = 0; next }
+    /^[0-9]+\/[0-9]+ Test: / { name = $0; sub(/^[0-9]+\/[0-9]+ Test: /, "", name); failed = 0; assertion = 0; next }
     /\[  FAILED  \]/ { assertion = 1 }
     /^Test Failed\./ { failed = 1 }
     / end time: / { if (name != "" && failed && assertion) print name; name = "" }

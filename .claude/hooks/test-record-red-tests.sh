@@ -68,6 +68,12 @@ Errors while running CTest'
 after_success "ctest --preset headless 2>&1 | tail -9" "$summary_only"
 expect_recorded "a filtered summary records only assertion failures" $'Prefix/Param.Case/Big\nSuite.AssertionFails'
 
+after_failure "ctest --preset headless" $' 8/8 Test  #8: Bytes/Param.Reads/4-byte object <01-00 00-00> ....***Failed    0.01 sec'
+expect_recorded "a name with spaces is recorded whole" "Bytes/Param.Reads/4-byte object <01-00 00-00>"
+
+after_success "ctest --preset headless | tail -1" $'\t  8 - Bytes/Param.Reads/4-byte object <01-00 00-00> (Failed)'
+expect_recorded "a name with spaces is recorded whole from the summary" "Bytes/Param.Reads/4-byte object <01-00 00-00>"
+
 after_failure "cat LastTest.log" "$ctest_output"
 expect_recorded "commands without ctest are ignored" ""
 
