@@ -110,6 +110,7 @@ zener_add_wall_clock_test(LiveMemoryTests timing)
 zener_add_wall_clock_test(InputTransitionTests)
 zener_add_wall_clock_test(RealTimeModeTests)
 zener_add_wall_clock_test(WorkerIsolationTests)
+zener_add_wall_clock_test(WorkerStartupFailureTests)
 
 add_library(password_home_override MODULE tests/PasswordHomeOverride.cpp)
 add_dependencies(WorkerIsolationTests password_home_override)

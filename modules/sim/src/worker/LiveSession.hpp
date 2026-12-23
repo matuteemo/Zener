@@ -21,6 +21,7 @@ public:
     LiveSession(sim::ipc::ShmRingBuffer samples, sim::ipc::ControlChannel channel, Terminate terminateProcess);
 
     sim::ipc::Start start();
+    [[noreturn]] void refuse(const std::string& reason);
 
     void publishChannels(const sim::ipc::ChannelTable& table);
     void publishSample(const sim::ipc::StreamSample& sample) noexcept;
@@ -32,6 +33,7 @@ public:
     [[noreturn]] void fail(const std::string& reason);
 
 private:
+    sim::ipc::Start receiveStart();
     void listen();
     void handle(const sim::ipc::ControlMessage& message);
     void setPaused(bool value);

@@ -9,6 +9,7 @@ public:
     using Clock = std::chrono::steady_clock;
 
     static constexpr std::chrono::milliseconds recoverableLag{50};
+    static constexpr std::chrono::milliseconds shortestWait{1};
     static constexpr std::chrono::milliseconds speedWindow{250};
 
     void restart(double simTimeSeconds, Clock::time_point now) noexcept

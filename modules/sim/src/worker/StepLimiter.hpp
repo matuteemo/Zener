@@ -16,7 +16,7 @@ public:
     {
         if (lag > WallClockPacer::recoverableLag) {
             saturated = true;
-        } else if (lag < WallClockPacer::Clock::duration::zero()) {
+        } else if (lag <= -WallClockPacer::shortestWait) {
             saturated = false;
         }
         limit = saturated ? longestSeconds : limitFor(lag);

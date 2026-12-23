@@ -92,7 +92,7 @@ Each task fills the last column with the same test that gave the baseline. Basel
 * The batch input schedule keeps its behavior.
 
 **D6. *Real-time* mode.** The same callback applies an adaptive limit that starts at 20 us, grows with the lag up to 100 us and returns to 20 us when the run keeps up. The worker also inserts `.options reltol=1e-2` after the title line. The last option wins in ngspice, so an explicit `reltol` in the netlist prevails.
-* The lag comes from `WallClockPacer`, which already compares both clocks. The limit is a function of the lag, so a steady load settles at a constant step: 20 us up to 1 ms of lag, then linear up to 100 us at 10 ms. When the pacer gives up a lag longer than 50 ms, the limit holds 100 us until the run is ahead of the clock again; otherwise it would fall to 20 us every time the pacer resets. The measurements of `TASK-014` confirmed the 1 ms and 10 ms constants.
+* The lag comes from `WallClockPacer`, which already compares both clocks. The limit is a function of the lag, so a steady load settles at a constant step: 20 us up to 1 ms of lag, then linear up to 100 us at 10 ms. When the pacer gives up a lag longer than 50 ms, the limit holds 100 us until the run is 1 ms ahead of the clock, which is when the worker really waits; otherwise it would fall to 20 us after a pacer reset or a single cheap step. A resume starts again from 20 us. The measurements of `TASK-014` confirmed the 1 ms and 10 ms constants.
 * Accuracy is checked at the op-amp output and at ladder node `t3`. The output alone proves little, because an ideal source drives it. Deeper nodes carry too little signal: at `t5` the error already reaches 4.4 % of a 54 mV amplitude.
 * The ramp limit of D5 takes precedence.
 * Alternatives rejected: a fixed 60 us step did not hold 95 % in every run, and a fixed 100 us step loses accuracy on circuits that do not need it. Relaxing `reltol` alone barely helps. Forcing the step gives almost the same speed (92 % on 300 sections) and overrides the error control of ngspice.
@@ -123,7 +123,7 @@ Every suite lives in `modules/sim/tests/`.
 | Wall-clock pacing | `WallClockPacerTests`, `WallClockSessionTests`, `WallClockTimingTests` (`LightLoadRunsInRealTime`) |
 | Speed reporting | `WallClockPacerTests`, `WallClockSessionTests`, `WallClockTimingTests` (`HeavyLoadReportsItsSlowMotion`) |
 | Execution modes | `ControlProtocolTests`, `WallClockTimingTests` (default mode), `RealTimeModeTests` |
-| Real-time mode | `StepLimiterTests`, `RealTimeModeTests`, `RealTimeMeasurementTests` |
+| Real-time mode | `StepLimiterTests`, `RealTimeModeTests`, `RealTimeMeasurementTests`, `WallClockSessionTests` (`ResumeStartsAgainFromTheShortestStep`) |
 | Real-time mode is best effort | `RealTimeModeTests` (`SaturatedRunContinuesInSlowMotionWithinTheStepLimit`) |
 | Bounded live memory | `LiveMemoryTests`, `WallClockMeasurementTests` |
 | Channel selection | `LiveChannelTests` |
@@ -132,7 +132,7 @@ Every suite lives in `modules/sim/tests/`.
 | Control protocol | `ControlProtocolTests`, `ControlChannelTests` |
 | Protocol version | `ControlProtocolTests` |
 | Message framing | `ControlChannelTests` |
-| Worker supervision | `SimIpcIntegrationTests` (`KilledWorkerLeavesTheClientInError`, `CommandsToAKilledWorkerAreHarmless`, `MissingWorkerExecutableThrows`) |
+| Worker supervision | `SimIpcIntegrationTests` (`KilledWorkerLeavesTheClientInError`, `CommandsToAKilledWorkerAreHarmless`, `MissingWorkerExecutableThrows`), `WorkerStartupFailureTests` |
 | No orphan processes | `SimIpcIntegrationTests` (`DestroyedClientLeavesNoWorker`), `SimIpcWorkerTests` |
 | Client readings | `WallClockLiveTests` (`DroppedCountReportsSamplesLostToAFullRing`), `SimIpcIntegrationTests` (`KilledWorkerReportsZeroSpeed`) |
 

@@ -205,6 +205,14 @@ A live run SHALL execute in *Accurate* or *Real-time* mode, chosen at start, wit
 - **WHEN** a circuit keeps within 1 ms of the clock at a 20 us step
 - **THEN** the timestep limit stays at 20 us
 
+#### Scenario: Fluctuating load after saturation
+- **WHEN** a saturated run alternates steps slightly cheaper and slightly dearer than 100 us
+- **THEN** the timestep limit stays at 100 us until the run is at least 1 ms ahead of the clock
+
+#### Scenario: Resume after saturation
+- **WHEN** a saturated run is paused and resumed
+- **THEN** the timestep limit starts again at 20 us
+
 ### Requirement: Real-time mode is best effort
 When a circuit cannot reach real time at the longest allowed step, *Real-time* mode SHALL continue in slow motion and report the actual speed. It MUST NOT exceed the step limit, skip simulated time or fail.
 
@@ -303,6 +311,14 @@ The client SHALL detect every end of its worker. An end other than a requested s
 #### Scenario: Killed worker
 - **WHEN** the worker is killed during a run
 - **THEN** the run is in the error state with a reason, and pause, resume and input changes are harmless
+
+#### Scenario: Failed start-up
+- **WHEN** the worker cannot create its temporary directory, or ngspice reports a fatal error or requests an exit while it starts
+- **THEN** the run is in the error state with that cause, even after an immediate stop, and no temporary directory remains
+
+#### Scenario: Failed start-up of a batch run
+- **WHEN** ngspice requests an exit while it starts a batch run
+- **THEN** the worker exits with code 1, reports the cause and writes no result
 
 #### Scenario: Missing executable
 - **WHEN** the worker executable does not exist

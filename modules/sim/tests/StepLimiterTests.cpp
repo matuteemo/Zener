@@ -15,10 +15,14 @@ using zener::sim_worker::StepLimiter;
 using zener::sim_worker::WallClockPacer;
 
 constexpr double tolerance = 1e-9;
+constexpr auto sessionShortestWait = 1ms;
 
 class SimulatedRun {
 public:
-    SimulatedRun() { pacer.restart(0.0, now); }
+    explicit SimulatedRun(std::chrono::microseconds waitThreshold = sessionShortestWait) : shortestWait(waitThreshold)
+    {
+        pacer.restart(0.0, now);
+    }
 
     std::vector<double> run(int steps, std::chrono::microseconds costPerStep)
     {
@@ -27,13 +31,17 @@ public:
             limits.push_back(limiter.limitSeconds());
             simTimeSeconds += limits.back();
             now += costPerStep;
-            now = std::max(now, pacer.advance(simTimeSeconds, now));
+            const auto due = pacer.advance(simTimeSeconds, now);
+            if (due - now >= shortestWait) {
+                now = std::max(now, due);
+            }
             limiter.update(pacer.lag());
         }
         return limits;
     }
 
 private:
+    std::chrono::microseconds shortestWait;
     WallClockPacer pacer;
     StepLimiter limiter;
     WallClockPacer::Clock::time_point now{};
@@ -81,6 +89,20 @@ TEST(StepLimiterTests, LimitReturnsToTheShortestStepWhenTheLoadEases)
 
     EXPECT_NEAR(loaded, StepLimiter::longestSeconds, tolerance);
     EXPECT_NEAR(eased, StepLimiter::shortestSeconds, tolerance);
+}
+
+TEST(StepLimiterTests, FluctuatingLoadHoldsTheLongestStepOnceSaturated)
+{
+    SimulatedRun simulation(sessionShortestWait);
+    simulation.run(1000, 250us);
+    std::vector<double> limits;
+
+    for (int cycle = 0; cycle < 10000; ++cycle) {
+        limits.push_back(simulation.run(1, 80us).back());
+        limits.push_back(simulation.run(1, 130us).back());
+    }
+
+    EXPECT_NEAR(std::ranges::min(limits), StepLimiter::longestSeconds, tolerance);
 }
 
 }

@@ -6,9 +6,12 @@
 
 #include <algorithm>
 #include <array>
+#include <cstdlib>
+#include <exception>
 #include <functional>
 #include <iostream>
 #include <map>
+#include <optional>
 #include <set>
 #include <span>
 #include <string_view>
@@ -23,10 +26,18 @@ constexpr std::string_view missingSpinitWarning{"Warning: can't find the initial
 constexpr std::array<std::string_view, 4> fatalPrefixes{"Error:", "Error on line", "Fatal error:", "Internal Error:"};
 constexpr std::array<std::string_view, 3> fatalFragments{"simulation(s) aborted", "cannot recover", "ignored!"};
 
+using AbortStartup = std::function<void(const std::string&)>;
+
+struct Startup {
+    IsolatedDirectory directory;
+    AbortStartup abort;
+};
+
 struct Session {
     bool reportedError{false};
     bool requestedExit{false};
-    std::string firstFatalLine;
+    std::string firstFailure;
+    std::optional<Startup> startup;
 
     bool broken() const { return reportedError || requestedExit; }
 };
@@ -53,15 +64,29 @@ int onOutput(char* text, int, void*)
     std::cerr << line << '\n';
     if (!session.reportedError && isFatal(line)) {
         session.reportedError = true;
-        session.firstFatalLine = line;
+        session.firstFailure = line;
     }
     return 0;
 }
 
+void abortStartup()
+{
+    const auto abort = std::move(session.startup->abort);
+    session.startup.reset();
+    abort("ngspice could not start: " + session.firstFailure);
+}
+
 int onControlledExit(int status, NG_BOOL, NG_BOOL, int, void*)
 {
-    std::cerr << "zener-spice-worker: ngspice requested exit with status " << status << '\n';
+    const std::string request = "ngspice requested exit with status " + std::to_string(status);
+    std::cerr << "zener-spice-worker: " << request << '\n';
     session.requestedExit = true;
+    if (session.firstFailure.empty()) {
+        session.firstFailure = request;
+    }
+    if (session.startup) {
+        abortStartup();
+    }
     return 0;
 }
 
@@ -184,10 +209,15 @@ int onLiveData(pvecvaluesall data, int, int, void* userData)
     return 0;
 }
 
-void initialize(SendData* onData, SendInitData* onChannels, void* userData)
+void initialize(SendData* onData, SendInitData* onChannels, void* userData, AbortStartup abort)
 {
-    const IsolatedDirectory directory;
+    session.startup.emplace();
+    session.startup->abort = std::move(abort);
     ngSpice_Init(onOutput, nullptr, onControlledExit, onData, onChannels, nullptr, userData);
+    if (session.broken()) {
+        abortStartup();
+    }
+    session.startup.reset();
 }
 
 void command(std::string text)
@@ -298,7 +328,10 @@ std::optional<std::vector<SignalVector>> simulate(std::vector<std::string> netli
     ExternalSourceRegistry registry(schedule.sources());
     Playback playback{schedule, registry};
     int identifier = 0;
-    initialize(nullptr, nullptr, nullptr);
+    initialize(nullptr, nullptr, nullptr, [](const std::string& reason) {
+        fail(reason);
+        std::_Exit(EXIT_FAILURE);
+    });
     ngSpice_Init_Sync(onExternalSource, onExternalSource, nullptr, &identifier, &playback);
     if (!runNetlist(netlist)) {
         return fail("the simulation failed");
@@ -313,7 +346,11 @@ void simulateLive(LiveSession& live)
 {
     LivePlayback playback{live, false, {}, {}, {}};
     int identifier = 0;
-    initialize(onLiveData, onLiveChannels, &playback);
+    try {
+        initialize(onLiveData, onLiveChannels, &playback, [&live](const std::string& reason) { live.refuse(reason); });
+    } catch (const std::exception& error) {
+        live.refuse(error.what());
+    }
     ngSpice_Init_Sync(onLiveSource, onLiveSource, onLiveStep, &identifier, &playback);
     auto request = live.start();
     playback.adaptsStep = request.mode == sim::ipc::Mode::RealTime;
@@ -325,7 +362,7 @@ void simulateLive(LiveSession& live)
         request.netlist.insert(request.netlist.begin() + 1, ".options reltol=1e-2");
     }
     if (!runNetlist(request.netlist)) {
-        live.fail("the simulation failed: " + session.firstFatalLine);
+        live.fail("the simulation failed: " + session.firstFailure);
     }
     if (playback.channelIds.empty()) {
         live.fail("the simulation produced no data");
