@@ -1,0 +1,20 @@
+{
+  "id": "pulse_source",
+  "pins": [
+    { "name": "positive", "position": { "x": 0, "y": -5080000 } },
+    { "name": "negative", "position": { "x": 0, "y": 5080000 } }
+  ],
+  "parameters": {
+    "low_voltage": 0,
+    "high_voltage": 5,
+    "high_time": 0.5,
+    "low_time": 0.5,
+    "internal_resistance": 0.1
+  },
+  "positive": ["high_time", "low_time", "internal_resistance"],
+  "model": [
+    "V{ref} {ref}_ideal {pin.negative} PULSE({param.low_voltage} {param.high_voltage} 0 '{param.high_time}/1000' '{param.low_time}/1000' '{param.high_time}*0.999' '{param.high_time}+{param.low_time}')",
+    "R{ref}_internal {ref}_ideal {pin.positive} {param.internal_resistance}"
+  ],
+  "current": "V{ref}"
+}

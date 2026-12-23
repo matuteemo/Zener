@@ -20,6 +20,7 @@ using contracts::Component;
 using contracts::SimulationState;
 
 constexpr std::string_view groundNode{"0"};
+constexpr double centeredWiper = 0.5;
 
 bool isActive(SimulationState state)
 {
@@ -89,6 +90,7 @@ void Session::Content::apply(const contracts::StartSimulation&)
         if (closedSwitches.contains(component.id)) {
             operate(component, true);
         }
+        sendWiperOf(component);
     }
 }
 
@@ -131,6 +133,23 @@ void Session::Content::apply(const contracts::SetSwitch& command)
     publish(Event::SwitchChanged);
 }
 
+void Session::Content::apply(const contracts::SetWiper& command)
+{
+    const auto& component = requireComponent(command.component_id);
+    if (!wiperOf(component)) {
+        throw Rejection{"not_a_potentiometer", component.reference + " is not a potentiometer"};
+    }
+    if (!(command.position >= 0.0 && command.position <= 1.0)) {
+        throw Rejection{"invalid_position", "the position of " + component.reference + " must be from 0 to 1"};
+    }
+    if (wiperPositionOf(component) == command.position) {
+        return;
+    }
+    movedWipers[component.id] = command.position;
+    sendWiperOf(component);
+    publish(Event::WiperMoved);
+}
+
 void Session::Content::publishStateChange()
 {
     const auto state = simulator.state();
@@ -160,6 +179,12 @@ std::optional<std::vector<Sample>> Session::Content::samplesOf(const ComponentCu
                                        : std::vector<Sample>{};
 }
 
+double Session::Content::wiperPositionOf(const Component& component) const
+{
+    const auto moved = movedWipers.find(component.id);
+    return moved == movedWipers.end() ? centeredWiper : moved->second;
+}
+
 double Session::Content::brightnessOf(const Component& component, const contracts::Light& light) const
 {
     if (!isActive(simulator.state())) {
@@ -181,7 +206,7 @@ void Session::Content::edit(const std::string& code, const std::function<void()>
         throw Rejection{code, error.what()};
     }
     if (schematic.circuit() != before) {
-        forgetDeletedSwitches();
+        forgetDeletedInputs();
         publish(Event::CircuitChanged);
     }
 }
@@ -211,22 +236,41 @@ const Component* Session::Content::findComponent(const std::string& id) const
     return component == components.end() ? nullptr : &*component;
 }
 
-const Component& Session::Content::requireSwitch(const std::string& id) const
+const Component& Session::Content::requireComponent(const std::string& id) const
 {
     const auto* component = findComponent(id);
     if (component == nullptr) {
         throw Rejection{"unknown_component", "the component '" + id + "' does not exist"};
     }
-    if (!controlOf(*component)) {
-        throw Rejection{"not_a_switch", component->reference + " is not a switch"};
-    }
     return *component;
+}
+
+const Component& Session::Content::requireSwitch(const std::string& id) const
+{
+    const auto& component = requireComponent(id);
+    if (!controlOf(component)) {
+        throw Rejection{"not_a_switch", component.reference + " is not a switch"};
+    }
+    return component;
 }
 
 std::optional<std::string> Session::Content::controlOf(const Component& component) const
 {
     const auto descriptor = resolver.resolve(component.library_id);
     return descriptor ? descriptor->control : std::nullopt;
+}
+
+std::optional<std::string> Session::Content::wiperOf(const Component& component) const
+{
+    const auto descriptor = resolver.resolve(component.library_id);
+    return descriptor ? descriptor->wiper : std::nullopt;
+}
+
+void Session::Content::sendWiperOf(const Component& component)
+{
+    if (const auto wiper = wiperOf(component)) {
+        simulator.setInput(sourceName(*wiper, component), wiperPositionOf(component));
+    }
 }
 
 void Session::Content::operate(const Component& component, bool closed)
@@ -236,12 +280,11 @@ void Session::Content::operate(const Component& component, bool closed)
     }
 }
 
-void Session::Content::forgetDeletedSwitches()
+void Session::Content::forgetDeletedInputs()
 {
-    std::erase_if(closedSwitches, [&](const std::string& id) {
-        return std::ranges::find(schematic.circuit().components, id, &Component::id) ==
-               schematic.circuit().components.end();
-    });
+    const auto isDeleted = [&](const std::string& id) { return findComponent(id) == nullptr; };
+    std::erase_if(closedSwitches, isDeleted);
+    std::erase_if(movedWipers, [&](const auto& moved) { return isDeleted(moved.first); });
 }
 
 void Session::Content::publish(Event event) const

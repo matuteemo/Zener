@@ -3,6 +3,7 @@ add_library(ui STATIC
     include/zener/ui/ParameterDialog.hpp
     include/zener/ui/SchematicCanvas.hpp
     include/zener/ui/SignalPlot.hpp
+    src/CanvasOperation.cpp
     src/CircuitPainter.cpp
     src/EngineeringText.cpp
     src/Grid.cpp
@@ -11,10 +12,12 @@ add_library(ui STATIC
     src/MainWindow.cpp
     src/NetColors.cpp
     src/ParameterDialog.cpp
+    src/ReferenceText.cpp
     src/References.cpp
     src/SchematicCanvas.cpp
     src/SignalChoices.cpp
     src/SignalPlot.cpp
+    src/SymbolDrawings.cpp
     src/Symbols.cpp)
 set_target_properties(ui PROPERTIES AUTOMOC ON)
 set_source_files_properties(${CMAKE_CURRENT_BINARY_DIR}/ui_autogen/mocs_compilation.cpp PROPERTIES
@@ -27,6 +30,7 @@ zener_add_gtest(WiringCanvasTests
     SOURCES
         tests/WiringCanvasDrawingTests.cpp
         tests/WiringCanvasEditingTests.cpp
+        tests/WiringCanvasOperationTests.cpp
         tests/WiringCanvasSelectionTests.cpp
         tests/WiringCanvasSimulationTests.cpp
         tests/WiringCanvasTests.cpp
@@ -52,6 +56,14 @@ zener_add_gtest(MainWindowTests
     LIBRARIES ui GTest::gmock
     ENVIRONMENT QT_QPA_PLATFORM=offscreen DISPLAY= WAYLAND_DISPLAY=)
 qt_import_plugins(MainWindowTests INCLUDE Qt6::QOffscreenIntegrationPlugin)
+
+zener_add_gtest(ShippedComponentUiTests
+    SOURCES tests/ComponentMenuTests.cpp tests/ShippedComponentCanvasTests.cpp
+    LIBRARIES ui library schematic GTest::gmock
+    ENVIRONMENT QT_QPA_PLATFORM=offscreen DISPLAY= WAYLAND_DISPLAY=)
+qt_import_plugins(ShippedComponentUiTests INCLUDE Qt6::QOffscreenIntegrationPlugin)
+target_compile_definitions(ShippedComponentUiTests PRIVATE
+    ZENER_LIBRARY_DIR="${PROJECT_SOURCE_DIR}/assets/library")
 
 zener_add_gtest(LiveWindowTests
     SOURCES tests/LiveWindowTests.cpp

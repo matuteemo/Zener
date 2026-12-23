@@ -1,0 +1,18 @@
+{
+  "id": "pmos",
+  "pins": [
+    { "name": "drain", "position": { "x": 2540000, "y": 5080000 } },
+    { "name": "gate", "position": { "x": -5080000, "y": 0 } },
+    { "name": "source", "position": { "x": 2540000, "y": -5080000 } }
+  ],
+  "parameters": {
+    "threshold_voltage": 2,
+    "transconductance": 0.056,
+    "drain_resistance": 1.3
+  },
+  "positive": ["threshold_voltage", "transconductance", "drain_resistance"],
+  "model": [
+    "M{ref} {pin.drain} {pin.gate} {pin.source} {pin.source} M{ref}_model L=1e-6 W=1e-6",
+    ".model M{ref}_model PMOS(LEVEL=1 VTO=-{param.threshold_voltage} KP={param.transconductance} RD={param.drain_resistance} LAMBDA=0.01 IS=1e-14 CGSO=2e-5 CGDO=5e-6)"
+  ]
+}

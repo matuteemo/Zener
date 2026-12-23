@@ -72,8 +72,8 @@ TEST_F(NetlistCompilerTests, CircuitBecomesACompleteLiveNetlist)
 
     const auto netlist = compile();
 
-    EXPECT_THAT(netlist, ElementsAre("Zener", ".save none", "RR1 1 0 1000", "VV1 1 0 5", ".tran 20u 1e6 0 20u",
-                                     ".end"));
+    EXPECT_THAT(netlist, ElementsAre("Zener", ".save none", ".options method=gear", "RR1 1 0 1000", "VV1 1 0 5",
+                                     ".tran 20u 1e6 0 20u", ".end"));
 }
 
 TEST_F(NetlistCompilerTests, OrderOfPlacementDoesNotChangeTheNetlist)

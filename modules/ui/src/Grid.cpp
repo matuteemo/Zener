@@ -17,6 +17,13 @@ QPointF toScene(contracts::Point point)
     return {static_cast<double>(point.x) * pixelsPerNanometer, static_cast<double>(point.y) * pixelsPerNanometer};
 }
 
+contracts::Point toCircuit(QPointF scenePoint)
+{
+    constexpr double nanometersPerPixel = static_cast<double>(gridPitch) / static_cast<double>(pixelsPerPitch);
+    return {.x = std::llround(scenePoint.x() * nanometersPerPixel),
+            .y = std::llround(scenePoint.y() * nanometersPerPixel)};
+}
+
 contracts::Point closestGridPoint(QPointF scenePoint)
 {
     const auto steps = scenePoint / pixelsPerPitch;

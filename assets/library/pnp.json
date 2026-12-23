@@ -1,0 +1,19 @@
+{
+  "id": "pnp",
+  "pins": [
+    { "name": "collector", "position": { "x": 2540000, "y": 5080000 } },
+    { "name": "base", "position": { "x": -5080000, "y": 0 } },
+    { "name": "emitter", "position": { "x": 2540000, "y": -5080000 } }
+  ],
+  "parameters": {
+    "current_gain": 180,
+    "saturation_current": 1.41e-15,
+    "early_voltage": 18.7,
+    "knee_current": 0.08
+  },
+  "positive": ["current_gain", "saturation_current", "early_voltage", "knee_current"],
+  "model": [
+    "Q{ref} {pin.collector} {pin.base} {pin.emitter} Q{ref}_model",
+    ".model Q{ref}_model PNP(IS={param.saturation_current} BF={param.current_gain} VAF={param.early_voltage} IKF={param.knee_current} RB=10 RC=2.5 BR=4.977 CJE=8.063e-12 MJE=0.3677 CJC=9.728e-12 MJC=0.5776 TF=1.793e-10 TR=3.342e-8)"
+  ]
+}

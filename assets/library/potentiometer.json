@@ -1,0 +1,16 @@
+{
+  "id": "potentiometer",
+  "pins": [
+    { "name": "1", "position": { "x": -5080000, "y": 0 } },
+    { "name": "wiper", "position": { "x": 0, "y": -5080000 } },
+    { "name": "2", "position": { "x": 5080000, "y": 0 } }
+  ],
+  "parameters": { "resistance": 10000 },
+  "positive": ["resistance"],
+  "model": [
+    "V{ref}_control {ref}_control 0 dc 0 external",
+    "B{ref}_first {pin.1} {pin.wiper} I=V({pin.1},{pin.wiper})/(1+{param.resistance}*min(max(V({ref}_control),0),1))",
+    "B{ref}_last {pin.wiper} {pin.2} I=V({pin.wiper},{pin.2})/(1+{param.resistance}*(1-min(max(V({ref}_control),0),1)))"
+  ],
+  "wiper": "V{ref}_control"
+}

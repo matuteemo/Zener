@@ -1,0 +1,28 @@
+{
+  "id": "op_amp",
+  "pins": [
+    { "name": "non_inverting", "position": { "x": -7620000, "y": 2540000 } },
+    { "name": "inverting", "position": { "x": -7620000, "y": -2540000 } },
+    { "name": "output", "position": { "x": 7620000, "y": 0 } },
+    { "name": "positive_supply", "position": { "x": 0, "y": -7620000 } },
+    { "name": "negative_supply", "position": { "x": 0, "y": 7620000 } }
+  ],
+  "parameters": {
+    "gain": 100000,
+    "bandwidth": 1000000.0,
+    "slew_rate": 500000.0,
+    "input_offset_voltage": 0.002,
+    "input_resistance": 1000000000.0,
+    "output_resistance": 100
+  },
+  "positive": ["gain", "bandwidth", "slew_rate", "input_resistance", "output_resistance"],
+  "model": [
+    "R{ref}_input {pin.non_inverting} {pin.inverting} {param.input_resistance}",
+    "B{ref}_input 0 {ref}_p I={param.slew_rate}*1e-9*tanh(6.283185307*{param.bandwidth}*(V({pin.non_inverting},{pin.inverting})+{param.input_offset_voltage})/{param.slew_rate})",
+    "R{ref}_pole {ref}_p 0 '{param.gain}/(6.283185307*{param.bandwidth}*1e-9)'",
+    "C{ref}_pole {ref}_p 0 1e-9",
+    "B{ref}_limit {ref}_p 0 I={param.slew_rate}*1e-6*(max(V({ref}_p)-V({pin.positive_supply}),0)-max(V({pin.negative_supply})-V({ref}_p),0))",
+    "B{ref}_output {ref}_o 0 V=min(max(V({ref}_p),V({pin.negative_supply})),max(V({pin.positive_supply}),V({pin.negative_supply})))",
+    "R{ref}_output {ref}_o {pin.output} {param.output_resistance}"
+  ]
+}

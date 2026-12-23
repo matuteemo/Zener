@@ -13,6 +13,7 @@
 #include <optional>
 #include <set>
 #include <string>
+#include <string_view>
 #include <vector>
 
 class QPainter;
@@ -44,6 +45,8 @@ protected:
     void mouseDoubleClickEvent(QMouseEvent* event) override;
     void wheelEvent(QWheelEvent* event) override;
     void keyPressEvent(QKeyEvent* event) override;
+    void keyReleaseEvent(QKeyEvent* event) override;
+    void focusOutEvent(QFocusEvent* event) override;
 
 private:
     struct Placement {
@@ -58,17 +61,29 @@ private:
     bool isSimulating() const;
     void cancelGestures();
     void toggleSwitch(const std::string& id);
-    void toggleSelectedSwitches();
+    void operateSelectedSwitches();
+    bool startOperation(const QMouseEvent& event);
+    bool finishOperation();
+    void holdButton(const std::string& id);
+    void releaseButtons();
+    void moveWiperTo(QPointF viewPosition);
+    bool stepSelectedWipers(double step);
+    void setWiper(const std::string& id, double position);
+    double shownWiper(const std::string& id) const;
+    bool isOfType(const std::string& id, std::string_view libraryId) const;
     std::optional<QRectF> selectionBox() const;
     contracts::Point dragOffset() const;
     void startDrag();
     void moveSelection();
+    contracts::Circuit circuitWithDraggedReference() const;
+    void moveReference();
     void deleteSelection();
     void requestEditionAt(QPointF viewPosition);
     void drawPreview(QPainter& painter) const;
     void clickAt(QPointF viewPosition, bool addToSelection);
     void operateAt(QPointF viewPosition);
     void selectAt(QPointF viewPosition);
+    void selectReferenceAt(QPointF viewPosition);
     void toggleAt(QPointF viewPosition);
     void selectInside(const QRectF& box, bool addToSelection);
     void placeAt(contracts::Point point);
@@ -81,6 +96,9 @@ private:
     std::optional<Placement> placement;
     std::vector<contracts::Point> wirePoints;
     std::set<std::string> selected;
+    std::set<std::string> heldButtons;
+    std::optional<std::string> draggedWiper;
+    std::optional<std::string> draggedReference;
     std::optional<QPointF> mouse;
     std::optional<QPointF> pressed;
     std::optional<QPointF> grabbed;

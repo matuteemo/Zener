@@ -116,7 +116,14 @@ private:
           .positive = {{"nominal_current"}},
           .model = {"V{ref}_sense {pin.anode} {pin.cathode} 0"},
           .current = "V{ref}_sense",
-          .light = {{.source = "V{ref}_sense", .nominal_current = 0.02}}}}};
+          .light = {{.source = "V{ref}_sense", .nominal_current = 0.02}}}},
+        {"potentiometer",
+         {.id = "potentiometer",
+          .pins = {{.name = "1", .position = at(-2, 0)},
+                   {.name = "wiper", .position = at(0, -2)},
+                   {.name = "2", .position = at(2, 0)}},
+          .model = {"V{ref}_control {ref}_control 0 dc 0 external"},
+          .wiper = "V{ref}_control"}}};
 };
 
 class FakeSimulator final : public contracts::ISimulator {

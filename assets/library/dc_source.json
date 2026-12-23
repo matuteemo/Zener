@@ -7,7 +7,7 @@
   "parameters": { "voltage": 5, "internal_resistance": 0.1 },
   "positive": ["internal_resistance"],
   "model": [
-    "V{ref} {ref}_ideal {pin.negative} {param.voltage}",
+    "V{ref} {ref}_ideal {pin.negative} PWL(0 0 1e-4 {param.voltage})",
     "R{ref}_internal {ref}_ideal {pin.positive} {param.internal_resistance}"
   ],
   "current": "V{ref}"

@@ -69,6 +69,9 @@ void validatePlaceholders(const ComponentDescriptor& descriptor)
     if (descriptor.control) {
         check(*descriptor.control);
     }
+    if (descriptor.wiper) {
+        check(*descriptor.wiper);
+    }
     if (descriptor.current) {
         check(*descriptor.current);
     }

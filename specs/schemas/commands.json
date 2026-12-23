@@ -12,7 +12,8 @@
     { "$ref": "#/definitions/PauseSimulation" },
     { "$ref": "#/definitions/ResumeSimulation" },
     { "$ref": "#/definitions/StopSimulation" },
-    { "$ref": "#/definitions/SetSwitch" }
+    { "$ref": "#/definitions/SetSwitch" },
+    { "$ref": "#/definitions/SetWiper" }
   ],
   "definitions": {
     "Point": {
@@ -81,7 +82,7 @@
       "additionalProperties": false
     },
     "SetParameters": {
-      "description": "Changes parameters of a component.",
+      "description": "Changes the reference of a component, the place of its text or its parameters.",
       "type": "object",
       "properties": {
         "type": { "const": "set_parameters" },
@@ -90,7 +91,9 @@
           "description": "Values in SI units without prefixes. A parameter that is not listed keeps its value.",
           "type": "object",
           "additionalProperties": { "type": "number" }
-        }
+        },
+        "reference": { "type": "string" },
+        "reference_offset": { "$ref": "#/definitions/Point" }
       },
       "required": ["type", "component_id", "parameters"],
       "additionalProperties": false
@@ -136,6 +139,20 @@
         "closed": { "type": "boolean" }
       },
       "required": ["type", "component_id", "closed"],
+      "additionalProperties": false
+    },
+    "SetWiper": {
+      "description": "Moves the wiper of a potentiometer.",
+      "type": "object",
+      "properties": {
+        "type": { "const": "set_wiper" },
+        "component_id": { "type": "string", "format": "uuid" },
+        "position": {
+          "description": "From 0, at the first pin, to 1, at the last pin.",
+          "type": "number"
+        }
+      },
+      "required": ["type", "component_id", "position"],
       "additionalProperties": false
     }
   }

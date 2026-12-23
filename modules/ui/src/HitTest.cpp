@@ -4,7 +4,6 @@
 #include "Symbols.hpp"
 
 #include <QPolygonF>
-#include <QTransform>
 
 #include <algorithm>
 #include <ranges>
@@ -20,8 +19,7 @@ using contracts::Wire;
 
 QRectF bodyOf(const Component& component)
 {
-    const auto turn = QTransform().rotate(static_cast<double>(component.rotation));
-    return turn.mapRect(bodyArea(component.library_id)).translated(toScene(component.position));
+    return turnedBody(symbolOf(component.library_id), component.rotation).translated(toScene(component.position));
 }
 
 bool passesThrough(const Wire& wire, Point point)

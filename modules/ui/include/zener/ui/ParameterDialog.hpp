@@ -25,7 +25,9 @@ private:
     void updateAccept();
 
     std::string componentId;
+    std::string originalReference;
     std::map<std::string, double> original;
+    QLineEdit* referenceField;
     std::map<std::string, QLineEdit*> fields;
     QPushButton* acceptButton;
 };

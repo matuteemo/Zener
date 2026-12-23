@@ -1,0 +1,192 @@
+#pragma once
+
+#include <zener/contracts/ISimulator.hpp>
+#include <zener/contracts/Placeholders.hpp>
+#include <zener/contracts/TextComparison.hpp>
+#include <zener/library/ComponentLibrary.hpp>
+#include <zener/schematic/Connectivity.hpp>
+#include <zener/schematic/NetlistCompiler.hpp>
+#include <zener/sim/SimClient.hpp>
+
+#include <gtest/gtest.h>
+
+#include <algorithm>
+#include <chrono>
+#include <cstddef>
+#include <cstdint>
+#include <limits>
+#include <map>
+#include <optional>
+#include <stdexcept>
+#include <string>
+#include <string_view>
+#include <thread>
+#include <utility>
+#include <vector>
+
+namespace zener::real_components {
+
+using Node = std::int64_t;
+using Parameters = std::map<std::string, double>;
+using Trace = std::vector<contracts::Sample>;
+
+struct Part {
+    std::string reference;
+    std::string libraryId;
+    std::vector<Node> nodes;
+    Parameters parameters{};
+};
+
+struct InputChange {
+    double time{};
+    std::string source;
+    double value{};
+};
+
+inline double valueAt(const Trace& trace, double time)
+{
+    const auto found = std::ranges::find_if(trace, [time](const auto& sample) { return sample.time >= time; });
+    if (found == trace.end()) {
+        ADD_FAILURE() << "the run has no sample after " << time << " s";
+        return std::numeric_limits<double>::quiet_NaN();
+    }
+    return found->value;
+}
+
+inline Trace after(const Trace& trace, double time)
+{
+    Trace kept;
+    std::ranges::copy_if(trace, std::back_inserter(kept), [time](const auto& sample) { return sample.time >= time; });
+    if (kept.empty()) {
+        ADD_FAILURE() << "the run has no sample after " << time << " s";
+        kept.push_back({.time = time, .value = std::numeric_limits<double>::quiet_NaN()});
+    }
+    return kept;
+}
+
+inline double highest(const Trace& trace)
+{
+    return std::ranges::max_element(trace, {}, &contracts::Sample::value)->value;
+}
+
+inline double lowest(const Trace& trace)
+{
+    return std::ranges::min_element(trace, {}, &contracts::Sample::value)->value;
+}
+
+inline double amplitudeAfter(const Trace& trace, double time)
+{
+    const auto kept = after(trace, time);
+    return (highest(kept) - lowest(kept)) / 2.0;
+}
+
+inline std::vector<double> risesThrough(const Trace& trace, double level)
+{
+    std::vector<double> times;
+    for (std::size_t index = 1; index < trace.size(); ++index) {
+        if (trace[index - 1].value < level && trace[index].value >= level) {
+            times.push_back(trace[index].time);
+        }
+    }
+    return times;
+}
+
+class CircuitRun : public ::testing::Test {
+protected:
+    void run(const std::vector<Part>& parts, double seconds, std::vector<InputChange> changes = {})
+    {
+        const auto circuit = connect(parts);
+        nameNodes(parts, circuit);
+        sim::SimClient client{ZENER_SPICE_WORKER_PATH, schematic::compileNetlist(circuit, library)};
+        const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds{60};
+        double reached = 0.0;
+        while (reached < seconds && client.state() == sim::ipc::RunState::Running) {
+            ASSERT_LT(std::chrono::steady_clock::now(), deadline) << "only " << reached << " s were simulated";
+            for (const auto& sample : client.poll()) {
+                traces[nameOf(client, sample.channelId)].push_back({.time = sample.simTimeSeconds, .value = sample.value});
+                reached = std::max(reached, sample.simTimeSeconds);
+            }
+            while (!changes.empty() && changes.front().time <= reached) {
+                client.setInput(changes.front().source, changes.front().value);
+                changes.erase(changes.begin());
+            }
+            std::this_thread::sleep_for(std::chrono::milliseconds{1});
+        }
+        ASSERT_GE(reached, seconds) << client.lastError();
+    }
+
+    const Trace& voltage(Node node) const
+    {
+        const auto& name = nodeNames.at(node);
+        return find({name, "V(" + name + ")"});
+    }
+
+    const Trace& current(const std::string& reference) const { return find({currentSources.at(reference) + "#branch"}); }
+
+private:
+    static std::string nameOf(const sim::SimClient& client, std::uint32_t channelId)
+    {
+        const auto channel = std::ranges::find(client.channels(), channelId, &sim::ipc::Channel::id);
+        return channel == client.channels().end() ? std::string{} : channel->name;
+    }
+
+    const Trace& find(const std::vector<std::string>& names) const
+    {
+        for (const auto& [channel, trace] : traces) {
+            for (const auto& name : names) {
+                if (contracts::equalIgnoringCase(channel, name)) {
+                    return trace;
+                }
+            }
+        }
+        throw std::runtime_error("the run has no channel " + names.front());
+    }
+
+    contracts::Circuit connect(const std::vector<Part>& parts)
+    {
+        contracts::Circuit circuit;
+        for (const auto& part : parts) {
+            const auto descriptor = library.resolve(part.libraryId);
+            if (!descriptor) {
+                throw std::runtime_error("the library has no " + part.libraryId);
+            }
+            auto parameters = part.parameters;
+            parameters.insert(descriptor->parameters.begin(), descriptor->parameters.end());
+            auto pins = descriptor->pins;
+            for (std::size_t pin = 0; pin < pins.size(); ++pin) {
+                pins[pin].position = {.x = part.nodes.at(pin), .y = 0};
+            }
+            if (descriptor->current) {
+                currentSources[part.reference] =
+                    contracts::replacePlaceholders(*descriptor->current, [&](std::string_view name) {
+                        return name == "ref" ? std::optional{part.reference} : std::nullopt;
+                    });
+            }
+            circuit.components.push_back({.library_id = part.libraryId,
+                                          .reference = part.reference,
+                                          .parameters = std::move(parameters),
+                                          .pins = std::move(pins)});
+        }
+        circuit.components.push_back(
+            {.library_id = "ground", .reference = "GND1", .pins = {{.name = "gnd", .position = {}}}});
+        return circuit;
+    }
+
+    void nameNodes(const std::vector<Part>& parts, const contracts::Circuit& circuit)
+    {
+        const auto nets = schematic::findNets(circuit);
+        const auto names = schematic::nameNets(circuit);
+        for (std::size_t part = 0; part < parts.size(); ++part) {
+            for (std::size_t pin = 0; pin < parts[part].nodes.size(); ++pin) {
+                nodeNames[parts[part].nodes[pin]] = names.at(nets.componentPins.at(part).at(pin));
+            }
+        }
+    }
+
+    const library::ComponentLibrary library{ZENER_COMPONENTS_DIR};
+    std::map<std::string, Trace> traces;
+    std::map<Node, std::string> nodeNames;
+    std::map<std::string, std::string> currentSources;
+};
+
+}
