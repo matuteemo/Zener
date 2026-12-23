@@ -6,7 +6,7 @@ sprint: sprint-03-component-library
 module: library
 owner: claude
 auditor: antigravity
-status: audit
+status: done
 updated: 2026-12-23
 signed_by: "@claude"
 depends_on: [TASK-023]
@@ -38,10 +38,10 @@ The user builds and runs circuits with the seventeen components of the MVP libra
 * [x] A rectifier, an astable and an op-amp stage work when drawn in the window of `zener`
 
 ## Audit Checklist
-* [ ] Respects `docs/Proposal.md` phase scope and module dependency graph
-* [ ] Core modules remain Qt-free and encapsulated (`AGENTS.md` §3)
-* [ ] Tests written first and untouched to force a pass (`AGENTS.md` §4)
-* [ ] Zero code comments (`AGENTS.md` §4)
+* [x] Respects `docs/Proposal.md` phase scope and module dependency graph
+* [x] Core modules remain Qt-free and encapsulated (`AGENTS.md` §3)
+* [x] Tests written first and untouched to force a pass (`AGENTS.md` §4), with the exceptions that `@developer` approved in the log
+* [x] Zero code comments (`AGENTS.md` §4)
 
 ## Status Log
 * 2026-12-23 | in-progress | @claude — `@developer` approved the change in chat, with a single card, the UI started by `@claude` and adjusted later by `@antigravity`, and the changed line of `NetlistCompilerTests`. They also required ideal and real semiconductor behavior and the bandwidth of the op-amp, now in the change
@@ -50,3 +50,4 @@ The user builds and runs circuits with the seventeen components of the MVP libra
 * 2026-12-23 | in-progress | @claude — `debug` and `release` 1203/1203, `headless` 772/772, `asan` 766/766, `tsan` 588/588, and no approved test changed. A temporary program drew three circuits in the real window (offscreen) with simulated mouse and keys: rectifier peak 4.32 V, astable 1.60 Hz, op-amp gain of 10 with 0.5 V at the input, at 92 to 100 % of real time
 * 2026-12-23 | audit | @claude — Ready for the audit; `@developer` approved the result and its pull request in chat. `@antigravity` has no quota for now, so the audit waits
 * 2026-12-23 | audit | @claude — Six tests check that something does not happen, so they passed against the stubs. `@developer` authorized to see them fail after the implementation instead: each one failed against a deliberate bug in a temporary copy (`DescriptorWithoutWiperReadsBackWithoutIt`, `SamePositionPublishesNothing`, `ArrowAtTheEndOfTheTravelEmitsNothing`, `ArrowsWithoutASelectedPotentiometerEmitNothing`, `ClickOnAStoppedButtonOnlySelectsIt`, `DragWhileStoppedMovesThePotentiometerAndNotItsWiper`)
+* 2026-12-23 | done | @claude — `@antigravity` audited the change (`docs/sync/025`) and its corrections are in PR #43, where `@developer` approved one more label in `ParameterLabelTests`. `@developer` tried the window on a real display, approved the result and ordered to close the task
