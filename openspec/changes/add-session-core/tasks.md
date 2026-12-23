@@ -1,6 +1,6 @@
 # Tasks
 
-Scope, acceptance criteria and audit checklists live in the backlog cards `TASK-015` to `TASK-021`; this list only orders the work. Decisions D1 to D14 are in `design.md`.
+Scope, acceptance criteria and audit checklists live in the backlog cards `TASK-015` to `TASK-021`; this list only orders the work. Decisions D1 to D17 are in `design.md`.
 
 ## 1. Backlog
 
@@ -40,9 +40,10 @@ Scope, acceptance criteria and audit checklists live in the backlog cards `TASK-
 
 ## 7. TASK-020: session
 
-- [ ] 7.1 Write `SessionTests` with a fake simulator and `LiveCircuitTests` with the real worker, the shipped library and the sample circuit. Verify they build and fail
-- [ ] 7.2 Stop until `@developer` approves the tests of 7.1 in chat, and record the approval in the `TASK-020` status log
-- [ ] 7.3 Implement `ISession` and `Session` (D8, D13) and write the sample circuit (D10, D12). Verify that a file that links only `session` cannot include a header of `schematic`, `library` or `sim`, and that both suites pass under `headless` and `asan`, and `SessionTests` under `tsan`
+- [x] 7.1 Write `SessionTests` with a fake simulator and `LiveCircuitTests` with the real worker, the shipped library and the sample circuit, and the case of `UnknownElement` in `CircuitEditingTests` (D15, D16). Verify they build and fail
+- [x] 7.2 Stop until `@developer` approves the tests of 7.1 in chat, and record the approval in the `TASK-020` status log
+- [x] 7.3 Move the text comparison to `contracts` and add `UnknownElement` (D16), implement `ISession` and `Session` (D8, D13, D15) and write the sample circuit (D10, D12). Verify that a file that links only `session` cannot include a header of `schematic`, `library` or `sim`, and that both suites pass under `headless` and `asan`, and `SessionTests` under `tsan`
+- [x] 7.4 Repeat the measurements of D17 through `Session`, record the results in `design.md` and stop if one misses its limit, so `@developer` decides
 
 ## 8. Integration checks
 

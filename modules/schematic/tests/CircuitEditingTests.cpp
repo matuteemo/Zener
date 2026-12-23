@@ -4,6 +4,7 @@
 #include <zener/schematic/InvalidCircuit.hpp>
 #include <zener/schematic/NetlistCompiler.hpp>
 #include <zener/schematic/Schematic.hpp>
+#include <zener/schematic/UnknownElement.hpp>
 
 #include <gmock/gmock.h>
 #include <gtest/gtest.h>
@@ -30,6 +31,7 @@ using zener::schematic::compileNetlist;
 using zener::schematic::findNets;
 using zener::schematic::InvalidCircuit;
 using zener::schematic::Schematic;
+using zener::schematic::UnknownElement;
 using zener::schematic::samples::horizontalPins;
 using zener::schematic::samples::placement;
 using zener::schematic::samples::upperCaseUuid;
@@ -323,6 +325,13 @@ TEST_F(CircuitEditingTests, ElementsAreFoundInAnyLetterCase)
     ASSERT_EQ(schematic.circuit().components.size(), 1U);
     EXPECT_EQ(schematic.circuit().components.front().position, at(0, 2));
     EXPECT_DOUBLE_EQ(schematic.circuit().components.front().parameters.at("resistance"), 47.0);
+}
+
+TEST_F(CircuitEditingTests, EditionOfAnElementThatDoesNotExistThrowsUnknownElement)
+{
+    EXPECT_THROW(schematic.move({.element_ids = {uuid(absent)}, .offset = at(1, 0)}), UnknownElement);
+    EXPECT_THROW(schematic.remove({.element_ids = {uuid(absent)}}), UnknownElement);
+    EXPECT_THROW(schematic.change({.component_id = uuid(absent), .parameters = {}}), UnknownElement);
 }
 
 struct RejectedEdition {

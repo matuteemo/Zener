@@ -1,0 +1,57 @@
+#pragma once
+
+#include <zener/schematic/Schematic.hpp>
+#include <zener/session/Session.hpp>
+
+#include <functional>
+#include <memory>
+#include <optional>
+#include <set>
+#include <string>
+#include <vector>
+
+namespace zener::session {
+
+using Listener = std::function<void(const Event&)>;
+
+struct Rejection {
+    std::string code;
+    std::string message;
+};
+
+struct Session::Content {
+    Content(const contracts::IComponentResolver& componentResolver, contracts::ISimulator& usedSimulator);
+
+    void apply(const contracts::PlaceComponent& command);
+    void apply(const contracts::AddWire& command);
+    void apply(const contracts::MoveElements& command);
+    void apply(const contracts::DeleteElements& command);
+    void apply(const contracts::SetParameters& command);
+    void apply(const contracts::StartSimulation& command);
+    void apply(const contracts::PauseSimulation& command);
+    void apply(const contracts::ResumeSimulation& command);
+    void apply(const contracts::StopSimulation& command);
+    void apply(const contracts::SetSwitch& command);
+
+    void publishStateChange();
+    double brightnessOf(const contracts::Component& component, const contracts::Light& light) const;
+
+    const contracts::IComponentResolver& resolver;
+    contracts::ISimulator& simulator;
+    schematic::Schematic schematic;
+    contracts::SimulationState publishedState;
+    std::set<std::string> closedSwitches{};
+    std::vector<std::weak_ptr<const Listener>> listeners{};
+
+private:
+    void edit(const std::string& code, const std::function<void()>& edition);
+    void requireInactive() const;
+    std::vector<std::string> compile() const;
+    const contracts::Component& requireSwitch(const std::string& id) const;
+    std::optional<std::string> controlOf(const contracts::Component& component) const;
+    void operate(const contracts::Component& component, bool closed);
+    void forgetDeletedSwitches();
+    void publish(Event event) const;
+};
+
+}
