@@ -1,0 +1,28 @@
+{
+  "id": "multimeter",
+  "pins": [
+    { "name": "ampere", "position": { "x": -5080000, "y": 7620000 } },
+    { "name": "common", "position": { "x": 0, "y": 7620000 } },
+    { "name": "volt_ohm", "position": { "x": 5080000, "y": 7620000 } }
+  ],
+  "parameters": { "input_resistance": 10000000, "shunt_resistance": 0.01 },
+  "positive": ["input_resistance", "shunt_resistance"],
+  "model": [
+    "R{ref}_v {pin.volt_ohm} {pin.common} {param.input_resistance}",
+    "E{ref}_v {ref}_v 0 {pin.volt_ohm} {pin.common} 1",
+    "V{ref}_shunt {pin.ampere} {ref}_s 0",
+    "R{ref}_shunt {ref}_s {pin.common} {param.shunt_resistance}",
+    "V{ref}_control {ref}_control 0 dc 0 external",
+    "B{ref}_test {pin.common} {ref}_t I=V({ref}_control)*(1-V({pin.volt_ohm},{pin.common}))*1e-4",
+    "V{ref}_test {ref}_t {pin.volt_ohm} 0",
+    "R{ref}_leak {pin.common} 0 1e12"
+  ],
+  "open_pins": ["ampere", "volt_ohm"],
+  "grounded_pins": ["common"],
+  "instrument": {
+    "kind": "multimeter",
+    "voltages": ["{ref}_v"],
+    "currents": ["V{ref}_shunt", "V{ref}_test"],
+    "test_source": "V{ref}_control"
+  }
+}

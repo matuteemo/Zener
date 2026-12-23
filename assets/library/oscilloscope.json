@@ -1,0 +1,24 @@
+{
+  "id": "oscilloscope",
+  "pins": [
+    { "name": "channel_1", "position": { "x": -7620000, "y": -2540000 } },
+    { "name": "channel_2", "position": { "x": -7620000, "y": 2540000 } },
+    { "name": "reference", "position": { "x": 0, "y": 7620000 } }
+  ],
+  "parameters": { "input_resistance": 10000000 },
+  "positive": ["input_resistance"],
+  "model": [
+    "R{ref}_1 {pin.channel_1} {pin.reference} {param.input_resistance}",
+    "E{ref}_1 {ref}_1 0 {pin.channel_1} {pin.reference} 1",
+    "R{ref}_2 {pin.channel_2} {pin.reference} {param.input_resistance}",
+    "E{ref}_2 {ref}_2 0 {pin.channel_2} {pin.reference} 1",
+    "R{ref}_leak {pin.reference} 0 1e12"
+  ],
+  "open_pins": ["channel_1", "channel_2"],
+  "grounded_pins": ["reference"],
+  "instrument": {
+    "kind": "oscilloscope",
+    "voltages": ["{ref}_1", "{ref}_2"],
+    "currents": []
+  }
+}

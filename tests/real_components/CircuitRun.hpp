@@ -121,6 +121,9 @@ protected:
         return find({name, "V(" + name + ")"});
     }
 
+    const Trace& node(const std::string& name) const { return find({name}); }
+    const Trace& branch(const std::string& source) const { return find({source + "#branch"}); }
+
     const Trace& current(const std::string& reference) const { return find({currentSources.at(reference) + "#branch"}); }
 
 private:

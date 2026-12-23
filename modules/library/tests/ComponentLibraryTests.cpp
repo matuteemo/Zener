@@ -199,4 +199,47 @@ INSTANTIATE_TEST_SUITE_P(
                           "'resistance'"}),
     [](const auto& test) { return test.param.name; });
 
+class InstrumentLibraryTests : public ComponentLibraryTests,
+                               public ::testing::WithParamInterface<InvalidDescriptor> {};
+
+ComponentDescriptor probe()
+{
+    auto descriptor = lamp("probe");
+    descriptor.open_pins = {{"1"}};
+    descriptor.grounded_pins = {{"2"}};
+    descriptor.instrument = {.kind = "multimeter",
+                             .voltages = {"{ref}_v"},
+                             .currents = {"V{ref}_sense"},
+                             .test_source = "V{ref}_control"};
+    return descriptor;
+}
+
+TEST_P(InstrumentLibraryTests, InvalidInstrumentFailsNamingTheFileAndTheCulprit)
+{
+    auto descriptor = probe();
+    write("probe.json", toJson(descriptor));
+    const auto validMessage = loadingError();
+    GetParam().damage(descriptor);
+    write("probe.json", toJson(descriptor));
+
+    const auto message = loadingError();
+
+    EXPECT_EQ(validMessage, "loaded");
+    EXPECT_THAT(message, HasSubstr("probe.json"));
+    EXPECT_THAT(message, HasSubstr(GetParam().culprit));
+}
+
+INSTANTIATE_TEST_SUITE_P(
+    EveryRule, InstrumentLibraryTests,
+    ::testing::Values(
+        InvalidDescriptor{"UnknownOpenPin", [](auto& broken) { broken.open_pins = {{"chanel_1"}}; }, "'chanel_1'"},
+        InvalidDescriptor{"UnknownGroundedPin", [](auto& broken) { broken.grounded_pins = {{"comon"}}; }, "'comon'"},
+        InvalidDescriptor{"UnknownPlaceholderInAVoltage",
+                          [](auto& broken) { broken.instrument->voltages = {"{part}_1"}; }, "part"},
+        InvalidDescriptor{"UnknownPlaceholderInACurrent",
+                          [](auto& broken) { broken.instrument->currents = {"V{pin.7}"}; }, "pin.7"},
+        InvalidDescriptor{"UnknownPlaceholderInTheTestSource",
+                          [](auto& broken) { broken.instrument->test_source = "V{pin.8}"; }, "pin.8"}),
+    [](const auto& test) { return test.param.name; });
+
 }

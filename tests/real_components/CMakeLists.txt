@@ -8,7 +8,7 @@ target_compile_definitions(RealComponentTests PRIVATE
     ZENER_SPICE_WORKER_PATH="$<TARGET_FILE:zener-spice-worker>")
 
 zener_add_gtest(ComponentCircuitTests
-    SOURCES OpAmpTests.cpp PassiveCircuitTests.cpp SemiconductorTests.cpp
+    SOURCES InstrumentCircuitTests.cpp OpAmpTests.cpp PassiveCircuitTests.cpp SemiconductorTests.cpp
     LABELS ngspice
     LIBRARIES library schematic sim)
 add_dependencies(ComponentCircuitTests zener-spice-worker)
