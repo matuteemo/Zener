@@ -2,9 +2,9 @@
 sprint: sprint-01b-sim-live-hardening
 title: "MVP Sprint 01b — Live Simulation Hardening & Real-time Mode"
 phase: mvp
-status: draft
-start_date: null
-end_date: null
+status: done
+start_date: 2026-12-22
+end_date: 2026-12-23
 updated: 2026-12-23
 signed_by: "@claude"
 ---
@@ -72,3 +72,4 @@ flowchart TD
 ## Status Log
 * 2026-12-21 | draft | @claude — Created on @developer order after PR #19 was merged, as a corrective sprint parallel to Sprint 02
 * 2026-12-23 | draft | @claude — The four tasks are `done` and `define-sim-module-spec` is archived, with @developer approval in chat
+* 2026-12-23 | done | @claude — Sprint closed on @developer order, with its audit resolved (`docs/sync/024`) and PR #35, PR #36 and PR #37 merged

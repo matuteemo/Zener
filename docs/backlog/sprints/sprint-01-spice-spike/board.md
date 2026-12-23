@@ -2,10 +2,10 @@
 sprint: sprint-01-spice-spike
 title: "MVP Sprint 01 — SPICE Worker Technical Spike & Reference Circuits"
 phase: mvp
-status: draft
-start_date: null
-end_date: null
-updated: 2026-12-21
+status: done
+start_date: 2026-12-05
+end_date: 2026-12-21
+updated: 2026-12-23
 signed_by: "@claude"
 ---
 
@@ -81,10 +81,11 @@ flowchart TD
 * [TASK-008](../../tasks/sprint-01-spice-spike/TASK-008-spike-report-and-sim-openspec.md) — Document SPICE spike findings and propose openspec/specs/sim/spec.md | owner: `claude` | auditor: `antigravity` | status: `done` (2026-12-21, @claude)
 
 ## Exit Criteria
-* [ ] All 10 tasks reach `done` with GTest suites passing under `headless` and `asan`; non-`ngspice` tests also under `tsan`
-* [ ] Cross-agent audits completed by `@antigravity`
-* [ ] Spike report and `openspec/changes/define-sim-module-spec/` approved by `@developer`
+* [x] All 10 tasks reach `done` with GTest suites passing under `headless` and `asan`; non-`ngspice` tests also under `tsan`
+* [x] Cross-agent audits completed by `@antigravity`
+* [x] Spike report and `openspec/changes/define-sim-module-spec/` approved by `@developer`
 
 ## Status Log
 * 2026-12-05 | draft | @antigravity — Sprint 01 drafted (pending @developer approval)
 * 2026-12-05 | draft | @claude — Revised after developer-approved audit; TASK-009 added
+* 2026-12-23 | done | @claude — Sprint closed on @developer order. Its ten tasks have been `done` since 2026-12-21, with their audits resolved (`docs/sync/004` to `docs/sync/007` and `docs/sync/009` to `docs/sync/014`). The last audited run passes 189 tests under `headless` and `asan`, and 124 under `tsan`
