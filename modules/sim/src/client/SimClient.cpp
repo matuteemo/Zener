@@ -104,10 +104,10 @@ SimClient::Worker SimClient::launch(const std::filesystem::path& executable, std
 SimClient::SimClient(Worker launched) : worker(std::move(launched)) {}
 
 SimClient::SimClient(const std::filesystem::path& executable, std::vector<std::string> netlist,
-                     std::size_t ringCapacity)
+                     std::size_t ringCapacity, std::vector<std::string> selectedChannels, ipc::Mode mode)
     : SimClient(launch(executable, ringCapacity))
 {
-    send(ipc::Start{std::move(netlist)});
+    send(ipc::Start{std::move(netlist), std::move(selectedChannels), mode});
 }
 
 SimClient::~SimClient()

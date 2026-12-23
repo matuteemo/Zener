@@ -1,5 +1,6 @@
 #include "ControlValidation.hpp"
 
+#include <algorithm>
 #include <cmath>
 #include <cstdint>
 #include <string>
@@ -11,6 +12,9 @@ void validate(const Start& message)
 {
     if (message.netlist.empty()) {
         throw InvalidMessage("start needs a netlist");
+    }
+    if (std::ranges::any_of(message.channels, &std::string::empty)) {
+        throw InvalidMessage("a selected channel needs a name");
     }
 }
 

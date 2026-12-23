@@ -86,6 +86,19 @@ inline Samples samplesOf(const SimClient& client, const Samples& samples, const 
     return selected;
 }
 
+inline long residentKilobytes(pid_t process)
+{
+    std::ifstream status("/proc/" + std::to_string(process) + "/status");
+    for (std::string field; status >> field;) {
+        if (field == "VmRSS:") {
+            long kilobytes = 0;
+            status >> kilobytes;
+            return kilobytes;
+        }
+    }
+    return 0;
+}
+
 inline double fundamentalAmplitude(const Samples& samples, double frequencyHertz, double fromSeconds)
 {
     const double angular = 2.0 * std::numbers::pi * frequencyHertz;

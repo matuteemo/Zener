@@ -45,8 +45,8 @@ Each task fills the last column with the same test that gave the baseline. Basel
 | :--- | :--- | :--- | :--- | :--- |
 | `TASK-011` | Home `.spiceinit` with `quit 3` | `WorkerIsolationTests` | the worker dies | exit code 0, right result |
 | `TASK-011` | Directory of a live worker | `LiveWorkerIsolationTests` | still on disk | deleted; 0 directories left by 400 runs stopped during their first 10 ms |
-| `TASK-012` | Resident memory at 10 s and 60 s, no `.save` lines | `WallClockMeasurementTests` | 35.5 MB, 152.7 MB | pending |
-| `TASK-012` | Same, three signals in `.save` | `WallClockMeasurementTests` | 27.7 MB, 105.8 MB | pending |
+| `TASK-012` | Resident memory at 10 s and 60 s, no `.save` lines | `WallClockMeasurementTests` | 35.5 MB, 152.7 MB | 11.8 MB, 11.8 MB |
+| `TASK-012` | Same, three signals in `.save` | `WallClockMeasurementTests` | 27.7 MB, 105.8 MB | 11.8 MB, 11.8 MB |
 | `TASK-013` | Longest step across a ramp, limit 2 us | `InputTransitionTests` | 100 us, no point inside | pending |
 | `TASK-013` | Worst RC error, *Accurate*, limit 2 % | `InputTransitionTests` | 4.8 % | pending |
 | `TASK-014` | Worst RC error with a 100 us step, limit 2 % | `RealTimeModeTests` | 28.0 % | pending |

@@ -19,7 +19,7 @@ public:
 
     LiveSession(sim::ipc::ShmRingBuffer samples, sim::ipc::ControlChannel channel, Terminate terminateProcess);
 
-    std::vector<std::string> start();
+    sim::ipc::Start start();
 
     void publishChannels(const sim::ipc::ChannelTable& table);
     void publishSample(const sim::ipc::StreamSample& sample) noexcept;

@@ -12,6 +12,7 @@
 #include <string_view>
 #include <utility>
 #include <variant>
+#include <vector>
 
 namespace zener::sim::ipc {
 
@@ -19,10 +20,39 @@ namespace {
 
 using nlohmann::json;
 
+constexpr std::array<std::pair<Mode, std::string_view>, 2> modeNames{{
+    {Mode::Accurate, "accurate"},
+    {Mode::RealTime, "real_time"},
+}};
+
+std::string_view nameOf(Mode mode)
+{
+    for (const auto& [candidate, name] : modeNames) {
+        if (candidate == mode) {
+            return name;
+        }
+    }
+    throw InvalidMessage("unknown simulation mode");
+}
+
+Mode modeNamed(std::string_view text)
+{
+    for (const auto& [mode, name] : modeNames) {
+        if (name == text) {
+            return mode;
+        }
+    }
+    throw InvalidMessage("unknown simulation mode '" + std::string(text) + "'");
+}
+
 json toJson(const Start& message)
 {
     validate(message);
-    return {{"type", "start"}, {"version", protocolVersion}, {"netlist", message.netlist}};
+    return {{"type", "start"},
+            {"version", protocolVersion},
+            {"netlist", message.netlist},
+            {"channels", message.channels},
+            {"mode", nameOf(message.mode)}};
 }
 
 json toJson(const Pause&)
@@ -92,21 +122,30 @@ void checkVersion(const json& version)
     }
 }
 
+std::vector<std::string> textListField(const json& object, const char* field)
+{
+    const auto& values = object.at(field);
+    if (!values.is_array()) {
+        throw InvalidMessage(std::string("'") + field + "' must be an array");
+    }
+    std::vector<std::string> texts;
+    for (const auto& value : values) {
+        if (!value.is_string()) {
+            throw InvalidMessage(std::string("every element of '") + field + "' must be a string");
+        }
+        texts.push_back(value.get<std::string>());
+    }
+    return texts;
+}
+
 ControlMessage decodeStart(const json& object)
 {
-    requireFields(object, {"type", "version", "netlist"});
-    checkVersion(object.at("version"));
-    const auto& lines = object.at("netlist");
-    if (!lines.is_array()) {
-        throw InvalidMessage("'netlist' must be an array");
+    if (object.contains("version")) {
+        checkVersion(object.at("version"));
     }
-    Start message;
-    for (const auto& line : lines) {
-        if (!line.is_string()) {
-            throw InvalidMessage("every netlist line must be a string");
-        }
-        message.netlist.push_back(line.get<std::string>());
-    }
+    requireFields(object, {"type", "version", "netlist", "channels", "mode"});
+    const Start message{textListField(object, "netlist"), textListField(object, "channels"),
+                        modeNamed(textField(object, "mode"))};
     validate(message);
     return message;
 }

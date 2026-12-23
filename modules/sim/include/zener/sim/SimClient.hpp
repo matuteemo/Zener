@@ -23,7 +23,8 @@ inline constexpr std::size_t defaultRingCapacity = 65536;
 class SimClient {
 public:
     SimClient(const std::filesystem::path& worker, std::vector<std::string> netlist,
-              std::size_t ringCapacity = defaultRingCapacity);
+              std::size_t ringCapacity = defaultRingCapacity, std::vector<std::string> selectedChannels = {},
+              ipc::Mode mode = ipc::Mode::Accurate);
     SimClient(const SimClient&) = delete;
     SimClient& operator=(const SimClient&) = delete;
     ~SimClient();

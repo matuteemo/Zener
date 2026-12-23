@@ -9,6 +9,7 @@
 #include <functional>
 #include <iostream>
 #include <map>
+#include <set>
 #include <span>
 #include <string_view>
 #include <utility>
@@ -79,6 +80,7 @@ int onExternalSource(double* value, double time, char* name, int, void* userData
 
 struct LivePlayback {
     LiveSession& live;
+    std::set<std::string, std::less<>> selection;
     std::map<std::string, Ramp, std::less<>> inputs;
     std::map<std::string, std::uint32_t, std::less<>> channelIds;
 };
@@ -90,6 +92,17 @@ int onLiveSource(double* value, double time, char* name, int, void* userData)
     return 0;
 }
 
+std::string unknownChannels(const LivePlayback& playback, const std::set<std::string, std::less<>>& known)
+{
+    std::string names;
+    for (const auto& name : playback.selection) {
+        if (!known.contains(name)) {
+            names += (names.empty() ? "'" : ", '") + name + "'";
+        }
+    }
+    return names;
+}
+
 int onLiveChannels(pvecinfoall plot, int, void* userData)
 {
     auto& playback = *static_cast<LivePlayback*>(userData);
@@ -97,13 +110,26 @@ int onLiveChannels(pvecinfoall plot, int, void* userData)
         playback.live.fail("expected exactly one analysis");
     }
     sim::ipc::ChannelTable table;
+    std::set<std::string, std::less<>> known;
     for (int index = 0; index < plot->veccount; ++index) {
         const std::string name = plot->vecs[index]->vecname;
-        if (name != "time") {
+        if (name == "time") {
+            continue;
+        }
+        const std::string comparable = lowercase(name);
+        known.insert(comparable);
+        if (playback.selection.empty() || playback.selection.contains(comparable)) {
             const auto id = static_cast<std::uint32_t>(index);
             table.channels.push_back({id, name});
             playback.channelIds.emplace(name, id);
         }
+    }
+    if (const auto missing = unknownChannels(playback, known); !missing.empty()) {
+        const std::string reason = "the circuit has no channel named " + missing;
+        if (table.channels.empty()) {
+            playback.live.fail(reason);
+        }
+        playback.live.reportError(reason);
     }
     playback.live.publishChannels(table);
     return 0;
@@ -264,12 +290,19 @@ std::optional<std::vector<SignalVector>> simulate(std::vector<std::string> netli
 
 void simulateLive(LiveSession& live)
 {
-    LivePlayback playback{live, {}, {}};
+    LivePlayback playback{live, {}, {}, {}};
     int identifier = 0;
     initialize(onLiveData, onLiveChannels, &playback);
     ngSpice_Init_Sync(onLiveSource, onLiveSource, nullptr, &identifier, &playback);
-    auto netlist = live.start();
-    if (!runNetlist(netlist)) {
+    auto request = live.start();
+    if (request.mode == sim::ipc::Mode::RealTime) {
+        live.fail("the real_time mode is not available");
+    }
+    for (const auto& channel : request.channels) {
+        playback.selection.insert(lowercase(channel));
+    }
+    request.netlist.insert(request.netlist.begin() + 1, ".save none");
+    if (!runNetlist(request.netlist)) {
         live.fail("the simulation failed: " + session.firstFatalLine);
     }
     if (playback.channelIds.empty()) {

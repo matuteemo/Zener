@@ -20,9 +20,9 @@ Scope, acceptance criteria and audit checklists live in the backlog cards `TASK-
 
 ## 4. TASK-012: bounded memory and channel selection
 
-- [ ] 4.1 Implement protocol version 2 with `channels` and `mode` (D4, D9). Verify `ControlProtocolTests` and `ControlChannelTests` pass under `headless` and `tsan`
-- [ ] 4.2 Implement `.save none` and the channel filter in the worker (D3, D4). The worker reports `real_time` as an error until group 6 (D9). Verify `LiveChannelTests`, `LiveMemoryTests` and every `WallClock` suite pass under `headless`
-- [ ] 4.3 Run the memory cases of the `measurement` label, record the results in `design.md` and commit the task
+- [x] 4.1 Implement protocol version 2 with `channels` and `mode` (D4, D9). Verify `ControlProtocolTests` and `ControlChannelTests` pass under `headless` and `tsan`
+- [x] 4.2 Implement `.save none` and the channel filter in the worker (D3, D4). The worker reports `real_time` as an error until group 6 (D9). Verify `LiveChannelTests`, `LiveMemoryTests` and every `WallClock` suite pass under `headless`
+- [x] 4.3 Run the memory cases of the `measurement` label, record the results in `design.md` and commit the task
 
 ## 5. TASK-013: step limit after an input change
 
