@@ -202,7 +202,7 @@ A live run SHALL execute in *Accurate* or *Real-time* mode, chosen at start, wit
 - **THEN** the *Real-time* run is faster, has no convergence abort, and its amplitudes at the op-amp output and at the internal node 30 sections into the ladder are within 5 % of those of the *Accurate* run
 
 #### Scenario: Light load
-- **WHEN** a circuit keeps up with the clock at a 20 us step
+- **WHEN** a circuit keeps within 1 ms of the clock at a 20 us step
 - **THEN** the timestep limit stays at 20 us
 
 ### Requirement: Real-time mode is best effort

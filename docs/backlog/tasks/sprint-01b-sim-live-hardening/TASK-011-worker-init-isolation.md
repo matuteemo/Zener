@@ -6,8 +6,8 @@ sprint: sprint-01b-sim-live-hardening
 module: sim
 owner: claude
 auditor: antigravity
-status: todo
-updated: 2026-12-21
+status: in-progress
+updated: 2026-12-22
 signed_by: "@claude"
 depends_on: ["TASK-008"]
 openspec: "define-sim-module-spec"
@@ -31,7 +31,7 @@ Stop `zener-spice-worker` from running the user's `~/.spiceinit`, and remove its
 
 ## Target Files
 * `modules/sim/src/worker/RunWorker.cpp`
-* `modules/sim/src/worker/SpiceWorkerEngine.hpp`
+* `modules/sim/src/worker/IsolatedDirectory.hpp`
 * `modules/sim/src/worker/SpiceWorkerEngine.cpp`
 * `modules/sim/tests/WorkerIsolationTests.cpp`
 * `modules/sim/tests/PasswordHomeOverride.cpp`
@@ -57,3 +57,4 @@ Write the tests before the code and stop until `@developer` approves them in cha
 
 ## Status Log
 * 2026-12-21 | todo | @claude — Created from group 2 of `openspec/changes/define-sim-module-spec/tasks.md`, on @developer order
+* 2026-12-22 | in-progress | @claude — `@developer` approved in chat the change `define-sim-module-spec`, its tests and the edits of existing tests, and ordered the implementation in one pull request with one commit for each task

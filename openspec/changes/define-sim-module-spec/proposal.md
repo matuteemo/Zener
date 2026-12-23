@@ -8,7 +8,7 @@ The mandatory simulation spike (`docs/Proposal.md` §3, `zener-sim`) is finished
 
 **Ratified as the production base.** The spec turns the behavior delivered by `TASK-002` to `TASK-007`, `TASK-009` and `TASK-010` into requirements. This code is not rewritten.
 
-**New or corrected behavior**, each delivered by its own backlog task:
+**New or corrected behavior.** One branch and one pull request deliver the four tasks, with one commit for each task:
 
 * **Initialization isolation (`TASK-011`).** The worker runs a `.spiceinit` found in the user's home directory. ngspice resolves that directory through the password database, so overriding `HOME` has no effect. The worker will block it.
 * **Temporary directory (`TASK-011`).** The worker removes its directory right after ngspice starts, so a later `SIGKILL` leaves nothing behind.
@@ -21,8 +21,9 @@ The mandatory simulation spike (`docs/Proposal.md` §3, `zener-sim`) is finished
 
 * `.dc` and `.ac` sweeps, XSPICE and any other Phase 2 feature.
 * Changing the mode or the channel selection of a running simulation; both need a new run.
-* The `ISimulator` port, the `SimStream` IR and the `sim_ipc` to `contracts` link. They wait for the `contracts` module (design D8).
-* `session`, UI and MCP integration, the netlist compiler, and Windows or macOS support.
+* The `SimStream` IR and the `sim_ipc` to `contracts` link (design D8).
+* Exposing the mode and the channel selection through `ISimulator` and `session`. The adapter `SpiceSimulator` keeps *Accurate* mode with every channel; `TASK-023` decides what the graph selects.
+* UI and MCP integration, the netlist compiler, and Windows or macOS support.
 * The `bg_halt`/`alter`/`bg_resume` fallback.
 
 ## Capabilities
@@ -38,8 +39,9 @@ None.
 ## Impact
 
 * **Code:** `modules/sim/` only: `src/worker/`, `src/client/`, `src/ipc/` and the public headers of `sim` and `sim_ipc`.
-* **Public API:** the `SimClient` constructor gains the mode and the channel list as trailing parameters with defaults, so current callers still compile.
-* **Existing tests that must change:** `ControlProtocolTests` contains literal `start` messages with `"version":1`. They have to move to version 2 and the new fields. `AGENTS.md` §4 requires explicit `@developer` approval for this, requested in task 3.2.
+* **Public API:** the `SimClient` constructor gains the channel list and the mode as trailing parameters with defaults, so current callers still compile.
+* **Existing tests that must change:** `ControlProtocolTests` contains literal `start` messages with `"version":1`. They move to version 2 and the new fields. `WallClockMeasurementTests` only recorded memory and now asserts the limit. `@developer` authorized the edits of existing tests that this change needs on 2026-12-22.
 * **Backlog:** `TASK-011` to `TASK-014` are new cards. They are on the Sprint 01b board.
 * **Freeze:** the spec reaches `openspec/specs/sim/spec.md` when the change is archived, after all four tasks are done.
+* **Measurements:** every task records its figures before and after the change (design, "Measurements of this change").
 * **Dependencies:** none added.
