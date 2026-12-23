@@ -1,9 +1,12 @@
 #include "FakeSession.hpp"
 #include "MainWindowFixture.hpp"
 
+#include <QLabel>
+
 #include <gmock/gmock.h>
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <vector>
 
 namespace {
@@ -126,6 +129,57 @@ TEST_F(ComparisonSelectorTests, ComparedNetIsKeptWhenAnEarlierComponentIsDeleted
 
     EXPECT_EQ(comparison->currentText(), "V(S1.2, R1.1)");
     EXPECT_EQ(plot->comparisonSamples(), middleHistory);
+}
+
+TEST_F(ComparisonSelectorTests, NoMainSignalForgetsTheComparison)
+{
+    session.changeTo(SimulationState::Running);
+    choose("V(V1.positive, S1.1)");
+    compareWith("I(D1)");
+
+    choose("None");
+    const auto whileDisabled = comparison->currentText();
+    choose("V(V1.positive, S1.1)");
+
+    EXPECT_EQ(whileDisabled, "None");
+    EXPECT_EQ(comparison->currentText(), "None");
+    EXPECT_TRUE(plot->comparisonSamples().empty());
+}
+
+TEST_F(ComparisonSelectorTests, DeletedMainSignalForgetsTheComparison)
+{
+    choose("I(V1)");
+    compareWith("I(D1)");
+
+    session.removeComponent("V1", {{0}, {1, 2}, {2, 4}, {4, 0}}, 0);
+
+    EXPECT_EQ(selector->currentText(), "None");
+    EXPECT_EQ(comparison->currentText(), "None");
+    EXPECT_FALSE(comparison->isEnabled());
+}
+
+TEST_F(ComparisonSelectorTests, PauseKeepsBothSignals)
+{
+    session.changeTo(SimulationState::Running);
+    choose("V(V1.positive, S1.1)");
+    compareWith("I(D1)");
+
+    session.changeTo(SimulationState::Paused);
+    window->tick();
+
+    EXPECT_EQ(plot->samples(), sourceHistory);
+    EXPECT_EQ(plot->comparisonSamples(), ledHistory);
+    EXPECT_EQ(comparison->currentText(), "I(D1)");
+}
+
+TEST_F(ComparisonSelectorTests, MainSelectorHasItsOwnLabel)
+{
+    const auto labels = window->findChildren<QLabel*>();
+
+    const auto label = std::ranges::find(labels, QString("Signal"), &QLabel::text);
+
+    ASSERT_NE(label, labels.end());
+    EXPECT_EQ((*label)->buddy(), selector);
 }
 
 TEST_F(ComparisonSelectorTests, FocusReturnsToTheCanvas)

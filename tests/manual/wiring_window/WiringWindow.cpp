@@ -57,7 +57,7 @@ void WiringWindow::addToolBarActions()
 {
     auto* tools = addToolBar("Components");
     for (const auto& [label, libraryId] :
-         std::array<std::pair<const char*, const char*>, 5>{{{"Source", "dc_source"},
+         std::array<std::pair<const char*, const char*>, 5>{{{"DC source", "dc_source"},
                                                              {"Resistor", "resistor"},
                                                              {"Switch", "switch"},
                                                              {"LED", "led"},

@@ -113,6 +113,15 @@ INSTANTIATE_TEST_SUITE_P(
         return name;
     });
 
+TEST_F(ParameterDialogTests, ReferenceHasALabelLikeTheParameters)
+{
+    const ParameterDialog dialog(componentWith({{"voltage", 5.0}}));
+
+    const auto labels = labelsOf(dialog);
+
+    EXPECT_EQ(labels, (QStringList{"Reference", "Voltage (V)"}));
+}
+
 TEST_F(ParameterDialogTests, CommandHasOnlyTheValuesThatChanged)
 {
     const ParameterDialog dialog(componentWith({{"voltage", 5.0}, {"internal_resistance", 0.1}}));

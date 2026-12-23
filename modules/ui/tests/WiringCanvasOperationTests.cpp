@@ -173,6 +173,48 @@ TEST_F(WiringCanvasOperationTests, SpaceHeldClosesTheSelectedButtonOnce)
     EXPECT_EQ(buttonStates(), (std::vector<bool>{true, false}));
 }
 
+TEST_F(WiringCanvasOperationTests, MouseReleaseKeepsAButtonHeldWithSpace)
+{
+    click(buttonBody);
+    show(SimulationState::Running);
+
+    sendKey(QEvent::KeyPress, Qt::Key_Space);
+    click(emptyPlace);
+    const auto afterTheMouse = buttonStates();
+    sendKey(QEvent::KeyRelease, Qt::Key_Space);
+
+    EXPECT_EQ(afterTheMouse, (std::vector<bool>{true}));
+    EXPECT_EQ(buttonStates(), (std::vector<bool>{true, false}));
+}
+
+TEST_F(WiringCanvasOperationTests, SpaceReleaseKeepsAButtonHeldWithTheMouse)
+{
+    show(SimulationState::Running);
+
+    startDrag(canvas.toView(buttonBody), canvas.toView(buttonBody));
+    sendKey(QEvent::KeyRelease, Qt::Key_Space);
+    const auto afterSpace = buttonStates();
+    releaseAt(canvas.toView(buttonBody));
+
+    EXPECT_EQ(afterSpace, (std::vector<bool>{true}));
+    EXPECT_EQ(buttonStates(), (std::vector<bool>{true, false}));
+}
+
+TEST_F(WiringCanvasOperationTests, ButtonHeldTwiceOpensWithTheLastRelease)
+{
+    click(buttonBody);
+    show(SimulationState::Running);
+
+    sendKey(QEvent::KeyPress, Qt::Key_Space);
+    startDrag(canvas.toView(buttonBody), canvas.toView(buttonBody));
+    sendKey(QEvent::KeyRelease, Qt::Key_Space);
+    const auto afterSpace = buttonStates();
+    releaseAt(canvas.toView(buttonBody));
+
+    EXPECT_EQ(afterSpace, (std::vector<bool>{true}));
+    EXPECT_EQ(buttonStates(), (std::vector<bool>{true, false}));
+}
+
 TEST_F(WiringCanvasOperationTests, LostFocusOpensAHeldButton)
 {
     show(SimulationState::Running);

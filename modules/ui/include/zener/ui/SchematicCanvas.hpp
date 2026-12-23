@@ -63,9 +63,11 @@ private:
     void toggleSwitch(const std::string& id);
     void operateSelectedSwitches();
     bool startOperation(const QMouseEvent& event);
-    bool finishOperation();
-    void holdButton(const std::string& id);
-    void releaseButtons();
+    void finishOperation();
+    bool finishMouseOperation();
+    bool isHeld(const std::string& id) const;
+    void holdButton(const std::string& id, std::set<std::string>& held);
+    void releaseButtons(std::set<std::string>& held);
     void moveWiperTo(QPointF viewPosition);
     bool stepSelectedWipers(double step);
     void setWiper(const std::string& id, double position);
@@ -83,7 +85,7 @@ private:
     void clickAt(QPointF viewPosition, bool addToSelection);
     void operateAt(QPointF viewPosition);
     void selectAt(QPointF viewPosition);
-    void selectReferenceAt(QPointF viewPosition);
+    std::optional<std::string> selectableAt(QPointF viewPosition) const;
     void toggleAt(QPointF viewPosition);
     void selectInside(const QRectF& box, bool addToSelection);
     void placeAt(contracts::Point point);
@@ -96,7 +98,8 @@ private:
     std::optional<Placement> placement;
     std::vector<contracts::Point> wirePoints;
     std::set<std::string> selected;
-    std::set<std::string> heldButtons;
+    std::set<std::string> buttonsHeldWithMouse;
+    std::set<std::string> buttonsHeldWithKeyboard;
     std::optional<std::string> draggedWiper;
     std::optional<std::string> draggedReference;
     std::optional<QPointF> mouse;

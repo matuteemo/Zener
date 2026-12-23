@@ -30,7 +30,7 @@ void SchematicCanvas::operateSelectedSwitches()
     const auto operated = selected;
     for (const auto& id : operated) {
         if (isOfType(id, "push_button")) {
-            holdButton(id);
+            holdButton(id, buttonsHeldWithKeyboard);
         } else {
             toggleSwitch(id);
         }
@@ -57,7 +57,7 @@ bool SchematicCanvas::startOperation(const QMouseEvent& event)
         return false;
     }
     if (isOfType(*component, "push_button")) {
-        holdButton(*component);
+        holdButton(*component, buttonsHeldWithMouse);
         return true;
     }
     if (isOfType(*component, "potentiometer")) {
@@ -68,25 +68,40 @@ bool SchematicCanvas::startOperation(const QMouseEvent& event)
     return false;
 }
 
-bool SchematicCanvas::finishOperation()
+void SchematicCanvas::finishOperation()
 {
-    const bool wasOperating = draggedWiper || !heldButtons.empty();
+    finishMouseOperation();
+    releaseButtons(buttonsHeldWithKeyboard);
+}
+
+bool SchematicCanvas::finishMouseOperation()
+{
+    const bool wasOperating = draggedWiper || !buttonsHeldWithMouse.empty();
     draggedWiper.reset();
-    releaseButtons();
+    releaseButtons(buttonsHeldWithMouse);
     return wasOperating;
 }
 
-void SchematicCanvas::holdButton(const std::string& id)
+bool SchematicCanvas::isHeld(const std::string& id) const
 {
-    if (heldButtons.insert(id).second) {
+    return buttonsHeldWithMouse.contains(id) || buttonsHeldWithKeyboard.contains(id);
+}
+
+void SchematicCanvas::holdButton(const std::string& id, std::set<std::string>& held)
+{
+    const bool wasHeld = isHeld(id);
+    held.insert(id);
+    if (!wasHeld) {
         emit commandReady(contracts::SetSwitch{.component_id = id, .closed = true});
     }
 }
 
-void SchematicCanvas::releaseButtons()
+void SchematicCanvas::releaseButtons(std::set<std::string>& held)
 {
-    for (const auto& id : std::exchange(heldButtons, {})) {
-        emit commandReady(contracts::SetSwitch{.component_id = id, .closed = false});
+    for (const auto& id : std::exchange(held, {})) {
+        if (!isHeld(id)) {
+            emit commandReady(contracts::SetSwitch{.component_id = id, .closed = false});
+        }
     }
 }
 
@@ -140,7 +155,7 @@ void SchematicCanvas::keyReleaseEvent(QKeyEvent* event)
     if (event->key() != Qt::Key_Space) {
         QOpenGLWidget::keyReleaseEvent(event);
     } else if (!event->isAutoRepeat()) {
-        releaseButtons();
+        releaseButtons(buttonsHeldWithKeyboard);
     }
 }
 

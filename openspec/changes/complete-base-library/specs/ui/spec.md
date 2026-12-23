@@ -50,7 +50,7 @@ The window SHALL offer every shipped component in the menus *Sources*, *Passives
 - **THEN** each of the seventeen shipped components is in exactly one of them and choosing it starts its placement
 
 ### Requirement: Push button operation
-While the simulation is running or paused, a push button SHALL be closed only while the user holds the left mouse button on its body. A selected push button SHALL be closed only while `Space` is held.
+While the simulation is running or paused, a push button SHALL be closed only while the user holds the left mouse button on its body. A selected push button SHALL also be closed while `Space` is held. A button held with both SHALL open with the last release.
 
 #### Scenario: Press and release
 - **WHEN** the user presses the mouse button on a push button and releases it, inside or outside its body
@@ -87,7 +87,7 @@ The parameter dialog SHALL show a readable name for every parameter of the shipp
 - **THEN** no field shows the internal name of its parameter
 
 ### Requirement: Reference text
-The user SHALL move the reference text of a component by dragging it, without moving the component. The text SHALL keep its place relative to the component when the component moves. A double click on the text SHALL request the edition of its component.
+The user SHALL move the reference text of a component by dragging it, without moving the component. The text SHALL keep its place relative to the component when the component moves. A click on the text SHALL select its component, also over a wire or another component, but not over a pin, where it starts a wire. A double click on the text SHALL request the edition of its component.
 
 #### Scenario: Text moved
 - **WHEN** the simulation is stopped and the user drags the text `R1`

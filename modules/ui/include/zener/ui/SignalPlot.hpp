@@ -59,7 +59,7 @@ private:
     QPointF placeOf(session::Sample sample, const Range& range) const;
     void drawTimeAxis(QPainter& painter) const;
     void drawValueAxis(QPainter& painter, const Trace& trace, bool isOnTheRight) const;
-    void drawTrace(QPainter& painter, const Trace& trace, const QColor& color) const;
+    void drawTrace(QPainter& painter, const Trace& trace, const QColor& color, Qt::PenStyle style) const;
     void drawTexts(QPainter& painter) const;
 
     Trace shown;

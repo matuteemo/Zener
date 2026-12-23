@@ -49,7 +49,7 @@ const std::vector<ComponentMenu>& componentMenus()
 {
     static const std::vector<ComponentMenu> menus{
         {"Sources",
-         {{"Source", "dc_source"},
+         {{"DC source", "dc_source"},
           {"AC source", "ac_source"},
           {"Pulse source", "pulse_source"},
           {"Ground", "ground"}}},
@@ -210,6 +210,9 @@ void MainWindow::addSignalPanel()
     auto* selectors = new QHBoxLayout;
     comparisonSelector->setObjectName("comparison");
     comparisonSelector->setAccessibleName("Compare with");
+    auto* selectorLabel = new QLabel("Signal", content);
+    selectorLabel->setBuddy(selector);
+    selectors->addWidget(selectorLabel);
     selectors->addWidget(selector, 1);
     selectors->addWidget(new QLabel("Compare with", content));
     selectors->addWidget(comparisonSelector, 1);
@@ -294,6 +297,9 @@ void MainWindow::showChoices()
     for (auto* choice : {&chosen, &comparedChoice}) {
         *choice = *choice ? findSameSignal(choices[**choice], updated) : std::nullopt;
     }
+    if (!chosen) {
+        comparedChoice.reset();
+    }
     choices = std::move(updated);
     fill(*selector, chosen);
     fill(*comparisonSelector, comparedChoice);
@@ -314,6 +320,10 @@ void MainWindow::fill(QComboBox& list, std::optional<std::size_t> current) const
 void MainWindow::choose(int item, std::optional<std::size_t>& choice)
 {
     choice = item > 0 ? std::optional{static_cast<std::size_t>(item - 1)} : std::nullopt;
+    if (!chosen) {
+        comparedChoice.reset();
+        comparisonSelector->setCurrentIndex(0);
+    }
     comparisonSelector->setEnabled(chosen.has_value());
     showSamples();
     canvas->setFocus();

@@ -69,6 +69,17 @@ TEST_F(ComponentMenuTests, SourcesMenuPlacesEverySource)
     EXPECT_THAT(placed, UnorderedElementsAre("dc_source", "ac_source", "pulse_source", "ground"));
 }
 
+TEST_F(ComponentMenuTests, SourcesMenuNamesTheKindOfEverySource)
+{
+    QStringList names;
+
+    for (const auto* action : actionsOf("Sources")) {
+        names.append(action->text());
+    }
+
+    EXPECT_THAT(names, UnorderedElementsAre("DC source", "AC source", "Pulse source", "Ground"));
+}
+
 TEST_F(ComponentMenuTests, PassivesMenuPlacesEveryPassive)
 {
     const auto placed = placedFrom("Passives");
@@ -118,7 +129,7 @@ TEST_P(ParameterLabelTests, EveryParameterHasAReadableName)
     const ParameterDialog dialog(component);
 
     const auto labels = dialog.findChildren<QLabel*>();
-    EXPECT_EQ(labels.size(), static_cast<qsizetype>(descriptor->parameters.size()));
+    EXPECT_EQ(labels.size(), static_cast<qsizetype>(descriptor->parameters.size() + 1));
     for (const auto* label : labels) {
         EXPECT_FALSE(descriptor->parameters.contains(label->text().toStdString())) << label->text().toStdString();
     }
