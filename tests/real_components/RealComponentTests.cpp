@@ -1,3 +1,5 @@
+#include <zener/contracts/Placeholders.hpp>
+#include <zener/contracts/TextComparison.hpp>
 #include <zener/library/ComponentLibrary.hpp>
 #include <zener/schematic/NetlistCompiler.hpp>
 #include <zener/schematic/Schematic.hpp>
@@ -49,7 +51,9 @@ double currentAfter(SimClient& client, const std::string& source, double seconds
     const auto deadline = std::chrono::steady_clock::now() + 10s;
     while (std::chrono::steady_clock::now() < deadline) {
         const auto samples = client.poll();
-        const auto channel = std::ranges::find(client.channels(), source + "#branch", &zener::sim::ipc::Channel::name);
+        const auto channel = std::ranges::find_if(client.channels(), [&](const auto& candidate) {
+            return zener::contracts::equalIgnoringCase(candidate.name, source + "#branch");
+        });
         for (const auto& sample : samples) {
             if (channel != client.channels().end() && sample.channelId == channel->id
                 && sample.simTimeSeconds > seconds) {
@@ -147,6 +151,28 @@ TEST_F(RealComponentTests, DefaultValuesKeepTheCurrentOfTheSampleCircuit)
 
     EXPECT_TRUE(circuit.components.front().parameters.contains("internal_resistance"));
     EXPECT_NEAR(current, 12.75e-3, 12.75e-3 * tolerance);
+}
+
+TEST_F(RealComponentTests, ClosedSwitchGivesMatchingSeriesCurrentsWithOppositeSourceSign)
+{
+    const auto circuit = sampleCircuit();
+    SimClient client{ZENER_SPICE_WORKER_PATH, zener::schematic::compileNetlist(circuit, library)};
+    currentAfter(client, "vv1", 0.0);
+
+    client.setInput("VS1_control", 1.0);
+
+    for (const auto& [reference, libraryId, expected] :
+         std::vector<std::tuple<std::string, std::string, double>>{{"V1", "dc_source", -12.75e-3},
+                                                                   {"S1", "switch", 12.75e-3},
+                                                                   {"R1", "resistor", 12.75e-3},
+                                                                   {"D1", "led", 12.75e-3}}) {
+        const auto descriptor = library.resolve(libraryId);
+        ASSERT_TRUE(descriptor.has_value() && descriptor->current.has_value()) << reference;
+        const auto source = zener::contracts::replacePlaceholders(*descriptor->current, [&](std::string_view name) {
+            return name == "ref" ? std::optional{reference} : std::nullopt;
+        });
+        EXPECT_NEAR(currentAfter(client, source, 2 * settlingSeconds), expected, 12.75e-3 * tolerance) << reference;
+    }
 }
 
 }

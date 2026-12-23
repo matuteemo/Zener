@@ -9,5 +9,6 @@
   "model": [
     "V{ref} {ref}_ideal {pin.negative} {param.voltage}",
     "R{ref}_internal {ref}_ideal {pin.positive} {param.internal_resistance}"
-  ]
+  ],
+  "current": "V{ref}"
 }

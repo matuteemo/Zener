@@ -16,5 +16,6 @@
     "V{ref}_sense {ref}_k {pin.cathode} 0",
     ".model D{ref}_model D(IS={param.saturation_current} N={param.emission_coefficient} RS={param.series_resistance})"
   ],
+  "current": "V{ref}_sense",
   "light": { "source": "V{ref}_sense", "nominal_current": 0.02 }
 }

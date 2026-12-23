@@ -1,9 +1,11 @@
 #pragma once
 
 #include "Junctions.hpp"
+#include "Symbols.hpp"
 
 #include <zener/contracts/CircuitNets.hpp>
 #include <zener/contracts/Formats.hpp>
+#include <zener/session/ISession.hpp>
 
 #include <QColor>
 #include <QPointF>
@@ -28,7 +30,8 @@ public:
 
     void drawBackground(QSize size, QPointF origin, double zoom);
     void drawSelection(const contracts::Circuit& circuit, const std::set<std::string>& selected);
-    void drawCircuit(const contracts::Circuit& circuit, const contracts::CircuitNets& nets);
+    void drawCircuit(const contracts::Circuit& circuit, const contracts::CircuitNets& nets,
+                     const session::SimulationView& simulation);
     void drawComponentPreview(std::string_view libraryId, contracts::Point position, std::int64_t rotation);
     void drawWirePreview(const std::vector<contracts::Point>& points);
     void drawMovementPreview(const contracts::Circuit& circuit, const std::set<std::string>& moved,
@@ -38,7 +41,7 @@ public:
 private:
     void drawPath(const std::vector<contracts::Point>& points, const QColor& color, double width);
     void drawComponent(const contracts::Component& component, const std::vector<std::size_t>& netOfPins,
-                       const std::map<std::size_t, QColor>& colors);
+                       const std::map<std::size_t, QColor>& colors, SymbolState state);
     void drawJunction(const Junction& junction, const QColor& color);
     void drawLead(QPointF pin, QPointF center, double bodyLength, const QColor& color);
 

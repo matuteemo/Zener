@@ -19,6 +19,8 @@ namespace {
 using contracts::Component;
 using contracts::SimulationState;
 
+constexpr std::string_view groundNode{"0"};
+
 bool isActive(SimulationState state)
 {
     return state == SimulationState::Running || state == SimulationState::Paused;
@@ -137,6 +139,27 @@ void Session::Content::publishStateChange()
     }
 }
 
+std::optional<std::vector<Sample>> Session::Content::samplesOf(const NetVoltage& voltage) const
+{
+    const auto names = schematic::nameNets(schematic.circuit());
+    const auto name = names.find(voltage.net);
+    if (name == names.end() || name->second == groundNode) {
+        return std::nullopt;
+    }
+    return isActive(simulator.state()) ? simulator.recentValues(name->second) : std::vector<Sample>{};
+}
+
+std::optional<std::vector<Sample>> Session::Content::samplesOf(const ComponentCurrent& current) const
+{
+    const auto* component = findComponent(current.componentId);
+    const auto descriptor = component == nullptr ? std::nullopt : resolver.resolve(component->library_id);
+    if (!descriptor || !descriptor->current) {
+        return std::nullopt;
+    }
+    return isActive(simulator.state()) ? simulator.recentCurrents(sourceName(*descriptor->current, *component))
+                                       : std::vector<Sample>{};
+}
+
 double Session::Content::brightnessOf(const Component& component, const contracts::Light& light) const
 {
     if (!isActive(simulator.state())) {
@@ -179,13 +202,19 @@ std::vector<std::string> Session::Content::compile() const
     }
 }
 
-const Component& Session::Content::requireSwitch(const std::string& id) const
+const Component* Session::Content::findComponent(const std::string& id) const
 {
     const auto& components = schematic.circuit().components;
     const auto component = std::ranges::find_if(components, [&](const Component& candidate) {
         return contracts::equalIgnoringCase(candidate.id, id);
     });
-    if (component == components.end()) {
+    return component == components.end() ? nullptr : &*component;
+}
+
+const Component& Session::Content::requireSwitch(const std::string& id) const
+{
+    const auto* component = findComponent(id);
+    if (component == nullptr) {
         throw Rejection{"unknown_component", "the component '" + id + "' does not exist"};
     }
     if (!controlOf(*component)) {

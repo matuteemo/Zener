@@ -4,12 +4,32 @@
 #include <zener/contracts/Formats.hpp>
 #include <zener/contracts/ISimulator.hpp>
 
+#include <cstddef>
 #include <functional>
 #include <map>
 #include <memory>
+#include <optional>
 #include <string>
+#include <variant>
+#include <vector>
 
 namespace zener::session {
+
+using Sample = contracts::Sample;
+
+struct NetVoltage {
+    std::size_t net{};
+
+    bool operator==(const NetVoltage&) const = default;
+};
+
+struct ComponentCurrent {
+    std::string componentId{};
+
+    bool operator==(const ComponentCurrent&) const = default;
+};
+
+using Signal = std::variant<NetVoltage, ComponentCurrent>;
 
 struct CommandResult {
     std::string code{};
@@ -42,6 +62,7 @@ public:
     virtual contracts::Circuit circuit() const = 0;
     virtual contracts::CircuitNets nets() const = 0;
     virtual SimulationView simulation() const = 0;
+    virtual std::optional<std::vector<Sample>> samples(const Signal& signal) const = 0;
 
     [[nodiscard]] virtual Subscription subscribe(std::function<void(const Event&)> listener) = 0;
 };

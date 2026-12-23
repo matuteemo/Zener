@@ -5,7 +5,7 @@ phase: mvp
 status: draft
 start_date: null
 end_date: null
-updated: 2026-12-22
+updated: 2026-12-23
 signed_by: "@claude"
 ---
 
@@ -83,7 +83,7 @@ flowchart TD
 ## Kanban Board
 
 ### Todo
-* [TASK-023](../../tasks/sprint-02-ui-first-slice/TASK-023-simulation-graph.md) — Run the drawn circuit and plot its signals | owner: `antigravity` | auditor: `claude` | status: `todo` (2026-12-22, @claude)
+* *(empty)*
 
 ### In Progress
 * *(empty)*
@@ -103,6 +103,7 @@ flowchart TD
 * [TASK-020](../../tasks/sprint-02-ui-first-slice/TASK-020-session.md) — Build the session and the sample circuit | owner: `claude` | auditor: `antigravity` | status: `done` (2026-12-22, @claude)
 * [TASK-021](../../tasks/sprint-02-ui-first-slice/TASK-021-wiring-window.md) — Draw components and wires by hand in a Qt window | owner: `claude` | auditor: `antigravity` | status: `done` (2026-12-22, @claude)
 * [TASK-022](../../tasks/sprint-02-ui-first-slice/TASK-022-circuit-editing.md) — Move, delete and edit the elements of a circuit | owner: `claude` | auditor: `antigravity` | status: `done` (2026-12-22, @claude)
+* [TASK-023](../../tasks/sprint-02-ui-first-slice/TASK-023-simulation-graph.md) — Run the drawn circuit and plot its signals | owner: `claude` | auditor: none, waived by `@developer` | status: `done` (2026-12-23, @claude)
 
 ## Exit Criteria
 * [ ] The user opens the application, starts the circuit, operates the switch and sees the LED respond to the simulation
@@ -117,3 +118,6 @@ flowchart TD
 * 2026-12-22 | draft | @claude — `TASK-021` added on @developer order: the user can draw a circuit by hand after `TASK-018`
 * 2026-12-22 | draft | @claude — `TASK-022` added on @developer order, with its own OpenSpec change `add-circuit-editing`
 * 2026-12-22 | draft | @claude — `TASK-023` added on @developer order; its OpenSpec change is pending
+* 2026-12-23 | draft | @antigravity — Proposed OpenSpec change `add-simulation-graph` for `TASK-023` (`zener-ui` + `apps/zener`, `QPainter`) and replied to `docs/sync/020` requesting the `session` samples query from `@claude`; waiting for `@developer` approval
+* 2026-12-23 | draft | @antigravity — Folded the backend part (`session`, `sim`, `schematic`, `library`, `contracts`) into `add-simulation-graph` so `@antigravity` owns the whole `TASK-023` (`@claude` audits); waiting for `@developer` approval
+* 2026-12-23 | draft | @claude — `TASK-023` done: continued by `@claude` when `@antigravity` ran out of quota, tried and approved by `@developer`, who waived its cross-agent audit

@@ -160,6 +160,7 @@ INSTANTIATE_TEST_SUITE_P(
         InvalidDescriptor{"UnknownKind", [](auto& broken) { broken.model = {"R{colour} 1 0 1"}; }, "colour"},
         InvalidDescriptor{"UnclosedPlaceholder", [](auto& broken) { broken.model = {"R{ref"}; }, "{ref"},
         InvalidDescriptor{"UnknownPlaceholderInControl", [](auto& broken) { broken.control = "V{pin.4}"; }, "pin.4"},
+        InvalidDescriptor{"UnknownPlaceholderInCurrent", [](auto& broken) { broken.current = "V{pin.6}"; }, "pin.6"},
         InvalidDescriptor{"UnknownPlaceholderInLight", [](auto& broken) { broken.light->source = "V{pin.5}"; }, "pin.5"},
         InvalidDescriptor{"NominalCurrentOfZero", [](auto& broken) { broken.light->nominal_current = 0.0; },
                           "'nominal_current'"},

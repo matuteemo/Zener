@@ -9,6 +9,13 @@ namespace zener::contracts {
 
 enum class SimulationState { Stopped, Running, Paused, Failed };
 
+struct Sample {
+    double time{};
+    double value{};
+
+    bool operator==(const Sample&) const = default;
+};
+
 class ISimulator {
 public:
     virtual ~ISimulator() = default;
@@ -25,6 +32,8 @@ public:
     virtual std::string lastError() const = 0;
     virtual std::optional<double> latestValue(std::string_view channel) const = 0;
     virtual std::optional<double> latestCurrent(std::string_view source) const = 0;
+    virtual std::vector<Sample> recentValues(std::string_view channel) const = 0;
+    virtual std::vector<Sample> recentCurrents(std::string_view source) const = 0;
 };
 
 }

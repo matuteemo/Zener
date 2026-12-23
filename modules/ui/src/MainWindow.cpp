@@ -1,0 +1,296 @@
+#include <zener/ui/MainWindow.hpp>
+
+#include "SignalChoices.hpp"
+
+#include <zener/ui/ParameterDialog.hpp>
+#include <zener/ui/SchematicCanvas.hpp>
+#include <zener/ui/SignalPlot.hpp>
+
+#include <QAction>
+#include <QComboBox>
+#include <QDockWidget>
+#include <QIcon>
+#include <QLabel>
+#include <QPixmap>
+#include <QSignalBlocker>
+#include <QStatusBar>
+#include <QTimer>
+#include <QToolBar>
+#include <QVBoxLayout>
+
+#include <algorithm>
+#include <array>
+#include <chrono>
+#include <iterator>
+#include <utility>
+
+namespace zener::ui {
+
+namespace {
+
+using contracts::SimulationState;
+
+constexpr std::chrono::milliseconds framePeriod{16};
+constexpr int swatchSize = 12;
+constexpr std::array<std::pair<const char*, const char*>, 5> components{{{"Source", "dc_source"},
+                                                                         {"Resistor", "resistor"},
+                                                                         {"Switch", "switch"},
+                                                                         {"LED", "led"},
+                                                                         {"Ground", "ground"}}};
+constexpr auto gestures = "Click: place, draw a wire or select a component\n"
+                          "Click on a pin or a wire, double click or Enter: finish the wire\n"
+                          "Ctrl + click: add to the selection or take out\n"
+                          "Drag a component: move the selection\n"
+                          "Drag from an empty place: select with a box, Ctrl to add\n"
+                          "Double click on a component: edit its values\n"
+                          "Delete: delete the selection\n"
+                          "R: rotate before placing\n"
+                          "Wheel: zoom\n"
+                          "Middle button: move the view\n"
+                          "Esc: cancel or clear the selection\n\n"
+                          "Click on a switch during a run: open or close it\n"
+                          "Space: open or close the selected switches";
+
+bool isActive(SimulationState state)
+{
+    return state == SimulationState::Running || state == SimulationState::Paused;
+}
+
+QString nameOf(SimulationState state)
+{
+    switch (state) {
+    case SimulationState::Running:
+        return "Running";
+    case SimulationState::Paused:
+        return "Paused";
+    case SimulationState::Failed:
+        return "Failed";
+    case SimulationState::Stopped:
+        break;
+    }
+    return "Stopped";
+}
+
+QIcon swatchOf(const QColor& color)
+{
+    QPixmap swatch(swatchSize, swatchSize);
+    swatch.fill(color);
+    return QIcon(swatch);
+}
+
+}
+
+MainWindow::MainWindow(session::ISession& session, QWidget* parent)
+    : QMainWindow(parent)
+    , usedSession(session)
+    , canvas(new SchematicCanvas(this))
+    , plot(new SignalPlot(this))
+    , selector(new QComboBox(this))
+    , stateLabel(new QLabel(this))
+    , speedLabel(new QLabel(this))
+    , errorLabel(new QLabel(this))
+{
+    setWindowTitle("Zener");
+    setCentralWidget(canvas);
+    addSimulationActions();
+    addComponentActions();
+    addSignalPanel();
+    addGesturePanel();
+    addStatusLabels();
+    connect(canvas, &SchematicCanvas::commandReady, this, &MainWindow::execute);
+    connect(canvas, &SchematicCanvas::editRequested, this, &MainWindow::edit);
+    subscription = usedSession.subscribe([this](const session::Event& event) {
+        if (event == session::Event::CircuitChanged) {
+            showCircuit();
+        }
+        showSimulation();
+    });
+    showCircuit();
+    showSimulation();
+    auto* frames = new QTimer(this);
+    frames->setTimerType(Qt::PreciseTimer);
+    connect(frames, &QTimer::timeout, this, &MainWindow::tick);
+    frames->start(framePeriod);
+}
+
+MainWindow::~MainWindow() = default;
+
+void MainWindow::tick()
+{
+    if (isActive(usedSession.simulation().state)) {
+        usedSession.advance();
+        showSimulation();
+    }
+}
+
+void MainWindow::reportError(const QString& message)
+{
+    reportedError = message;
+    showSimulation();
+}
+
+QString MainWindow::stateText() const
+{
+    return stateLabel->text();
+}
+
+QString MainWindow::speedText() const
+{
+    return speedLabel->text();
+}
+
+QString MainWindow::errorText() const
+{
+    return errorLabel->text();
+}
+
+void MainWindow::addSimulationActions()
+{
+    auto* tools = addToolBar("Simulation");
+    playAction = tools->addAction("Play", this, &MainWindow::play);
+    pauseAction = tools->addAction("Pause", this, [this] { execute(contracts::PauseSimulation{}); });
+    stopAction = tools->addAction("Stop", this, [this] { execute(contracts::StopSimulation{}); });
+}
+
+void MainWindow::addComponentActions()
+{
+    auto* tools = addToolBar("Components");
+    for (const auto& [label, libraryId] : components) {
+        editingActions.append(tools->addAction(label, this, [this, id = libraryId] { canvas->startPlacement(id); }));
+    }
+    tools->addSeparator();
+    editingActions.append(tools->addAction("Clear", this, &MainWindow::clear));
+}
+
+void MainWindow::addSignalPanel()
+{
+    auto* content = new QWidget(this);
+    auto* layout = new QVBoxLayout(content);
+    layout->addWidget(selector);
+    layout->addWidget(plot, 1);
+    auto* panel = new QDockWidget("Signal", this);
+    panel->setWidget(content);
+    addDockWidget(Qt::BottomDockWidgetArea, panel);
+    connect(selector, &QComboBox::activated, this, &MainWindow::choose);
+}
+
+void MainWindow::addGesturePanel()
+{
+    auto* text = new QLabel(gestures, this);
+    text->setMargin(8);
+    text->setAlignment(Qt::AlignTop);
+    auto* panel = new QDockWidget("Mouse and keys", this);
+    panel->setWidget(text);
+    addDockWidget(Qt::RightDockWidgetArea, panel);
+}
+
+void MainWindow::addStatusLabels()
+{
+    errorLabel->setStyleSheet("color: #b4533c");
+    errorLabel->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
+    statusBar()->addWidget(stateLabel);
+    statusBar()->addWidget(speedLabel);
+    statusBar()->addWidget(errorLabel, 1);
+}
+
+void MainWindow::execute(const contracts::Command& command)
+{
+    const auto result = usedSession.execute(command);
+    reportedError = QString::fromStdString(result.message);
+    showSimulation();
+}
+
+void MainWindow::play()
+{
+    if (usedSession.simulation().state == SimulationState::Paused) {
+        execute(contracts::ResumeSimulation{});
+    } else {
+        execute(contracts::StartSimulation{});
+    }
+}
+
+void MainWindow::clear()
+{
+    const auto circuit = usedSession.circuit();
+    contracts::DeleteElements deletion;
+    std::ranges::transform(circuit.components, std::back_inserter(deletion.element_ids), &contracts::Component::id);
+    std::ranges::transform(circuit.wires, std::back_inserter(deletion.element_ids), &contracts::Wire::id);
+    if (!deletion.element_ids.empty()) {
+        execute(deletion);
+    }
+}
+
+void MainWindow::edit(const std::string& componentId)
+{
+    const auto shown = usedSession.circuit().components;
+    const auto component = std::ranges::find(shown, componentId, &contracts::Component::id);
+    if (component == shown.end()) {
+        return;
+    }
+    ParameterDialog dialog(*component, this);
+    dialog.exec();
+    if (const auto command = dialog.command()) {
+        execute(*command);
+    }
+}
+
+void MainWindow::showCircuit()
+{
+    canvas->setCircuit(usedSession.circuit(), usedSession.nets());
+    showChoices();
+}
+
+void MainWindow::showChoices()
+{
+    auto updated = signalChoices(usedSession);
+    chosen = chosen ? findSameSignal(choices[*chosen], updated) : std::nullopt;
+    choices = std::move(updated);
+    const QSignalBlocker blocker(selector);
+    selector->clear();
+    selector->addItem("None");
+    for (const auto& choice : choices) {
+        selector->addItem(choice.color ? swatchOf(*choice.color) : QIcon(), choice.label);
+    }
+    selector->setCurrentIndex(chosen ? static_cast<int>(*chosen) + 1 : 0);
+}
+
+void MainWindow::choose(int item)
+{
+    chosen = item > 0 ? std::optional{static_cast<std::size_t>(item - 1)} : std::nullopt;
+    showSamples();
+    canvas->setFocus();
+}
+
+void MainWindow::showSimulation()
+{
+    const auto view = usedSession.simulation();
+    const auto simulating = isActive(view.state);
+    playAction->setEnabled(view.state != SimulationState::Running);
+    pauseAction->setEnabled(view.state == SimulationState::Running);
+    stopAction->setEnabled(view.state != SimulationState::Stopped);
+    for (auto* action : std::as_const(editingActions)) {
+        action->setEnabled(!simulating);
+    }
+    stateLabel->setText(nameOf(view.state));
+    speedLabel->setText(view.state == SimulationState::Running
+                            ? QString::number(view.percentRealTime, 'f', 0) + " % of real time"
+                            : QString());
+    errorLabel->setText(reportedError.isEmpty() ? QString::fromStdString(view.lastError) : reportedError);
+    errorLabel->setToolTip(errorLabel->text());
+    canvas->setSimulation(view);
+    showSamples();
+}
+
+void MainWindow::showSamples()
+{
+    if (!chosen) {
+        plot->setSignal({}, {});
+        plot->setSamples({});
+        return;
+    }
+    const auto& choice = choices[*chosen];
+    plot->setSignal(choice.label, choice.unit);
+    plot->setSamples(usedSession.samples(choice.signal).value_or(std::vector<session::Sample>{}));
+}
+
+}

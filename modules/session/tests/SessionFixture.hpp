@@ -2,6 +2,7 @@
 
 #include <zener/contracts/IComponentResolver.hpp>
 #include <zener/contracts/ISimulator.hpp>
+#include <zener/contracts/TextComparison.hpp>
 #include <zener/session/Session.hpp>
 
 #include <gtest/gtest.h>
@@ -92,25 +93,29 @@ private:
          {.id = "dc_source",
           .pins = {{.name = "positive", .position = at(0, -2)}, {.name = "negative", .position = at(0, 2)}},
           .parameters = {{"voltage", 5.0}},
-          .model = {"V{ref} {pin.positive} {pin.negative} {param.voltage}"}}},
+          .model = {"V{ref} {pin.positive} {pin.negative} {param.voltage}"},
+          .current = "V{ref}"}},
         {"ground", {.id = "ground", .pins = {{.name = "gnd", .position = {}}}}},
         {"switch",
          {.id = "switch",
           .pins = horizontalPins("1", "2"),
           .model = {"V{ref}_control {ref}_control 0 dc 0 external", "B{ref} {pin.1} {pin.2} I=V({ref}_control)"},
-          .control = "V{ref}_control"}},
+          .control = "V{ref}_control",
+          .current = "V{ref}_sense"}},
         {"resistor",
          {.id = "resistor",
           .pins = horizontalPins("1", "2"),
           .parameters = {{"resistance", 1000.0}},
           .positive = {{"resistance"}},
-          .model = {"R{ref} {pin.1} {pin.2} {param.resistance}"}}},
+          .model = {"R{ref} {pin.1} {pin.2} {param.resistance}"},
+          .current = "V{ref}_sense"}},
         {"led",
          {.id = "led",
           .pins = horizontalPins("anode", "cathode"),
           .parameters = {{"nominal_current", 0.02}},
           .positive = {{"nominal_current"}},
           .model = {"V{ref}_sense {pin.anode} {pin.cathode} 0"},
+          .current = "V{ref}_sense",
           .light = {{.source = "V{ref}_sense", .nominal_current = 0.02}}}}};
 };
 
@@ -124,6 +129,8 @@ public:
         netlists.push_back(netlist);
         inputs.clear();
         currents.clear();
+        valueSamples.clear();
+        currentSamples.clear();
         error.clear();
         current = SimulationState::Running;
     }
@@ -134,6 +141,8 @@ public:
     void stop() override
     {
         currents.clear();
+        valueSamples.clear();
+        currentSamples.clear();
         error.clear();
         current = SimulationState::Stopped;
     }
@@ -158,13 +167,36 @@ public:
         return found == currents.end() ? std::nullopt : std::optional{found->second};
     }
 
+    std::vector<contracts::Sample> recentValues(std::string_view channel) const override
+    {
+        return lookupHistory(valueSamples, channel);
+    }
+
+    std::vector<contracts::Sample> recentCurrents(std::string_view branch) const override
+    {
+        return lookupHistory(currentSamples, branch);
+    }
+
     bool isMissing{false};
     std::optional<SimulationState> outcomeOfNextCall{};
     std::vector<std::vector<std::string>> netlists{};
     std::map<std::string, double, std::less<>> inputs{};
     std::map<std::string, double, std::less<>> currents{};
+    std::map<std::string, std::vector<contracts::Sample>, std::less<>> valueSamples{};
+    std::map<std::string, std::vector<contracts::Sample>, std::less<>> currentSamples{};
 
 private:
+    static std::vector<contracts::Sample> lookupHistory(
+        const std::map<std::string, std::vector<contracts::Sample>, std::less<>>& history, std::string_view name)
+    {
+        for (const auto& [key, series] : history) {
+            if (contracts::equalIgnoringCase(key, name)) {
+                return series;
+            }
+        }
+        return {};
+    }
+
     void changeTo(SimulationState requested)
     {
         current = std::exchange(outcomeOfNextCall, std::nullopt).value_or(requested);

@@ -1,5 +1,6 @@
 #include "SampleCircuits.hpp"
 
+#include <zener/schematic/Connectivity.hpp>
 #include <zener/schematic/InvalidCircuit.hpp>
 #include <zener/schematic/NetlistCompiler.hpp>
 #include <zener/schematic/Schematic.hpp>
@@ -19,7 +20,9 @@ using ::testing::ElementsAre;
 using ::testing::HasSubstr;
 using zener::contracts::PlaceComponent;
 using zener::schematic::compileNetlist;
+using zener::schematic::findNets;
 using zener::schematic::InvalidCircuit;
+using zener::schematic::nameNets;
 using zener::schematic::Schematic;
 using zener::schematic::samples::FakeResolver;
 using zener::schematic::samples::pinOffset;
@@ -195,6 +198,37 @@ TEST_F(NetlistCompilerTests, WireThatReachesNoOtherPinLeavesItsPinUnconnected)
 
     EXPECT_THAT(message, HasSubstr("R1"));
     EXPECT_THAT(message, HasSubstr("'1'"));
+}
+
+TEST_F(NetlistCompilerTests, NameNetsMatchesTheNodesOfTheCompiledNetlist)
+{
+    placeSourceAndGround();
+    placeLoad(placement(3, "R1", "resistor"));
+    const auto circuit = schematic.circuit();
+    const auto nets = findNets(circuit);
+
+    const auto names = nameNets(circuit);
+
+    ASSERT_EQ(names.size(), 2U);
+    const auto& sourcePins = nets.componentPins.at(0);
+    ASSERT_TRUE(names.contains(sourcePins.at(0)));
+    ASSERT_TRUE(names.contains(sourcePins.at(1)));
+    EXPECT_EQ(names.at(sourcePins.at(1)), "0");
+    EXPECT_THAT(compile(), Contains("VV1 " + names.at(sourcePins.at(0)) + " " + names.at(sourcePins.at(1)) + " 5"));
+}
+
+TEST_F(NetlistCompilerTests, NetWithoutPinsHasNoName)
+{
+    placeSourceAndGround();
+    placeLoad(placement(3, "R1", "resistor"));
+    schematic.add(wire(20, {{.x = 0, .y = 500}, {.x = 100, .y = 500}}));
+    const auto circuit = schematic.circuit();
+    const auto nets = findNets(circuit);
+
+    const auto names = nameNets(circuit);
+
+    EXPECT_EQ(names.size(), 2U);
+    EXPECT_FALSE(names.contains(nets.wires.back()));
 }
 
 }

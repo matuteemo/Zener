@@ -381,4 +381,76 @@ TEST(SpiceSimulatorTests, MissingWorkerThrowsAndKeepsTheState)
     EXPECT_EQ(simulator.lastError(), error);
 }
 
+TEST(SpiceSimulatorTests, RecentValuesFollowInputChangesInOrder)
+{
+    SpiceSimulator simulator(ZENER_SPICE_WORKER_PATH);
+    const bool started = startAndAwaitOutput(simulator);
+    simulator.setInput("VIN", 5.0);
+    const bool settled = awaitOutput(simulator, 2.5);
+
+    const auto voltages = simulator.recentValues("OUT");
+
+    EXPECT_TRUE(started) << simulator.lastError();
+    EXPECT_TRUE(settled) << simulator.lastError();
+    ASSERT_FALSE(voltages.empty());
+    for (std::size_t index = 1; index < voltages.size(); ++index) {
+        EXPECT_LT(voltages[index - 1].time, voltages[index].time);
+    }
+    EXPECT_NEAR(voltages.back().value, 2.5, 1e-6);
+}
+
+TEST(SpiceSimulatorTests, RecentCurrentsFollowInputChangesInOrder)
+{
+    SpiceSimulator simulator(ZENER_SPICE_WORKER_PATH);
+    const bool started = startAndAwaitOutput(simulator);
+    simulator.setInput("VIN", 5.0);
+    const bool settled = awaitOutput(simulator, 2.5);
+
+    const auto currents = simulator.recentCurrents("vin");
+
+    EXPECT_TRUE(started) << simulator.lastError();
+    EXPECT_TRUE(settled) << simulator.lastError();
+    ASSERT_FALSE(currents.empty());
+    for (std::size_t index = 1; index < currents.size(); ++index) {
+        EXPECT_LT(currents[index - 1].time, currents[index].time);
+    }
+    EXPECT_NEAR(currents.back().value, -0.0025, 1e-8);
+}
+
+TEST(SpiceSimulatorTests, StopClearsRecentSamples)
+{
+    SpiceSimulator simulator(ZENER_SPICE_WORKER_PATH);
+    const bool started = startAndAwaitOutput(simulator);
+    const auto beforeStop = simulator.recentValues("out");
+
+    simulator.stop();
+    const auto afterStop = simulator.recentValues("out");
+
+    EXPECT_TRUE(started) << simulator.lastError();
+    EXPECT_FALSE(beforeStop.empty());
+    EXPECT_TRUE(afterStop.empty());
+}
+
+TEST(SpiceSimulatorTests, LongRunCapsRecentSamplesToFiveHundredOverFiveSeconds)
+{
+    SpiceSimulator simulator(ZENER_SPICE_WORKER_PATH);
+    simulator.start(endlessNetlist());
+
+    const bool advanced = advanceUntil(simulator, [&] {
+        const auto series = simulator.recentValues("out");
+        return !series.empty() && series.back().time >= 5.2;
+    });
+    const auto series = simulator.recentValues("out");
+
+    EXPECT_TRUE(advanced) << simulator.lastError();
+    ASSERT_FALSE(series.empty());
+    EXPECT_LE(series.size(), 500U);
+    const double span = series.back().time - series.front().time;
+    EXPECT_LE(span, 5.0);
+    EXPECT_GE(span, 4.9);
+    for (std::size_t index = 1; index < series.size(); ++index) {
+        EXPECT_LT(series[index - 1].time, series[index].time);
+    }
+}
+
 }

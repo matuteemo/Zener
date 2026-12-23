@@ -4,20 +4,47 @@
 
 #include <QPainter>
 #include <QPolygonF>
+#include <QRadialGradient>
 
 namespace zener::ui {
 
 namespace {
 
 constexpr double pinDistance = 2.0 * pixelsPerPitch;
+constexpr QColor lightColor(0xd9, 0x77, 0x24);
+constexpr double haloRadius = 26;
+constexpr double haloOpacity = 0.45;
 
 void drawResistor(QPainter& painter)
 {
     painter.drawRect(QRectF(-20, -7, 40, 14));
 }
 
-void drawLed(QPainter& painter)
+QColor lightWithOpacity(double opacity)
 {
+    auto color = lightColor;
+    color.setAlphaF(static_cast<float>(opacity));
+    return color;
+}
+
+void drawHalo(QPainter& painter, double brightness)
+{
+    QRadialGradient halo(QPointF(0, 0), haloRadius);
+    halo.setColorAt(0, lightWithOpacity(haloOpacity * brightness));
+    halo.setColorAt(1, lightWithOpacity(0));
+    painter.save();
+    painter.setPen(Qt::NoPen);
+    painter.setBrush(halo);
+    painter.drawEllipse(QPointF(0, 0), haloRadius, haloRadius);
+    painter.restore();
+}
+
+void drawLed(QPainter& painter, double brightness)
+{
+    if (brightness > 0) {
+        drawHalo(painter, brightness);
+        painter.setBrush(lightWithOpacity(brightness));
+    }
     painter.drawPolygon(QPolygonF{{-10, -10}, {-10, 10}, {10, 0}});
     painter.drawLine(QPointF(10, -10), QPointF(10, 10));
     for (const double start : {-8.0, 6.0}) {
@@ -27,9 +54,9 @@ void drawLed(QPainter& painter)
     }
 }
 
-void drawSwitch(QPainter& painter)
+void drawSwitch(QPainter& painter, bool closed)
 {
-    painter.drawLine(QPointF(-14, 0), QPointF(12, -13));
+    painter.drawLine(QPointF(closed ? -13 : -14, 0), closed ? QPointF(13, 0) : QPointF(12, -13));
     painter.drawEllipse(QPointF(-16, 0), 3, 3);
     painter.drawEllipse(QPointF(16, 0), 3, 3);
 }
@@ -93,15 +120,16 @@ QRectF bodyArea(std::string_view libraryId)
     return {-20, -10, 40, 20};
 }
 
-void drawSymbolBody(QPainter& painter, std::string_view libraryId, QPointF center, std::int64_t rotation)
+void drawSymbolBody(QPainter& painter, std::string_view libraryId, QPointF center, std::int64_t rotation,
+                    SymbolState state)
 {
     painter.save();
     painter.translate(center);
     painter.rotate(static_cast<double>(rotation));
     if (libraryId == "led") {
-        drawLed(painter);
+        drawLed(painter, state.brightness);
     } else if (libraryId == "switch") {
-        drawSwitch(painter);
+        drawSwitch(painter, state.closed);
     } else if (libraryId == "dc_source") {
         drawSource(painter);
     } else if (libraryId == "ground") {

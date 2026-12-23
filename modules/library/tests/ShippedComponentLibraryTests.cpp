@@ -51,6 +51,16 @@ TEST_P(ShippedComponentLibraryTests, EveryPinIsOnTheGrid)
     }
 }
 
+TEST_P(ShippedComponentLibraryTests, OnlyTwoPinComponentsDeclareMeasuredCurrent)
+{
+    const auto& expected = GetParam();
+
+    const auto descriptor = library.resolve(expected.id);
+
+    ASSERT_TRUE(descriptor.has_value());
+    EXPECT_EQ(descriptor->current.has_value(), expected.pins.size() == 2);
+}
+
 INSTANTIATE_TEST_SUITE_P(
     BaseComponents, ShippedComponentLibraryTests,
     ::testing::Values(

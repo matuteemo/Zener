@@ -129,6 +129,11 @@ std::vector<std::string> writeModel(const ConnectedComponent& connected, const N
 
 }
 
+std::map<std::size_t, std::string> nameNets(const contracts::Circuit& circuit)
+{
+    return nameNodes(connectInReferenceOrder(circuit));
+}
+
 std::vector<std::string> compileNetlist(const contracts::Circuit& circuit,
                                         const contracts::IComponentResolver& resolver)
 {

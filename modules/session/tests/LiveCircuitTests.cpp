@@ -186,4 +186,40 @@ TEST_F(LiveCircuitTests, StopEndsASuspendedWorkerInTime)
     EXPECT_FALSE(processExists(worker));
 }
 
+TEST_F(LiveCircuitTests, ClosingTheSwitchRaisesLedCurrentSamplesFromZeroToExpected)
+{
+    ASSERT_NO_FATAL_FAILURE(startAndAwaitReadings());
+    const auto before = session.samples(zener::session::ComponentCurrent{idOf("led")});
+
+    const bool closed = closeSwitch();
+    const bool lit = awaitLight();
+    const auto after = session.samples(zener::session::ComponentCurrent{idOf("led")});
+
+    EXPECT_TRUE(closed);
+    EXPECT_TRUE(lit) << brightness();
+    ASSERT_TRUE(before.has_value() && !before->empty());
+    EXPECT_LT(std::abs(before->back().value), 1e-4);
+    ASSERT_TRUE(after.has_value() && !after->empty());
+    EXPECT_NEAR(after->back().value, ledCurrent, ledCurrent * 0.01);
+    for (std::size_t index = 1; index < after->size(); ++index) {
+        EXPECT_LT(after->at(index - 1).time, after->at(index).time);
+    }
+}
+
+TEST_F(LiveCircuitTests, OpenSwitchKeepsPositiveSourceNetSamplesAtFiveVolts)
+{
+    ASSERT_NO_FATAL_FAILURE(startAndAwaitReadings());
+    const auto components = session.circuit().components;
+    const auto source = std::ranges::find(components, "dc_source", &zener::contracts::Component::library_id);
+    ASSERT_NE(source, components.end());
+    const auto index = static_cast<std::size_t>(std::distance(components.begin(), source));
+    const auto positiveNet = session.nets().componentPins.at(index).at(0);
+
+    const auto samples = session.samples(zener::session::NetVoltage{positiveNet});
+
+    ASSERT_TRUE(samples.has_value() && !samples->empty());
+    EXPECT_LT(samples->front().time, 0.02);
+    EXPECT_NEAR(samples->back().value, 5.0, 5.0 * 0.01);
+}
+
 }

@@ -3,7 +3,6 @@
 #include "Grid.hpp"
 #include "HitTest.hpp"
 #include "NetColors.hpp"
-#include "Symbols.hpp"
 
 #include <QLineF>
 #include <QMarginsF>
@@ -35,6 +34,14 @@ constexpr double junctionRadius = 5;
 QPen penOf(const QColor& color, double width)
 {
     return QPen(color, width, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin);
+}
+
+SymbolState stateOf(const std::string& id, const session::SimulationView& simulation)
+{
+    const auto closed = simulation.switchClosed.find(id);
+    const auto brightness = simulation.brightness.find(id);
+    return {.closed = closed != simulation.switchClosed.end() && closed->second,
+            .brightness = brightness == simulation.brightness.end() ? 0 : brightness->second};
 }
 
 }
@@ -73,14 +80,16 @@ void CircuitPainter::drawSelection(const contracts::Circuit& circuit, const std:
     }
 }
 
-void CircuitPainter::drawCircuit(const contracts::Circuit& circuit, const contracts::CircuitNets& nets)
+void CircuitPainter::drawCircuit(const contracts::Circuit& circuit, const contracts::CircuitNets& nets,
+                                 const session::SimulationView& simulation)
 {
     const auto colors = colorsOfNets(circuit, nets);
     for (std::size_t index = 0; index < circuit.wires.size(); ++index) {
         drawPath(circuit.wires[index].points, colors.at(nets.wires.at(index)), wireWidth);
     }
     for (std::size_t index = 0; index < circuit.components.size(); ++index) {
-        drawComponent(circuit.components[index], nets.componentPins.at(index), colors);
+        const auto& component = circuit.components[index];
+        drawComponent(component, nets.componentPins.at(index), colors, stateOf(component.id, simulation));
     }
     for (const auto& junction : findJunctions(circuit, nets)) {
         drawJunction(junction, colors.at(junction.net));
@@ -144,12 +153,12 @@ void CircuitPainter::drawPath(const std::vector<contracts::Point>& points, const
 }
 
 void CircuitPainter::drawComponent(const contracts::Component& component, const std::vector<std::size_t>& netOfPins,
-                                   const std::map<std::size_t, QColor>& colors)
+                                   const std::map<std::size_t, QColor>& colors, SymbolState state)
 {
     const auto center = toScene(component.position);
     painter.setPen(penOf(symbolColor, symbolWidth));
     painter.setBrush(Qt::NoBrush);
-    drawSymbolBody(painter, component.library_id, center, component.rotation);
+    drawSymbolBody(painter, component.library_id, center, component.rotation, state);
     drawReference(painter, component.library_id, center, component.rotation,
                   QString::fromStdString(component.reference));
     for (std::size_t pin = 0; pin < component.pins.size(); ++pin) {

@@ -7,6 +7,7 @@ zener_add_gtest(SessionTests
     SOURCES
         tests/SessionCircuitTests.cpp
         tests/SessionEventTests.cpp
+        tests/SessionSignalSamplesTests.cpp
         tests/SessionSimulationTests.cpp
     LIBRARIES session GTest::gmock)
 

@@ -6,6 +6,7 @@
 #include <sys/types.h>
 
 #include <cstdint>
+#include <deque>
 #include <filesystem>
 #include <memory>
 #include <optional>
@@ -33,13 +34,19 @@ public:
     std::string lastError() const override;
     std::optional<double> latestValue(std::string_view channel) const override;
     std::optional<double> latestCurrent(std::string_view source) const override;
+    std::vector<contracts::Sample> recentValues(std::string_view channel) const override;
+    std::vector<contracts::Sample> recentCurrents(std::string_view source) const override;
 
     std::optional<pid_t> workerPid() const;
 
 private:
+    using History = std::deque<contracts::Sample>;
+
+    const History* historyOf(std::string_view channel) const;
+
     std::filesystem::path workerPath;
     std::unique_ptr<SimClient> client;
-    std::unordered_map<std::uint32_t, double> latestValues;
+    std::unordered_map<std::uint32_t, History> histories;
     bool pauseRequested{false};
 };
 

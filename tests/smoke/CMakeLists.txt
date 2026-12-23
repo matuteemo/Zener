@@ -54,4 +54,11 @@ if(ZENER_ENABLE_UI)
         LABELS display
         LIBRARIES Qt6::OpenGLWidgets Qt6::Widgets)
     qt_import_plugins(QtDisplaySmokeTests INCLUDE Qt6::QWaylandIntegrationPlugin)
+
+    zener_add_gtest(ZenerAppSmokeTests
+        SOURCES ZenerAppSmokeTests.cpp
+        LIBRARIES Qt6::Core GTest::gmock
+        ENVIRONMENT QT_QPA_PLATFORM=offscreen DISPLAY= WAYLAND_DISPLAY=)
+    add_dependencies(ZenerAppSmokeTests zener)
+    target_compile_definitions(ZenerAppSmokeTests PRIVATE ZENER_APP_PATH="$<TARGET_FILE:zener>")
 endif()
