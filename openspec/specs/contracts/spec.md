@@ -1,0 +1,109 @@
+# contracts Specification
+
+## Purpose
+
+Defines the data formats that every Zener module, client and test shares: commands, circuits and component descriptors, with one validation rule set for all of them.
+
+## Requirements
+
+### Requirement: Schemas are the source of the formats
+Every command, circuit and component descriptor that Zener writes SHALL be valid JSON under the schemas in `specs/schemas/`.
+
+#### Scenario: Serialized output conforms
+- **WHEN** one instance of every command, a circuit and a component descriptor are serialized
+- **THEN** an independent JSON Schema validator accepts each of them
+
+### Requirement: Lossless round trip
+Reading a serialized command, circuit or component descriptor SHALL give back an equal value.
+
+#### Scenario: Coordinates beyond the precision of a double
+- **WHEN** a command with the coordinate 9007199254740993 nm is serialized and read back
+- **THEN** the coordinate is still 9007199254740993
+
+### Requirement: Invalid input is rejected
+Reading SHALL reject JSON with a missing field, an unknown field, a wrong type or an unknown command type, and name the offending field.
+
+#### Scenario: Missing field
+- **WHEN** a `place_component` command has no `reference`
+- **THEN** it is rejected with an error that names `reference`
+
+#### Scenario: Unknown field
+- **WHEN** a command contains a field that its schema does not define
+- **THEN** it is rejected with an error that names that field
+
+#### Scenario: Unknown command
+- **WHEN** a command has a `type` that no schema defines
+- **THEN** it is rejected with an error that names the type
+
+#### Scenario: List of commands
+- **WHEN** a JSON array of commands is read and one of them is invalid
+- **THEN** the whole list is rejected with an error that names the offending field
+
+### Requirement: Invalid values are not written
+Writing SHALL reject a value that its schema does not allow, and name the offending field.
+
+#### Scenario: Value that is not finite
+- **WHEN** a command with a parameter equal to NaN or infinity is serialized
+- **THEN** it is rejected with an error that names the parameter
+
+### Requirement: Placeholders
+The texts for SPICE of a component descriptor SHALL accept the placeholders `{ref}`, `{pin.NAME}` and `{param.NAME}`. Replacing them SHALL fail for a placeholder that has no value or no closing brace, and the error SHALL name it.
+
+#### Scenario: Replacement
+- **WHEN** the placeholders of `R{ref} {pin.1} {pin.2} {param.resistance}` are replaced for the reference `R1`, the nodes `1` and `0` and the resistance `220`
+- **THEN** the result is `RR1 1 0 220`
+
+#### Scenario: Placeholder without a value
+- **WHEN** a text contains `{pin.3}` and there is no value for it
+- **THEN** the replacement fails with an error that names `pin.3`
+
+#### Scenario: Placeholder without a closing brace
+- **WHEN** the text `R{ref` is replaced
+- **THEN** the replacement fails with an error that names `{ref`
+
+### Requirement: Units
+Coordinates SHALL be integers in nanometers. Physical quantities SHALL be finite numbers in SI units without prefixes.
+
+#### Scenario: Fractional coordinate
+- **WHEN** a command has the coordinate 2.5
+- **THEN** it is rejected
+
+#### Scenario: Coordinate out of range
+- **WHEN** a command has the coordinate 9223372036854775808, which does not fit in 64 bits with sign
+- **THEN** it is rejected with an error that names the coordinate
+
+### Requirement: Rotation
+A rotation SHALL be 0, 90, 180 or 270 degrees.
+
+#### Scenario: Other angle
+- **WHEN** a `place_component` command has a rotation of 45 or 360
+- **THEN** it is rejected with an error that names `rotation`
+
+### Requirement: Identity comes from the command
+A command that creates an element SHALL carry the UUID of that element, so that replaying the same commands produces the same circuit.
+
+#### Scenario: Replay
+- **WHEN** the same list of commands is applied to two empty circuits
+- **THEN** both circuits serialize to identical text
+
+#### Scenario: Identifier that is not a UUID
+- **WHEN** a `place_component` command has the `id` `abc`
+- **THEN** it is rejected with an error that names `id`
+
+### Requirement: Editing commands
+The commands `move_elements`, `delete_elements` and `set_parameters` SHALL follow the same rules as the other commands: valid under their schema, read back equal and rejected when they are invalid.
+
+#### Scenario: Round trip
+- **WHEN** one instance of each editing command is serialized and read back
+- **THEN** the validator accepts it and the value is equal
+
+#### Scenario: Element that is not a UUID
+- **WHEN** a `delete_elements` command has `abc` in its list
+- **THEN** it is rejected with an error that names the list
+
+### Requirement: Positive parameters
+A component descriptor SHALL be able to list the parameters that must be above zero.
+
+#### Scenario: Descriptor without the list
+- **WHEN** a descriptor does not have the list
+- **THEN** it is valid and its parameters accept any finite number
