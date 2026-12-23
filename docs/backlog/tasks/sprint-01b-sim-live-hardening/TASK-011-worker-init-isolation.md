@@ -6,8 +6,8 @@ sprint: sprint-01b-sim-live-hardening
 module: sim
 owner: claude
 auditor: antigravity
-status: audit
-updated: 2026-12-22
+status: done
+updated: 2026-12-23
 signed_by: "@claude"
 depends_on: ["TASK-008"]
 openspec: "define-sim-module-spec"
@@ -51,11 +51,12 @@ Write the tests before the code and stop until `@developer` approves them in cha
 * [x] Passes under `headless` and `asan`, with `verify_asan_link_order=0` only for the preloaded worker process
 
 ## Audit Checklist
-* [ ] Covers `Initialization isolation` and `No residue from a killed worker` of the `sim` spec
-* [ ] Tests written first and untouched to force a pass (`AGENTS.md` §4)
-* [ ] `libngspice` stays isolated in `sim_worker`, the core stays Qt-free and there are no code comments (`AGENTS.md` §3, §4)
+* [x] Covers `Initialization isolation` and `No residue from a killed worker` of the `sim` spec
+* [x] Tests written first and untouched to force a pass (`AGENTS.md` §4)
+* [x] `libngspice` stays isolated in `sim_worker`, the core stays Qt-free and there are no code comments (`AGENTS.md` §3, §4)
 
 ## Status Log
 * 2026-12-21 | todo | @claude — Created from group 2 of `openspec/changes/define-sim-module-spec/tasks.md`, on @developer order
 * 2026-12-22 | in-progress | @claude — `@developer` approved in chat the change `define-sim-module-spec`, its tests and the edits of existing tests, and ordered the implementation in one pull request with one commit for each task
 * 2026-12-22 | audit | @claude — Implemented on `feat/sim-live-hardening`: home `.spiceinit` ignored, directory deleted after start-up, 0 of 400 stopped runs left one
+* 2026-12-23 | done | @claude — @developer approved the task in chat, after the @antigravity audit (`docs/sync/024`) passed its checklist. Its two start-up cases (`SLH-02`) were fixed in PR #36

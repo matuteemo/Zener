@@ -19,7 +19,7 @@ The spike required by `docs/Proposal.md` §3 (`zener-sim`) is complete. An isola
 | Is memory bounded on long runs? | Only with `.save none`: 12 MB instead of 153 MB after 60 s |
 | Which *Real-time* mechanism? | An adaptive step limit of 20 to 100 us through `GetSyncData`, with `reltol=1e-2` |
 
-The resulting requirements and decisions are in `openspec/changes/define-sim-module-spec/`, which awaits `@developer` approval.
+The resulting requirements and decisions are in `openspec/specs/sim/spec.md` and `openspec/changes/archive/2026-12-23-define-sim-module-spec/design.md`.
 
 ## How the numbers were obtained
 

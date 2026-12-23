@@ -5,7 +5,7 @@ phase: mvp
 status: draft
 start_date: null
 end_date: null
-updated: 2026-12-22
+updated: 2026-12-23
 signed_by: "@claude"
 ---
 
@@ -18,7 +18,7 @@ This is a corrective sprint between Sprint 01 and Sprint 02. It runs in parallel
 
 ## Scope Boundaries
 * **In scope:**
-  * Worker isolation from user init files, bounded live memory, channel selection, step limit after an input change and *Real-time* mode (groups 3 to 6 of `openspec/changes/define-sim-module-spec/tasks.md`).
+  * Worker isolation from user init files, bounded live memory, channel selection, step limit after an input change and *Real-time* mode (groups 3 to 6 of `openspec/changes/archive/2026-12-23-define-sim-module-spec/tasks.md`).
   * Integration checks and archiving of the change (group 7), after the four tasks.
 * **Out of scope:**
   * Qt 6 / `zener-ui`, the `zener-schematic` netlist compiler and `zener-library` descriptors (Sprint 02).
@@ -52,22 +52,23 @@ flowchart TD
 * *(empty)*
 
 ### Audit
-* [TASK-011](../../tasks/sprint-01b-sim-live-hardening/TASK-011-worker-init-isolation.md) — Isolate the worker from user init files and leave no temporary directory | owner: `claude` | auditor: `antigravity` | status: `audit` (2026-12-22, @claude)
-* [TASK-012](../../tasks/sprint-01b-sim-live-hardening/TASK-012-live-memory-and-channel-selection.md) — Bound live memory and stream only the selected channels | owner: `claude` | auditor: `antigravity` | status: `audit` (2026-12-22, @claude)
-* [TASK-013](../../tasks/sprint-01b-sim-live-hardening/TASK-013-input-transition-step-limit.md) — Limit the timestep while an input change ramps | owner: `claude` | auditor: `antigravity` | status: `audit` (2026-12-22, @claude)
-* [TASK-014](../../tasks/sprint-01b-sim-live-hardening/TASK-014-real-time-mode.md) — Add the best-effort Real-time mode | owner: `claude` | auditor: `antigravity` | status: `audit` (2026-12-22, @claude)
+* *(empty)*
 
 ### Blocked
 * *(empty)*
 
 ### Done
-* *(empty)*
+* [TASK-011](../../tasks/sprint-01b-sim-live-hardening/TASK-011-worker-init-isolation.md) — Isolate the worker from user init files and leave no temporary directory | owner: `claude` | auditor: `antigravity` | status: `done` (2026-12-23, @claude)
+* [TASK-012](../../tasks/sprint-01b-sim-live-hardening/TASK-012-live-memory-and-channel-selection.md) — Bound live memory and stream only the selected channels | owner: `claude` | auditor: `antigravity` | status: `done` (2026-12-23, @claude)
+* [TASK-013](../../tasks/sprint-01b-sim-live-hardening/TASK-013-input-transition-step-limit.md) — Limit the timestep while an input change ramps | owner: `claude` | auditor: `antigravity` | status: `done` (2026-12-23, @claude)
+* [TASK-014](../../tasks/sprint-01b-sim-live-hardening/TASK-014-real-time-mode.md) — Add the best-effort Real-time mode | owner: `claude` | auditor: `antigravity` | status: `done` (2026-12-23, @claude)
 
 ## Exit Criteria
-* [ ] All 4 tasks are `done` with suites passing under `headless` and `asan`; non-`ngspice` tests also under `tsan`
-* [ ] Cross-agent audits completed by `@antigravity`
-* [ ] Every requirement of the `sim` spec names at least one existing test (task 7.2 of the change)
-* [ ] `define-sim-module-spec` archived with `@developer` approval
+* [x] All 4 tasks are `done` with suites passing under `headless` and `asan`; non-`ngspice` tests also under `tsan`
+* [x] Cross-agent audits completed by `@antigravity`
+* [x] Every requirement of the `sim` spec names at least one existing test (task 7.2 of the change)
+* [x] `define-sim-module-spec` archived with `@developer` approval
 
 ## Status Log
 * 2026-12-21 | draft | @claude — Created on @developer order after PR #19 was merged, as a corrective sprint parallel to Sprint 02
+* 2026-12-23 | draft | @claude — The four tasks are `done` and `define-sim-module-spec` is archived, with @developer approval in chat
