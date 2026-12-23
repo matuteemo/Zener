@@ -3,7 +3,6 @@
 #include "SpiceWorkerEngine.hpp"
 
 #include <array>
-#include <cerrno>
 #include <charconv>
 #include <cstdlib>
 #include <filesystem>
@@ -61,36 +60,6 @@ std::optional<std::vector<std::string>> readLines(const fs::path& path)
     }
     return lines;
 }
-
-class IsolatedHome {
-public:
-    IsolatedHome()
-    {
-        std::string pattern = (fs::temp_directory_path() / "zener-spice-worker-XXXXXX").string();
-        if (mkdtemp(pattern.data()) == nullptr) {
-            throw std::system_error(errno, std::generic_category(), "cannot create an isolated directory");
-        }
-        path = pattern;
-        fs::current_path(path);
-        if (setenv("HOME", path.c_str(), 1) != 0) {
-            throw std::system_error(errno, std::generic_category(), "cannot isolate HOME");
-        }
-    }
-
-    IsolatedHome(const IsolatedHome&) = delete;
-    IsolatedHome& operator=(const IsolatedHome&) = delete;
-
-    ~IsolatedHome() { remove(); }
-
-    void remove() const
-    {
-        std::error_code ignored;
-        fs::remove_all(path, ignored);
-    }
-
-private:
-    fs::path path;
-};
 
 void writeNumber(std::ostream& stream, double value)
 {
@@ -152,7 +121,6 @@ int run(const Arguments& arguments)
         return fail("cannot read " + arguments.netlist.string());
     }
     auto schedule = loadSchedule(arguments.inputs);
-    const IsolatedHome home;
     const auto result = simulate(std::move(*netlist), std::move(schedule));
     if (!result) {
         return failure;
@@ -176,13 +144,9 @@ std::optional<int> parseDescriptor(std::string_view text)
 
 int runLive(int sharedMemory, int control)
 {
-    const IsolatedHome home;
     LiveSession live(sim::ipc::ShmRingBuffer::attach(sharedMemory), sim::ipc::ControlChannel{control},
-                     [&home](int exitCode) {
-                         home.remove();
-                         std::_Exit(exitCode);
-                     });
-    simulateLive(live.start(), live);
+                     [](int exitCode) { std::_Exit(exitCode); });
+    simulateLive(live);
 }
 
 int printUsage()

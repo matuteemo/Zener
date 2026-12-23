@@ -101,3 +101,9 @@ endfunction()
 zener_add_wall_clock_test(WallClockPacingTests)
 zener_add_wall_clock_test(WallClockTimingTests timing)
 zener_add_wall_clock_test(WallClockMeasurementTests measurement)
+zener_add_wall_clock_test(WorkerIsolationTests)
+
+add_library(password_home_override MODULE tests/PasswordHomeOverride.cpp)
+add_dependencies(WorkerIsolationTests password_home_override)
+target_compile_definitions(WorkerIsolationTests PRIVATE
+    ZENER_PASSWORD_HOME_OVERRIDE_PATH="$<TARGET_FILE:password_home_override>")

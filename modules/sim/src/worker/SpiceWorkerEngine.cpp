@@ -1,5 +1,7 @@
 #include "SpiceWorkerEngine.hpp"
 
+#include "IsolatedDirectory.hpp"
+
 #include <ngspice/sharedspice.h>
 
 #include <algorithm>
@@ -135,6 +137,12 @@ int onLiveData(pvecvaluesall data, int, int, void* userData)
     return 0;
 }
 
+void initialize(SendData* onData, SendInitData* onChannels, void* userData)
+{
+    const IsolatedDirectory directory;
+    ngSpice_Init(onOutput, nullptr, onControlledExit, onData, onChannels, nullptr, userData);
+}
+
 void command(std::string text)
 {
     ngSpice_Command(text.data());
@@ -243,7 +251,7 @@ std::optional<std::vector<SignalVector>> simulate(std::vector<std::string> netli
     ExternalSourceRegistry registry(schedule.sources());
     Playback playback{schedule, registry};
     int identifier = 0;
-    ngSpice_Init(onOutput, nullptr, onControlledExit, nullptr, nullptr, nullptr, nullptr);
+    initialize(nullptr, nullptr, nullptr);
     ngSpice_Init_Sync(onExternalSource, onExternalSource, nullptr, &identifier, &playback);
     if (!runNetlist(netlist)) {
         return fail("the simulation failed");
@@ -254,12 +262,13 @@ std::optional<std::vector<SignalVector>> simulate(std::vector<std::string> netli
     return checkedSources(schedule, registry, std::move(result));
 }
 
-void simulateLive(std::vector<std::string> netlist, LiveSession& live)
+void simulateLive(LiveSession& live)
 {
     LivePlayback playback{live, {}, {}};
     int identifier = 0;
-    ngSpice_Init(onOutput, nullptr, onControlledExit, onLiveData, onLiveChannels, nullptr, &playback);
+    initialize(onLiveData, onLiveChannels, &playback);
     ngSpice_Init_Sync(onLiveSource, onLiveSource, nullptr, &identifier, &playback);
+    auto netlist = live.start();
     if (!runNetlist(netlist)) {
         live.fail("the simulation failed: " + session.firstFatalLine);
     }

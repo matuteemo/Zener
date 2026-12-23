@@ -43,8 +43,8 @@ Each task fills the last column with the same test that gave the baseline. Basel
 
 | Task | Measurement | Test | Baseline | After |
 | :--- | :--- | :--- | :--- | :--- |
-| `TASK-011` | Home `.spiceinit` with `quit 3` | `WorkerIsolationTests` | the worker dies | pending |
-| `TASK-011` | Directory of a live worker | `LiveWorkerIsolationTests` | still on disk | pending |
+| `TASK-011` | Home `.spiceinit` with `quit 3` | `WorkerIsolationTests` | the worker dies | exit code 0, right result |
+| `TASK-011` | Directory of a live worker | `LiveWorkerIsolationTests` | still on disk | deleted; 0 directories left by 400 runs stopped during their first 10 ms |
 | `TASK-012` | Resident memory at 10 s and 60 s, no `.save` lines | `WallClockMeasurementTests` | 35.5 MB, 152.7 MB | pending |
 | `TASK-012` | Same, three signals in `.save` | `WallClockMeasurementTests` | 27.7 MB, 105.8 MB | pending |
 | `TASK-013` | Longest step across a ramp, limit 2 us | `InputTransitionTests` | 100 us, no point inside | pending |
@@ -72,7 +72,7 @@ Each task fills the last column with the same test that gave the baseline. Basel
 * Alternative rejected: `ngSpice_nospiceinit()`. It crashed before `ngSpice_Init` in `TASK-003`, and this Linux build ignores its flag.
 * Test: a small preloaded library makes `getpwuid` return a test directory, so the real home is never touched. The library is built without sanitizers, and under `asan` that worker process alone needs `verify_asan_link_order=0`.
 
-**D2. The temporary directory is removed right after `ngSpice_Init`.** ngspice does not need it later: a prototype ran a full transient after the removal. The worker stays in the deleted directory, so relative `.include` paths keep failing as they do today. A kill during start-up, before the removal, can still leave the directory.
+**D2. The temporary directory is removed right after `ngSpice_Init`.** ngspice does not need it later: a prototype ran a full transient after the removal. The worker stays in the deleted directory, so relative `.include` paths keep failing as they do today. A kill during start-up, before the removal, can still leave the directory. ngspice starts before the worker listens for commands, so a `stop` cannot fall in that window.
 * Test: `/proc/<pid>/cwd` of the worker points to a deleted directory. Listing `/tmp` would race with other tests.
 * Alternative rejected: cleanup by `SimClient` when it reaps the worker. It needs the path to travel between processes and does nothing if the client dies too.
 

@@ -15,8 +15,8 @@ Scope, acceptance criteria and audit checklists live in the backlog cards `TASK-
 
 ## 3. TASK-011: initialization isolation and temporary directory
 
-- [ ] 3.1 Implement D1 and D2 in the worker. Verify `WorkerIsolationTests` and `WorkerDcDividerTests` pass under `headless` and `asan`
-- [ ] 3.2 Record the results in `design.md` and commit the task
+- [x] 3.1 Implement D1 and D2 in the worker. Verify `WorkerIsolationTests` and `WorkerDcDividerTests` pass under `headless` and `asan`
+- [x] 3.2 Record the results in `design.md` and commit the task
 
 ## 4. TASK-012: bounded memory and channel selection
 
