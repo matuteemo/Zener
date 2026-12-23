@@ -215,8 +215,13 @@ TEST_F(LiveCircuitTests, OpenSwitchKeepsPositiveSourceNetSamplesAtFiveVolts)
     const auto index = static_cast<std::size_t>(std::distance(components.begin(), source));
     const auto positiveNet = session.nets().componentPins.at(index).at(0);
 
+    const bool settled = advanceUntil([&] {
+        const auto latest = session.samples(zener::session::NetVoltage{positiveNet});
+        return latest.has_value() && !latest->empty() && std::abs(latest->back().value - 5.0) < 5.0 * 0.01;
+    });
     const auto samples = session.samples(zener::session::NetVoltage{positiveNet});
 
+    EXPECT_TRUE(settled);
     ASSERT_TRUE(samples.has_value() && !samples->empty());
     EXPECT_LT(samples->front().time, 0.02);
     EXPECT_NEAR(samples->back().value, 5.0, 5.0 * 0.01);
