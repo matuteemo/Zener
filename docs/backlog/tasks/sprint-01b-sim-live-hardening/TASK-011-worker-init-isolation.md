@@ -6,8 +6,8 @@ sprint: sprint-01b-sim-live-hardening
 module: sim
 owner: claude
 auditor: antigravity
-status: todo
-updated: 2026-12-21
+status: audit
+updated: 2026-12-22
 signed_by: "@claude"
 depends_on: ["TASK-008"]
 openspec: "define-sim-module-spec"
@@ -31,7 +31,7 @@ Stop `zener-spice-worker` from running the user's `~/.spiceinit`, and remove its
 
 ## Target Files
 * `modules/sim/src/worker/RunWorker.cpp`
-* `modules/sim/src/worker/SpiceWorkerEngine.hpp`
+* `modules/sim/src/worker/IsolatedDirectory.hpp`
 * `modules/sim/src/worker/SpiceWorkerEngine.cpp`
 * `modules/sim/tests/WorkerIsolationTests.cpp`
 * `modules/sim/tests/PasswordHomeOverride.cpp`
@@ -46,9 +46,9 @@ Write the tests before the code and stop until `@developer` approves them in cha
 * Verification command: `cmake --build --preset headless && ctest --preset headless -R "WorkerIsolationTests|WorkerDcDividerTests" --output-on-failure`
 
 ## Acceptance Criteria
-* [ ] The worker ignores `.spiceinit` in the home and in the working directory
-* [ ] A worker killed while it simulates leaves no temporary directory
-* [ ] Passes under `headless` and `asan`, with `verify_asan_link_order=0` only for the preloaded worker process
+* [x] The worker ignores `.spiceinit` in the home and in the working directory
+* [x] A worker killed while it simulates leaves no temporary directory
+* [x] Passes under `headless` and `asan`, with `verify_asan_link_order=0` only for the preloaded worker process
 
 ## Audit Checklist
 * [ ] Covers `Initialization isolation` and `No residue from a killed worker` of the `sim` spec
@@ -57,3 +57,5 @@ Write the tests before the code and stop until `@developer` approves them in cha
 
 ## Status Log
 * 2026-12-21 | todo | @claude — Created from group 2 of `openspec/changes/define-sim-module-spec/tasks.md`, on @developer order
+* 2026-12-22 | in-progress | @claude — `@developer` approved in chat the change `define-sim-module-spec`, its tests and the edits of existing tests, and ordered the implementation in one pull request with one commit for each task
+* 2026-12-22 | audit | @claude — Implemented on `feat/sim-live-hardening`: home `.spiceinit` ignored, directory deleted after start-up, 0 of 400 stopped runs left one

@@ -6,8 +6,8 @@ sprint: sprint-01b-sim-live-hardening
 module: sim
 owner: claude
 auditor: antigravity
-status: todo
-updated: 2026-12-21
+status: audit
+updated: 2026-12-22
 signed_by: "@claude"
 depends_on: ["TASK-012", "TASK-013"]
 openspec: "define-sim-module-spec"
@@ -53,10 +53,10 @@ Write the tests before the code and stop until `@developer` approves them in cha
 * Verification command: `cmake --build --preset headless && ctest --preset headless -R "StepLimiterTests|RealTimeModeTests|WallClock|SimIpcIntegrationTests" --output-on-failure`
 
 ## Acceptance Criteria
-* [ ] *Real-time* mode is faster than *Accurate* on the heavy load, within 5 % of its amplitudes
-* [ ] A saturated run is best effort and reports its real speed
-* [ ] Input changes meet the 2 % limit. If they cannot, the change returns to `@developer` before the spec is frozen
-* [ ] Passes under `headless` and `asan`; the limit logic also under `tsan`
+* [x] *Real-time* mode is faster than *Accurate* on the heavy load, within 5 % of its amplitudes
+* [x] A saturated run is best effort and reports its real speed
+* [x] Input changes meet the 2 % limit. If they cannot, the change returns to `@developer` before the spec is frozen
+* [x] Passes under `headless` and `asan`; the limit logic also under `tsan`
 
 ## Audit Checklist
 * [ ] Covers `Execution modes`, `Real-time mode` and `Real-time mode is best effort` of the `sim` spec, and the warm-up and failure readings of the speed
@@ -66,3 +66,5 @@ Write the tests before the code and stop until `@developer` approves them in cha
 
 ## Status Log
 * 2026-12-21 | todo | @claude — Created from group 5 of `openspec/changes/define-sim-module-spec/tasks.md`, on @developer order
+* 2026-12-22 | in-progress | @claude — `@developer` approved in chat the change `define-sim-module-spec`, its tests and the edits of existing tests, and ordered the implementation in one pull request with one commit for each task
+* 2026-12-22 | audit | @claude — Implemented on `feat/sim-live-hardening`: 200 sections at 99.6 % and 300 at 85-96 % of real time; amplitude errors up to 2.8 % at `t3`; RC error 0.1 %. With `set_input` the figures are similar

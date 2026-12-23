@@ -1,5 +1,7 @@
 #include "SpiceWorkerEngine.hpp"
 
+#include "IsolatedDirectory.hpp"
+
 #include <ngspice/sharedspice.h>
 
 #include <algorithm>
@@ -7,6 +9,7 @@
 #include <functional>
 #include <iostream>
 #include <map>
+#include <set>
 #include <span>
 #include <string_view>
 #include <utility>
@@ -77,15 +80,48 @@ int onExternalSource(double* value, double time, char* name, int, void* userData
 
 struct LivePlayback {
     LiveSession& live;
+    bool adaptsStep{false};
+    std::set<std::string, std::less<>> selection;
     std::map<std::string, Ramp, std::less<>> inputs;
     std::map<std::string, std::uint32_t, std::less<>> channelIds;
 };
+
+constexpr double rampStepSeconds = 2e-6;
+
+int onLiveStep(double time, double* step, double, int, int, int location, void* userData)
+{
+    const auto& playback = *static_cast<LivePlayback*>(userData);
+    const auto& inputs = playback.inputs;
+    const bool ramping =
+        std::ranges::any_of(inputs, [time](const auto& input) { return input.second.changesAfter(time); });
+    if (location != 0) {
+        return 0;
+    }
+    if (playback.adaptsStep) {
+        *step = std::min(*step, playback.live.stepLimitSeconds());
+    }
+    if (ramping) {
+        *step = std::min(*step, rampStepSeconds);
+    }
+    return 0;
+}
 
 int onLiveSource(double* value, double time, char* name, int, void* userData)
 {
     auto& inputs = static_cast<LivePlayback*>(userData)->inputs;
     *value = inputs.try_emplace(name).first->second.valueAt(time);
     return 0;
+}
+
+std::string unknownChannels(const LivePlayback& playback, const std::set<std::string, std::less<>>& known)
+{
+    std::string names;
+    for (const auto& name : playback.selection) {
+        if (!known.contains(name)) {
+            names += (names.empty() ? "'" : ", '") + name + "'";
+        }
+    }
+    return names;
 }
 
 int onLiveChannels(pvecinfoall plot, int, void* userData)
@@ -95,13 +131,26 @@ int onLiveChannels(pvecinfoall plot, int, void* userData)
         playback.live.fail("expected exactly one analysis");
     }
     sim::ipc::ChannelTable table;
+    std::set<std::string, std::less<>> known;
     for (int index = 0; index < plot->veccount; ++index) {
         const std::string name = plot->vecs[index]->vecname;
-        if (name != "time") {
+        if (name == "time") {
+            continue;
+        }
+        const std::string comparable = lowercase(name);
+        known.insert(comparable);
+        if (playback.selection.empty() || playback.selection.contains(comparable)) {
             const auto id = static_cast<std::uint32_t>(index);
             table.channels.push_back({id, name});
             playback.channelIds.emplace(name, id);
         }
+    }
+    if (const auto missing = unknownChannels(playback, known); !missing.empty()) {
+        const std::string reason = "the circuit has no channel named " + missing;
+        if (table.channels.empty()) {
+            playback.live.fail(reason);
+        }
+        playback.live.reportError(reason);
     }
     playback.live.publishChannels(table);
     return 0;
@@ -133,6 +182,12 @@ int onLiveData(pvecvaluesall data, int, int, void* userData)
         applyInput(playback, input, time);
     }
     return 0;
+}
+
+void initialize(SendData* onData, SendInitData* onChannels, void* userData)
+{
+    const IsolatedDirectory directory;
+    ngSpice_Init(onOutput, nullptr, onControlledExit, onData, onChannels, nullptr, userData);
 }
 
 void command(std::string text)
@@ -243,7 +298,7 @@ std::optional<std::vector<SignalVector>> simulate(std::vector<std::string> netli
     ExternalSourceRegistry registry(schedule.sources());
     Playback playback{schedule, registry};
     int identifier = 0;
-    ngSpice_Init(onOutput, nullptr, onControlledExit, nullptr, nullptr, nullptr, nullptr);
+    initialize(nullptr, nullptr, nullptr);
     ngSpice_Init_Sync(onExternalSource, onExternalSource, nullptr, &identifier, &playback);
     if (!runNetlist(netlist)) {
         return fail("the simulation failed");
@@ -254,13 +309,22 @@ std::optional<std::vector<SignalVector>> simulate(std::vector<std::string> netli
     return checkedSources(schedule, registry, std::move(result));
 }
 
-void simulateLive(std::vector<std::string> netlist, LiveSession& live)
+void simulateLive(LiveSession& live)
 {
-    LivePlayback playback{live, {}, {}};
+    LivePlayback playback{live, false, {}, {}, {}};
     int identifier = 0;
-    ngSpice_Init(onOutput, nullptr, onControlledExit, onLiveData, onLiveChannels, nullptr, &playback);
-    ngSpice_Init_Sync(onLiveSource, onLiveSource, nullptr, &identifier, &playback);
-    if (!runNetlist(netlist)) {
+    initialize(onLiveData, onLiveChannels, &playback);
+    ngSpice_Init_Sync(onLiveSource, onLiveSource, onLiveStep, &identifier, &playback);
+    auto request = live.start();
+    playback.adaptsStep = request.mode == sim::ipc::Mode::RealTime;
+    for (const auto& channel : request.channels) {
+        playback.selection.insert(lowercase(channel));
+    }
+    request.netlist.insert(request.netlist.begin() + 1, ".save none");
+    if (playback.adaptsStep) {
+        request.netlist.insert(request.netlist.begin() + 1, ".options reltol=1e-2");
+    }
+    if (!runNetlist(request.netlist)) {
         live.fail("the simulation failed: " + session.firstFatalLine);
     }
     if (playback.channelIds.empty()) {

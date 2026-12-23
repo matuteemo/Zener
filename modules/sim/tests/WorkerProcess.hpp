@@ -133,6 +133,16 @@ protected:
         }
         argv.push_back(nullptr);
 
+        std::vector<std::string> variables = environment;
+        std::vector<char*> envp;
+        for (auto& variable : variables) {
+            envp.push_back(variable.data());
+        }
+        for (char** inherited = environ; *inherited != nullptr; ++inherited) {
+            envp.push_back(*inherited);
+        }
+        envp.push_back(nullptr);
+
         const fs::path errorLog = directory / "stderr.txt";
         posix_spawn_file_actions_t actions;
         posix_spawn_file_actions_init(&actions);
@@ -142,7 +152,7 @@ protected:
 
         WorkerRun run;
         pid_t child = 0;
-        const int spawned = posix_spawn(&child, argv.front(), &actions, nullptr, argv.data(), environ);
+        const int spawned = posix_spawn(&child, argv.front(), &actions, nullptr, argv.data(), envp.data());
         posix_spawn_file_actions_destroy(&actions);
         if (spawned != 0) {
             ADD_FAILURE() << "cannot spawn " << argv.front();
@@ -162,6 +172,7 @@ protected:
     }
 
     fs::path directory;
+    std::vector<std::string> environment;
 };
 
 }

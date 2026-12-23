@@ -11,8 +11,12 @@
 
 namespace zener::sim::ipc {
 
+enum class Mode : std::uint8_t { Accurate, RealTime };
+
 struct Start {
     std::vector<std::string> netlist;
+    std::vector<std::string> channels{};
+    Mode mode{Mode::Accurate};
 
     bool operator==(const Start&) const = default;
 };

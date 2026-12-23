@@ -38,6 +38,18 @@ inline std::vector<std::string> referenceNetlist(const std::string& circuit, con
     return netlist;
 }
 
+inline std::vector<std::string> extendedLadderNetlist(int extraDecades, const std::string& analysis)
+{
+    std::vector<std::string> extension;
+    std::string previous = "tail";
+    for (int decade = 0; decade < extraDecades; ++decade) {
+        const std::string next = "e" + std::to_string(decade);
+        extension.push_back("XE" + std::to_string(decade) + " " + previous + " " + next + " decade");
+        previous = next;
+    }
+    return referenceNetlist("heavy_load_ladder.cir", analysis, extension);
+}
+
 inline bool pollUntil(SimClient& client, std::chrono::milliseconds limit,
                       const std::function<bool(const Samples&)>& done)
 {
@@ -84,6 +96,19 @@ inline Samples samplesOf(const SimClient& client, const Samples& samples, const 
                              [&](const ipc::StreamSample& sample) { return sample.channelId == channel->id; });
     }
     return selected;
+}
+
+inline long residentKilobytes(pid_t process)
+{
+    std::ifstream status("/proc/" + std::to_string(process) + "/status");
+    for (std::string field; status >> field;) {
+        if (field == "VmRSS:") {
+            long kilobytes = 0;
+            status >> kilobytes;
+            return kilobytes;
+        }
+    }
+    return 0;
 }
 
 inline double fundamentalAmplitude(const Samples& samples, double frequencyHertz, double fromSeconds)

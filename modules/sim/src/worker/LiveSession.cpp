@@ -25,22 +25,22 @@ LiveSession::LiveSession(ShmRingBuffer samples, ControlChannel channel, Terminat
 {
 }
 
-std::vector<std::string> LiveSession::start()
+Start LiveSession::start()
 {
-    std::vector<std::string> netlist;
+    Start accepted;
     try {
         auto message = control.receive();
         auto* request = std::get_if<Start>(&message);
         if (request == nullptr) {
             fail("the first control message must be 'start'");
         }
-        netlist = std::move(request->netlist);
+        accepted = std::move(*request);
     } catch (const std::exception& error) {
         fail(error.what());
     }
     publishState(RunState::Running);
     std::thread(&LiveSession::listen, this).detach();
-    return netlist;
+    return accepted;
 }
 
 void LiveSession::publishChannels(const ChannelTable& table)
@@ -77,6 +77,7 @@ void LiveSession::pace(double simTimeSeconds, std::unique_lock<std::mutex>& lock
         pacer.restart(simTimeSeconds, now);
     }
     const auto due = pacer.advance(simTimeSeconds, now);
+    limiter.update(pacer.lag());
     publishState(RunState::Running, pacer.percentRealTime());
     if (due - now >= shortestWait) {
         resumed.wait_until(lock, due, [this] { return paused; });

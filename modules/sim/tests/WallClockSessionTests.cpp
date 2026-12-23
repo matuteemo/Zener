@@ -148,6 +148,31 @@ TEST_F(WallClockSessionTests, PauseReportsZeroSpeed)
     EXPECT_DOUBLE_EQ(pausedSpeed, 0.0);
 }
 
+TEST_F(WallClockSessionTests, SpeedIsZeroUntilTheFirstWindowAfterAStart)
+{
+    live->awaitInputs(0.1);
+
+    EXPECT_EQ(status().state, RunState::Running);
+    EXPECT_DOUBLE_EQ(status().percentRealTime, 0.0);
+}
+
+TEST_F(WallClockSessionTests, SpeedIsZeroUntilTheFirstWindowAfterAResume)
+{
+    for (int step = 1; step <= 100; ++step) {
+        live->awaitInputs(step * 0.01);
+    }
+    const double runningSpeed = status().percentRealTime;
+    const bool paused = pauseWhileWaitingFor(stepBeyondPatienceSeconds);
+    resumeAndJoin();
+
+    live->awaitInputs(stepBeyondPatienceSeconds + 0.1);
+
+    EXPECT_TRUE(paused);
+    EXPECT_GT(runningSpeed, 0.0);
+    EXPECT_EQ(status().state, RunState::Running);
+    EXPECT_DOUBLE_EQ(status().percentRealTime, 0.0);
+}
+
 TEST_F(WallClockSessionTests, ResumeKeepsPacingFromThePausedTime)
 {
     const bool paused = pauseWhileWaitingFor(stepBeyondPatienceSeconds);

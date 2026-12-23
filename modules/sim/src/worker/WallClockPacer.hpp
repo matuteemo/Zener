@@ -16,6 +16,7 @@ public:
         schedule = {simTimeSeconds, now};
         window = schedule;
         speedPercent = 0.0;
+        currentLag = {};
     }
 
     Clock::time_point advance(double simTimeSeconds, Clock::time_point now) noexcept
@@ -23,12 +24,15 @@ public:
         measureSpeed(simTimeSeconds, now);
         const std::chrono::duration<double> simulated{simTimeSeconds - schedule.simTimeSeconds};
         const auto due = schedule.wallTime + std::chrono::duration_cast<Clock::duration>(simulated);
-        if (now - due > recoverableLag) {
+        currentLag = now - due;
+        if (currentLag > recoverableLag) {
             schedule = {simTimeSeconds, now};
             return now;
         }
         return due;
     }
+
+    Clock::duration lag() const noexcept { return currentLag; }
 
     double percentRealTime() const noexcept { return speedPercent; }
 
@@ -50,6 +54,7 @@ private:
     Mark schedule;
     Mark window;
     double speedPercent{0.0};
+    Clock::duration currentLag{};
 };
 
 }

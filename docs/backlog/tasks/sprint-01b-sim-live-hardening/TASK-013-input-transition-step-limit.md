@@ -6,8 +6,8 @@ sprint: sprint-01b-sim-live-hardening
 module: sim
 owner: claude
 auditor: antigravity
-status: todo
-updated: 2026-12-21
+status: audit
+updated: 2026-12-22
 signed_by: "@claude"
 depends_on: ["TASK-008"]
 openspec: "define-sim-module-spec"
@@ -29,6 +29,8 @@ Keep ngspice from crossing the 10 us ramp of a `set_input` in one step, by limit
 
 ## Target Files
 * `modules/sim/src/worker/SpiceWorkerEngine.cpp`
+* `modules/sim/src/worker/ExternalSourceRegistry.hpp`
+* `modules/sim/tests/InputTransition.hpp`
 * `modules/sim/tests/InputTransitionTests.cpp`
 * `modules/sim/CMakeLists.txt`
 
@@ -40,9 +42,9 @@ Write the tests before the code and stop until `@developer` approves them in cha
 * Verification command: `cmake --build --preset headless && ctest --preset headless -R "InputTransitionTests|SimIpcIntegrationTests" --output-on-failure`
 
 ## Acceptance Criteria
-* [ ] Every live input change is resolved with steps of at most 2 us until its ramp ends
-* [ ] The RC response meets the 2 % limit in *Accurate* mode
-* [ ] Passes under `headless` and `asan`
+* [x] Every live input change is resolved with steps of at most 2 us until its ramp ends
+* [x] The RC response meets the 2 % limit in *Accurate* mode
+* [x] Passes under `headless` and `asan`
 
 ## Audit Checklist
 * [ ] Covers `Resolved input transitions` of the `sim` spec in *Accurate* mode
@@ -51,3 +53,5 @@ Write the tests before the code and stop until `@developer` approves them in cha
 
 ## Status Log
 * 2026-12-21 | todo | @claude — Created from group 4 of `openspec/changes/define-sim-module-spec/tasks.md`, on @developer order
+* 2026-12-22 | in-progress | @claude — `@developer` approved in chat the change `define-sim-module-spec`, its tests and the edits of existing tests, and ordered the implementation in one pull request with one commit for each task
+* 2026-12-22 | audit | @claude — Implemented on `feat/sim-live-hardening`: steps of at most 2 us in a ramp; RC error from 4.8 % to 0.1 %

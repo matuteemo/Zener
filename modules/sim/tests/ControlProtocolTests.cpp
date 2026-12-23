@@ -17,6 +17,7 @@ using zener::sim::ipc::decode;
 using zener::sim::ipc::encode;
 using zener::sim::ipc::Error;
 using zener::sim::ipc::InvalidMessage;
+using zener::sim::ipc::Mode;
 using zener::sim::ipc::Pause;
 using zener::sim::ipc::ProtocolMismatch;
 using zener::sim::ipc::protocolVersion;
@@ -25,7 +26,7 @@ using zener::sim::ipc::SetInput;
 using zener::sim::ipc::Start;
 using zener::sim::ipc::Stop;
 
-static_assert(protocolVersion == 1U);
+static_assert(protocolVersion == 2U);
 
 template <typename Message, std::size_t Index = 0>
 constexpr std::size_t alternativeOf()
@@ -45,6 +46,17 @@ ControlMessage roundTrip(const ControlMessage& message)
 TEST(ControlProtocolTests, StartRoundTripsWithItsNetlist)
 {
     const Start start{{"* divider", "V1 in 0 1", "R1 in out 1k", ".end"}};
+
+    const auto decoded = roundTrip(start);
+
+    const auto* message = std::get_if<Start>(&decoded);
+    ASSERT_NE(message, nullptr);
+    EXPECT_EQ(*message, start);
+}
+
+TEST(ControlProtocolTests, StartRoundTripsItsChannelsAndMode)
+{
+    const Start start{{"* divider", "V1 in 0 1", "R1 in out 1k", ".end"}, {"out", "v1#branch"}, Mode::RealTime};
 
     const auto decoded = roundTrip(start);
 
@@ -104,7 +116,7 @@ TEST(ControlProtocolTests, ChannelTableRoundTripsEveryChannel)
 
 TEST(ControlProtocolTests, StartWithAnotherProtocolVersionIsAMismatch)
 {
-    const std::string text = R"({"type":"start","version":2,"netlist":["V1 1 0 1",".end"]})";
+    const std::string text = R"({"type":"start","version":1,"netlist":["V1 1 0 1",".end"]})";
 
     EXPECT_THROW(decode(text), ProtocolMismatch);
 }
@@ -115,6 +127,13 @@ TEST(ControlProtocolTests, EncodingANonFiniteInputIsRejected)
                              -std::numeric_limits<double>::infinity()}) {
         EXPECT_THROW(encode(SetInput{"vin", bad}), InvalidMessage);
     }
+}
+
+TEST(ControlProtocolTests, EncodingAnEmptySelectedChannelIsRejected)
+{
+    const Start start{{"* divider", ".end"}, {"out", ""}};
+
+    EXPECT_THROW(encode(start), InvalidMessage);
 }
 
 TEST(ControlProtocolTests, EncodingDuplicateChannelIdsIsRejected)
@@ -144,7 +163,7 @@ TEST_P(ControlProtocolWireTests, DocumentedWireFormatDecodesToItsMessage)
 INSTANTIATE_TEST_SUITE_P(
     ControlProtocolTests, ControlProtocolWireTests,
     ::testing::Values(
-        WireCase{"Start", R"({"type":"start","version":1,"netlist":["* t","V1 1 0 1",".end"]})", alternativeOf<Start>()},
+        WireCase{"Start", R"({"type":"start","version":2,"netlist":["* t","V1 1 0 1",".end"],"channels":[],"mode":"accurate"})", alternativeOf<Start>()},
         WireCase{"Pause", R"({"type":"pause"})", alternativeOf<Pause>()},
         WireCase{"Resume", R"({"type":"resume"})", alternativeOf<Resume>()},
         WireCase{"SetInput", R"({"type":"set_input","source":"vin","value":-2.5})", alternativeOf<SetInput>()},
@@ -167,9 +186,19 @@ INSTANTIATE_TEST_SUITE_P(
     ControlProtocolTests, ControlProtocolRejectionTests,
     ::testing::Values(
         "", "not json", "[]", "42", "{}", R"({"type":7})", R"({"type":"launch"})", R"({"type":"pause","extra":1})",
-        R"({"type":"start","netlist":["V1 1 0 1"]})", R"({"type":"start","version":"1","netlist":["V1 1 0 1"]})",
-        R"({"type":"start","version":1})", R"({"type":"start","version":1,"netlist":[]})",
-        R"({"type":"start","version":1,"netlist":[1]})", R"({"type":"set_input","source":"vin"})",
+        R"({"type":"start","netlist":["V1 1 0 1"],"channels":[],"mode":"accurate"})",
+        R"({"type":"start","version":"2","netlist":["V1 1 0 1"],"channels":[],"mode":"accurate"})",
+        R"({"type":"start","version":2,"channels":[],"mode":"accurate"})",
+        R"({"type":"start","version":2,"netlist":[],"channels":[],"mode":"accurate"})",
+        R"({"type":"start","version":2,"netlist":[1],"channels":[],"mode":"accurate"})",
+        R"({"type":"start","version":2,"netlist":["V1 1 0 1"],"mode":"accurate"})",
+        R"({"type":"start","version":2,"netlist":["V1 1 0 1"],"channels":"out","mode":"accurate"})",
+        R"({"type":"start","version":2,"netlist":["V1 1 0 1"],"channels":[1],"mode":"accurate"})",
+        R"({"type":"start","version":2,"netlist":["V1 1 0 1"],"channels":[""],"mode":"accurate"})",
+        R"({"type":"start","version":2,"netlist":["V1 1 0 1"],"channels":[]})",
+        R"({"type":"start","version":2,"netlist":["V1 1 0 1"],"channels":[],"mode":1})",
+        R"({"type":"start","version":2,"netlist":["V1 1 0 1"],"channels":[],"mode":"fast"})",
+        R"({"type":"set_input","source":"vin"})",
         R"({"type":"set_input","source":"","value":1.0})", R"({"type":"set_input","source":"vin","value":null})",
         R"({"type":"set_input","source":"vin","value":"1"})", R"({"type":"set_input","source":"vin","value":1e999})",
         R"({"type":"error"})", R"({"type":"error","message":5})", R"({"type":"channels","channels":[]})",
