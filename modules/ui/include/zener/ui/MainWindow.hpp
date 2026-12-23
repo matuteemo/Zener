@@ -47,7 +47,8 @@ private:
     void edit(const std::string& componentId);
     void showCircuit();
     void showChoices();
-    void choose(int item);
+    void fill(QComboBox& list, std::optional<std::size_t> current) const;
+    void choose(int item, std::optional<std::size_t>& choice);
     void showSimulation();
     void showSamples();
 
@@ -55,6 +56,7 @@ private:
     SchematicCanvas* canvas;
     SignalPlot* plot;
     QComboBox* selector;
+    QComboBox* comparisonSelector;
     QAction* playAction{};
     QAction* pauseAction{};
     QAction* stopAction{};
@@ -65,6 +67,7 @@ private:
     QString reportedError;
     std::vector<SignalChoice> choices;
     std::optional<std::size_t> chosen;
+    std::optional<std::size_t> comparedChoice;
     session::Subscription subscription;
 };
 

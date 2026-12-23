@@ -46,13 +46,13 @@ zener_add_gtest(ParameterDialogTests
 qt_import_plugins(ParameterDialogTests INCLUDE Qt6::QOffscreenIntegrationPlugin)
 
 zener_add_gtest(SignalPlotTests
-    SOURCES tests/SignalPlotTests.cpp
+    SOURCES tests/SignalComparisonTests.cpp tests/SignalPlotTests.cpp
     LIBRARIES ui GTest::gmock
     ENVIRONMENT QT_QPA_PLATFORM=offscreen DISPLAY= WAYLAND_DISPLAY=)
 qt_import_plugins(SignalPlotTests INCLUDE Qt6::QOffscreenIntegrationPlugin)
 
 zener_add_gtest(MainWindowTests
-    SOURCES tests/MainWindowTests.cpp
+    SOURCES tests/ComparisonSelectorTests.cpp tests/MainWindowTests.cpp
     LIBRARIES ui GTest::gmock
     ENVIRONMENT QT_QPA_PLATFORM=offscreen DISPLAY= WAYLAND_DISPLAY=)
 qt_import_plugins(MainWindowTests INCLUDE Qt6::QOffscreenIntegrationPlugin)
