@@ -259,14 +259,24 @@ Error codes: `invalid_component`, `invalid_wire`, `unknown_component`, `unknown_
 
 ## Traceability
 
-| Capability | Test suites, all new |
-| :--- | :--- |
-| `contracts` | `ContractsConformanceTests`, `ContractsJsonTests`, `ContractsPlaceholderTests` |
-| `library` | `ComponentLibraryTests`, `LightOutputTests` |
-| `schematic` | `SchematicTests`, `ConnectivityTests`, `NetlistCompilerTests` |
-| `sim` adapter | `SpiceSimulatorTests` (label `ngspice`) |
-| `ui`, wiring canvas (D14) | `WiringCanvasTests` (Qt on `offscreen`, only `debug` and `release`) |
-| `session` | `SessionTests` (fake simulator), `LiveCircuitTests` (label `ngspice`, real worker) |
+Final suites, checked on 2026-12-22 with task 8.2. Each of the 110 scenarios has a test.
+
+| Capability | Scenarios | Test suites |
+| :--- | :--- | :--- |
+| `contracts` | 15 | `ContractsConformanceTests`, `ContractsCommandConformanceTests`, `ContractsJsonTests`, `ContractsCommandRoundTripTests`, `ContractsCoordinateTests`, `ContractsRotationTests`, `ContractsRejectionTests`, `ContractsNonFiniteTests`, `ContractsPlaceholderTests` |
+| `library` | 12 | `ComponentLibraryTests`, `InvalidComponentLibraryTests`, `ShippedComponentLibraryTests`, `DefaultsOfShippedComponentLibraryTests`, `LightOutputTests` |
+| `schematic` | 22 | `SchematicTests`, `RotatedSchematicTests`, `RejectedPlacementSchematicTests`, `RejectedWireSchematicTests`, `ConnectivityTests`, `JoinedWiresConnectivityTests`, `SeparateWiresConnectivityTests`, `NetlistCompilerTests`, `ParameterNetlistCompilerTests` |
+| `session` | 29 | `SessionTests`, `RejectedCommandSessionTests`, `CommandByStateSessionTests`, `EventsOfACommandSessionTests` and `LitLedSessionTests` (fake simulator); `LiveCircuitTests` (label `ngspice`, real worker) |
+| `ui`, wiring canvas (D14) | 32 | `WiringCanvasTests`, `WiringCanvasRotationTests`, `WiringCanvasReferenceTests`, `WiringCanvasDrawingTests`, `WiringCanvasJunctionTests`, `WiringCanvasSelectionTests`, `WiringCanvasBoxTests`, `WiringCanvasViewTests` (Qt on `offscreen`, only `debug` and `release`) |
+| `sim` adapter (D7, D9) | its part of `session` | `SpiceSimulatorTests` (label `ngspice`) |
+
+Two scenarios are tested by the suite of another capability:
+* `Replay` of `contracts`: `SchematicTests.SameCommandsGiveIdenticalSerializedCircuits`, because `schematic` applies the commands.
+* `Sample circuit` of `schematic`: `LiveCircuitTests.LedCurrentOfTheSampleIsTheExpectedOne`, because it needs the real worker.
+
+One condition has no direct check: `Restart` of `session` says that the run starts from time zero, but `ISimulator` does not give the simulated time. The tests check that a new start clears the error and the previous values.
+
+The suites of moving, deleting and editing belong to the change `add-circuit-editing`.
 
 ## Risks / Trade-offs
 
