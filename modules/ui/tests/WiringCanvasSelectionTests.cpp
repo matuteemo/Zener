@@ -199,4 +199,55 @@ INSTANTIATE_TEST_SUITE_P(Directions, WiringCanvasBoxTests,
                                            BoxCase{"UpLeft", gridPoint(9, 3), gridPoint(-12, -3)}),
                          [](const auto& tested) { return tested.param.name; });
 
+struct ReferencePlace {
+    std::string name;
+    Point place;
+};
+
+void PrintTo(const ReferencePlace& tested, std::ostream* output)
+{
+    *output << tested.name;
+}
+
+class WiringCanvasReferenceSelectionTests : public WiringCanvasSelectionTests,
+                                            public ::testing::WithParamInterface<ReferencePlace> {
+protected:
+    void SetUp() override
+    {
+        WiringCanvasSelectionTests::SetUp();
+        showReferenceAt(GetParam().place);
+    }
+
+    void showReferenceAt(Point place)
+    {
+        auto named = resistor("R1", firstBody);
+        named.reference_offset = Point{.x = place.x - firstBody.x, .y = place.y - firstBody.y};
+        canvas.setCircuit({.components = {named, resistor("R2", secondBody)},
+                           .wires = {{.id = "W1", .points = {gridPoint(-4, 6), gridPoint(4, 6)}}}},
+                          {.componentPins = {{0, 1}, {2, 3}}, .wires = {4}});
+    }
+};
+
+TEST_P(WiringCanvasReferenceSelectionTests, ClickOnTheTextSelectsItsComponent)
+{
+    click(GetParam().place);
+
+    press(Qt::Key_Return);
+
+    EXPECT_EQ(canvas.selection(), Ids{"R1"});
+    EXPECT_TRUE(commands.empty());
+}
+
+TEST_P(WiringCanvasReferenceSelectionTests, ControlClickOnTheTextSelectsItsComponent)
+{
+    controlClickAt(canvas.toView(GetParam().place));
+
+    EXPECT_EQ(canvas.selection(), Ids{"R1"});
+}
+
+INSTANTIATE_TEST_SUITE_P(CoveredElements, WiringCanvasReferenceSelectionTests,
+                         ::testing::Values(ReferencePlace{"Component", secondBody},
+                                           ReferencePlace{"Wire", wireMiddle}),
+                         [](const auto& tested) { return tested.param.name; });
+
 }

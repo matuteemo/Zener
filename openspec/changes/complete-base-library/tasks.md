@@ -22,7 +22,7 @@ All tasks belong to one card, `TASK-024`, owned by `@claude`.
 ## 4. Verification
 
 - [x] 4.1 Run the five presets completely, and build a rectifier, an astable and an op-amp stage by hand in `zener`; record the results in `TASK-024`
-- [ ] 4.2 Open the pull request to `develop` and leave the audit note for `@antigravity` in `docs/sync/`; verify that the note links the pull request
+- [x] 4.2 Open the pull request to `develop` and leave the audit note for `@antigravity` in `docs/sync/`; verify that the note links the pull request
 
 ## Workflow follow-up
 

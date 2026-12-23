@@ -70,6 +70,10 @@ after_command "ctest --preset headless" "$project" >/dev/null
 expect_recorded "runs accumulate without duplicates" "Suite.AssertionFails" \
     "$(after_command "ctest --preset headless" "$project")"
 
+entry 5 'Bytes/Param.Reads/4-byte object <01-00 00-00>' '[  FAILED  ] Bytes/Param.Reads/0' 'Test Failed.' >"$log_dir/LastTest.log"
+expect_recorded "a name with spaces is recorded whole" "Bytes/Param.Reads/4-byte object <01-00 00-00>" \
+    "$(after_command "ctest --preset headless" "$project")"
+
 touch -d '-10 minutes' "$log_dir/LastTest.log"
 expect_recorded "a stale log records nothing" "" \
     "$(after_command "ctest --preset headless" "$project")"

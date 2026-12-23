@@ -12,7 +12,7 @@ CODE_PREFIXES = ("modules/", "apps/", "tests/", "cmake/", "tools/", "specs/schem
 CODE_FILES = {"CMakeLists.txt", "CMakePresets.json", "vcpkg.json"}
 TEST_DEFINITION = re.compile(r"^\s*TEST(?:_F|_P)?\(\s*(\w+)\s*,\s*(\w+)\s*\)", re.MULTILINE)
 HEREDOC = re.compile(r"((?<!<)<<-?[ \t]*(['\"]?)(\w+)\2[^\n]*)\n.*?\n[ \t]*\3[ \t]*(?=\n|$)", re.DOTALL)
-RED_LINE = re.compile(r"Test +#\d+: +(\S+) [ .]*\*\*\*Failed")
+RED_LINE = re.compile(r"Test +#\d+: +(.+[^ .]) +[ .]*\*\*\*Failed")
 GIT_OPTIONS_WITH_VALUE = {"-C", "-c", "--git-dir", "--work-tree", "--namespace"}
 COMMIT_OPTIONS_WITH_VALUE = {
     "-m", "--message", "-F", "--file", "-C", "--reuse-message", "-c", "--reedit-message",

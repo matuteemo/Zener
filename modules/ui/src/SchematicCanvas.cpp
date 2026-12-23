@@ -229,7 +229,7 @@ void SchematicCanvas::mousePressEvent(QMouseEvent* event)
 
 void SchematicCanvas::mouseReleaseEvent(QMouseEvent* event)
 {
-    if (event->button() == Qt::LeftButton && finishOperation()) {
+    if (event->button() == Qt::LeftButton && finishMouseOperation()) {
         return;
     }
     if (event->button() != Qt::LeftButton || !pressed) {
@@ -405,9 +405,6 @@ void SchematicCanvas::clickAt(QPointF viewPosition, bool addToSelection)
         operateAt(viewPosition);
     } else {
         selectAt(viewPosition);
-        if (selected.empty() && !isPin(point, shownCircuit) && !wireAt(point, shownCircuit)) {
-            selectReferenceAt(viewPosition);
-        }
         if (selected.empty()) {
             addWirePoint(point);
         }
@@ -417,21 +414,25 @@ void SchematicCanvas::clickAt(QPointF viewPosition, bool addToSelection)
 void SchematicCanvas::selectAt(QPointF viewPosition)
 {
     selected.clear();
-    if (const auto component = componentAt(sceneAt(viewPosition), shownCircuit)) {
+    if (const auto component = selectableAt(viewPosition)) {
         selected.insert(*component);
     }
 }
 
-void SchematicCanvas::selectReferenceAt(QPointF viewPosition)
+std::optional<std::string> SchematicCanvas::selectableAt(QPointF viewPosition) const
 {
-    if (const auto component = referenceAt(sceneAt(viewPosition), shownCircuit, QFontMetricsF(font()))) {
-        selected.insert(*component);
+    const auto place = sceneAt(viewPosition);
+    if (!isPin(gridPointAt(viewPosition), shownCircuit)) {
+        if (auto named = referenceAt(place, shownCircuit, QFontMetricsF(font()))) {
+            return named;
+        }
     }
+    return componentAt(place, shownCircuit);
 }
 
 void SchematicCanvas::toggleAt(QPointF viewPosition)
 {
-    auto element = componentAt(sceneAt(viewPosition), shownCircuit);
+    auto element = selectableAt(viewPosition);
     if (!element) {
         element = wireAt(gridPointAt(viewPosition), shownCircuit);
     }

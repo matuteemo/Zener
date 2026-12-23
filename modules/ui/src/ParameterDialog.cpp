@@ -2,13 +2,11 @@
 
 #include <QDialogButtonBox>
 #include <QFormLayout>
-#include <QGroupBox>
 #include <QLineEdit>
 #include <QLocale>
 #include <QPushButton>
 #include <QRegularExpression>
 #include <QRegularExpressionValidator>
-#include <QVBoxLayout>
 
 #include <algorithm>
 #include <cmath>
@@ -76,15 +74,12 @@ ParameterDialog::ParameterDialog(const contracts::Component& component, QWidget*
 {
     setWindowTitle(QString::fromStdString(component.reference));
     auto* form = new QFormLayout(this);
-    auto* referenceGroup = new QGroupBox("Reference", this);
-    auto* referenceLayout = new QVBoxLayout(referenceGroup);
     referenceField->setObjectName("reference");
     referenceField->setAccessibleName("Reference");
     referenceField->setValidator(
         new QRegularExpressionValidator(QRegularExpression("[A-Za-z][A-Za-z0-9]*"), referenceField));
     connect(referenceField, &QLineEdit::textChanged, this, &ParameterDialog::updateAccept);
-    referenceLayout->addWidget(referenceField);
-    form->addRow(referenceGroup);
+    form->addRow("Reference", referenceField);
     for (const auto& [name, value] : original) {
         auto* field = new QLineEdit(QString::number(value, 'g', QLocale::FloatingPointShortest), this);
         field->setObjectName(QString::fromStdString(name));

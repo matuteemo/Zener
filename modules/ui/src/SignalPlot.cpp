@@ -23,6 +23,7 @@ constexpr QColor traceColor(0x2b, 0x6c, 0xb0);
 constexpr QColor comparisonColor(0xb8, 0x4a, 0x14);
 constexpr QMarginsF plotMargins(76, 28, 16, 26);
 constexpr double headingHeight = 20;
+constexpr double headingGap = 8;
 constexpr double rightAxisWidth = 60;
 constexpr double markLength = 5;
 constexpr double windowSeconds = 5;
@@ -33,6 +34,14 @@ constexpr double smallestVariation = 1e-12;
 constexpr double smallestHalfRange = 1e-3;
 constexpr double valueDivisions = 5;
 constexpr double traceWidth = 2;
+
+void drawHeading(QPainter& painter, const QRectF& area, const QString& label, const QString& value)
+{
+    const QFontMetricsF metrics(painter.font(), painter.device());
+    const auto free = area.width() - metrics.horizontalAdvance(value) - headingGap;
+    painter.drawText(area, Qt::AlignLeft | Qt::AlignVCenter, metrics.elidedText(label, Qt::ElideRight, free));
+    painter.drawText(area, Qt::AlignRight | Qt::AlignVCenter, value);
+}
 
 double roundStep(double span)
 {
@@ -138,8 +147,8 @@ void SignalPlot::draw(QPainter& painter) const
     if (isComparing() && compared.unit != shown.unit) {
         drawValueAxis(painter, compared, true);
     }
-    drawTrace(painter, shown, traceColor);
-    drawTrace(painter, compared, comparisonColor);
+    drawTrace(painter, shown, traceColor, Qt::SolidLine);
+    drawTrace(painter, compared, comparisonColor, Qt::DashLine);
     drawTexts(painter);
 }
 
@@ -230,6 +239,8 @@ void SignalPlot::drawValueAxis(QPainter& painter, const Trace& trace, bool isOnT
     const auto [factor, symbol] = prefixOf(std::max(std::abs(range.low), std::abs(range.high)));
     const auto decimals = std::max(0, static_cast<int>(std::ceil(-std::log10(step / factor) - timeTolerance)));
     const auto last = std::floor(range.high / step);
+    const bool isShared = isComparing() && compared.unit == shown.unit;
+    const bool hasValues = !trace.samples.empty() || (isShared && !compared.samples.empty());
     for (double division = std::ceil(range.low / step); division <= last; ++division) {
         const auto value = division * step;
         const auto y = placeOf({.time = windowStart(), .value = value}, range).y();
@@ -237,7 +248,7 @@ void SignalPlot::drawValueAxis(QPainter& painter, const Trace& trace, bool isOnT
         painter.setPen(isOnTheRight ? comparisonColor : gridColor);
         painter.drawLine(QPointF(isOnTheRight ? area.right() - markLength : area.left(), y),
                          QPointF(area.right(), y));
-        if (trace.samples.empty()) {
+        if (!hasValues) {
             continue;
         }
         if (isOnTheRight) {
@@ -250,7 +261,7 @@ void SignalPlot::drawValueAxis(QPainter& painter, const Trace& trace, bool isOnT
     }
 }
 
-void SignalPlot::drawTrace(QPainter& painter, const Trace& trace, const QColor& color) const
+void SignalPlot::drawTrace(QPainter& painter, const Trace& trace, const QColor& color, Qt::PenStyle style) const
 {
     QPolygonF line;
     line.reserve(static_cast<qsizetype>(trace.samples.size()));
@@ -259,7 +270,7 @@ void SignalPlot::drawTrace(QPainter& painter, const Trace& trace, const QColor& 
     }
     painter.save();
     painter.setClipRect(plotArea());
-    painter.setPen(QPen(color, traceWidth, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+    painter.setPen(QPen(color, traceWidth, style, Qt::FlatCap, Qt::RoundJoin));
     painter.drawPolyline(line);
     painter.restore();
 }
@@ -269,15 +280,12 @@ void SignalPlot::drawTexts(QPainter& painter) const
     const auto area = plotArea();
     const QRectF heading(area.left(), 4, area.width(), headingHeight);
     painter.setPen(isComparing() ? traceColor : inkColor);
-    painter.drawText(heading, Qt::AlignLeft | Qt::AlignVCenter, shown.label);
-    painter.drawText(heading, Qt::AlignRight | Qt::AlignVCenter, readoutText());
+    drawHeading(painter, heading, shown.label, readoutText());
     if (isComparing()) {
-        const auto comparisonHeading = heading.translated(0, headingHeight);
         painter.setPen(comparisonColor);
-        painter.drawText(comparisonHeading, Qt::AlignLeft | Qt::AlignVCenter, compared.label);
-        painter.drawText(comparisonHeading, Qt::AlignRight | Qt::AlignVCenter, comparisonReadoutText());
+        drawHeading(painter, heading.translated(0, headingHeight), compared.label, comparisonReadoutText());
     }
-    if (shown.samples.empty()) {
+    if (shown.samples.empty() && compared.samples.empty()) {
         painter.setPen(inkColor);
         painter.drawText(area, Qt::AlignCenter, shown.label.isEmpty() ? "Choose a signal" : "No samples");
     }

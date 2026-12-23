@@ -25,6 +25,14 @@ The signal graph SHALL plot one selected signal, and optionally a second one to 
 - **WHEN** the graph shows an input of 1 V and an output of 4 V
 - **THEN** both use the same time axis and the same scale, and each trace has its own color and its latest value
 
+#### Scenario: Overlapping signals
+- **WHEN** both traces have the same shape and place
+- **THEN** the second one is dashed, so both are visible
+
+#### Scenario: Long name
+- **WHEN** the name of a signal does not fit beside its latest value
+- **THEN** the name is shortened and the value stays readable
+
 #### Scenario: Two signals with different units
 - **WHEN** the graph shows a voltage and a current
 - **THEN** each one uses its own scale, with the axis of the second one on the right
@@ -44,7 +52,7 @@ The main window SHALL offer in *Compare with* the same signals as the signal sel
 
 #### Scenario: No main signal
 - **WHEN** the user chooses `None` as the main signal
-- **THEN** *Compare with* is disabled and the graph shows no signal
+- **THEN** *Compare with* is disabled and changes to `None`, and the graph shows no signal
 
 #### Scenario: Stop
 - **WHEN** a run with two chosen signals is stopped
