@@ -83,7 +83,6 @@ flowchart TD
 ## Kanban Board
 
 ### Todo
-* [TASK-019](../../tasks/sprint-02-ui-first-slice/TASK-019-simulator-adapter.md) — Adapt SimClient to the ISimulator port | owner: `claude` | auditor: `antigravity` | status: `todo` (2026-12-21, @claude)
 * [TASK-020](../../tasks/sprint-02-ui-first-slice/TASK-020-session.md) — Build the session and the sample circuit | owner: `claude` | auditor: `antigravity` | status: `todo` (2026-12-21, @claude)
 * [TASK-023](../../tasks/sprint-02-ui-first-slice/TASK-023-simulation-graph.md) — Run the drawn circuit and plot its signals | owner: `antigravity` | auditor: `claude` | status: `todo` (2026-12-22, @claude)
 
@@ -102,6 +101,7 @@ flowchart TD
 * [TASK-016](../../tasks/sprint-02-ui-first-slice/TASK-016-contracts-and-generator.md) — Define the shared formats and generate their C++ code | owner: `claude` | auditor: `antigravity` | status: `done` (2026-12-22, @claude)
 * [TASK-017](../../tasks/sprint-02-ui-first-slice/TASK-017-component-library.md) — Load the component library from descriptors | owner: `claude` | auditor: `antigravity` | status: `done` (2026-12-22, @claude)
 * [TASK-018](../../tasks/sprint-02-ui-first-slice/TASK-018-schematic-and-netlist.md) — Model the circuit and compile its netlist | owner: `claude` | auditor: `antigravity` | status: `done` (2026-12-22, @claude)
+* [TASK-019](../../tasks/sprint-02-ui-first-slice/TASK-019-simulator-adapter.md) — Adapt SimClient to the ISimulator port | owner: `claude` | auditor: `antigravity` | status: `done` (2026-12-22, @claude)
 
 ## Exit Criteria
 * [ ] The user opens the application, starts the circuit, operates the switch and sees the LED respond to the simulation

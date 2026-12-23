@@ -34,9 +34,9 @@ Scope, acceptance criteria and audit checklists live in the backlog cards `TASK-
 
 ## 6. TASK-019: simulator adapter
 
-- [ ] 6.1 Write `SpiceSimulatorTests`: full cycle, state right after a pause, input change, latest value by channel name, killed worker and stop with a suspended worker. Verify they build and fail
-- [ ] 6.2 Stop until `@developer` approves the tests of 6.1 in chat, and record the approval in the `TASK-019` status log
-- [ ] 6.3 Implement `SpiceSimulator` (D7, D9). Verify the tests pass under `headless` and `asan`
+- [x] 6.1 Write `SpiceSimulatorTests`: full cycle, state right after a pause, input change, latest value by channel name, latest current by source name, killed worker, new start after a failure, natural end of a run, missing worker executable, stop with a suspended worker and with an empty error, and destruction with a suspended and with a healthy worker. Verify they build and fail
+- [x] 6.2 Stop until `@developer` approves the tests of 6.1 in chat, and record the approval in the `TASK-019` status log
+- [x] 6.3 Implement `SpiceSimulator` (D7, D9). Verify the tests pass under `headless` and `asan`
 
 ## 7. TASK-020: session
 

@@ -24,6 +24,7 @@ public:
     virtual double percentRealTime() const = 0;
     virtual std::string lastError() const = 0;
     virtual std::optional<double> latestValue(std::string_view channel) const = 0;
+    virtual std::optional<double> latestCurrent(std::string_view source) const = 0;
 };
 
 }

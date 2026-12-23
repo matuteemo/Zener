@@ -96,8 +96,12 @@ flowchart TD
 * The result is `CircuitNets`, a struct of `contracts` written by hand, because `ui` needs it and cannot link `schematic`. It has no schema: nets are derived from the circuit and are never saved. `TASK-021` moves there the struct that `TASK-018` left in `schematic`.
 * An incremental graph belongs to the sprint that adds editing and ERC.
 
-**D7. `ISimulator` in `contracts`, implemented in `sim`.** The port covers one run: start with a netlist, pause, resume, stop, set an input, advance, and read the state, speed, error and latest value of a channel by name. `SpiceSimulator` adapts `SimClient`.
+**D7. `ISimulator` in `contracts`, implemented in `sim`.** The port covers one run: start with a netlist, pause, resume, stop, set an input, advance, and read the state, speed, error, latest value of a channel by name and latest current of a voltage source. `SpiceSimulator` adapts `SimClient`.
 * The adapter reports the state that was requested, not the one that `SimClient` last polled: a pause is visible, with speed 0, as soon as the command returns. A failure of the client always wins.
+* A run that reaches the end of its `.tran` is reported as stopped, and a new one can start.
+* If the worker cannot be launched, `start` throws `std::system_error` and the adapter keeps its previous state. `session` turns it into `simulator_unavailable`.
+* `SpiceSimulator` offers `workerPid()` outside the port, as `SimClient` does, so the tests can kill or suspend the worker. Alternative rejected: searching for the child process in `/proc`, which is more fragile.
+* `latestCurrent(source)` receives the name of the source in the netlist, such as the `light` source of a descriptor. Only the adapter knows that ngspice publishes it as `<source>#branch`. Alternatives rejected: adding the suffix in `session` or in the descriptors, because both would then depend on a naming rule of ngspice.
 * `session` receives the port, so its tests use a fake.
 * `sim` links `contracts`; `sim_ipc` and the worker do not. This follows D8 of `define-sim-module-spec`.
 * `TASK-012` changes the `SimClient` constructor with default values, so the adapter keeps compiling.
@@ -106,7 +110,8 @@ flowchart TD
 * `IExecutor` is not needed until another thread produces commands, which first happens with the session server.
 * If the UI stalls, the ring drops samples and the next `advance()` catches up. Readings use only the latest value.
 
-**D9. Stop waits 100 ms at most.** `SpiceSimulator` calls `SimClient::stop()` with that limit before it destroys the client, whose destructor could wait 1 s. The client kills a worker that does not answer. A normal stop takes 2 ms, so the user does not notice it. A stop requested by the user always ends in the stopped state, even if the worker had to be killed.
+**D9. Stop waits 100 ms at most.** `SpiceSimulator` calls `SimClient::stop()` with that limit before it destroys the client, whose destructor could wait 1 s. The client kills a worker that does not answer. A normal stop takes 2 ms, so the user does not notice it. A stop requested by the user always ends in the stopped state with an empty error, even if the worker had to be killed or the run had already failed.
+* The destructor of `SpiceSimulator` calls `stop()`, so the limit holds however the object ends and a healthy worker exits without writing an error. `session` needs no code for it.
 * Alternative rejected: stopping on another thread. It adds an intermediate state to the interface for a case that only happens with a hung worker.
 
 **D10. Sample circuit as commands.** `assets/sample_projects/switched_led.json` is an array of commands. The application replays it, so it exercises the same path as the future editor and no project format is fixed yet.
