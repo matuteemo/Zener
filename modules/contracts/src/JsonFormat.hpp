@@ -25,6 +25,7 @@ std::int64_t readChoice(const json& source, const std::string& field, std::initi
 double readNumber(const json& source, const std::string& field);
 bool readBoolean(const json& source, const std::string& field);
 std::string readString(const json& source, const std::string& field);
+std::string readTextChoice(const json& source, const std::string& field, std::initializer_list<const char*> choices);
 std::string readUuid(const json& source, const std::string& field);
 std::string readType(const json& source, const std::string& field);
 std::map<std::string, double> readNumberMap(const json& source, const std::string& field);

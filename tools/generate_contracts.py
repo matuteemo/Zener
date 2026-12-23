@@ -130,7 +130,17 @@ def integer_kind(node, where):
     return Kind("std::int64_t", f"readChoice:{{{', '.join(map(str, values))}}}")
 
 
+def text_choice_kind(node, where):
+    check_keywords(node, {"type", "enum"}, where)
+    values = node["enum"]
+    if not isinstance(values, list) or not values:
+        raise SchemaError(f"{where}: enum must be a list of texts")
+    return Kind("std::string", f"readTextChoice:{quoted_list([check_name(value, where) for value in values])}")
+
+
 def string_kind(node, where):
+    if "enum" in node:
+        return text_choice_kind(node, where)
     check_keywords(node, {"type", "format"}, where)
     if "format" not in node:
         return SCALARS["string"]

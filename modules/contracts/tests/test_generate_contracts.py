@@ -69,6 +69,18 @@ class GenerateContractsTests(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("email", result.stderr)
 
+    def test_enumeration_of_texts_lists_its_choices(self):
+        result = self.generate_from(schema("First", "slope", enum=["rising", "falling"]))
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn('{"rising", "falling"}', self.source.read_text())
+
+    def test_enumeration_of_texts_with_a_number_fails(self):
+        result = self.generate_from(schema("First", "slope", enum=["rising", 2]))
+
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("slope", result.stderr)
+
     def test_equal_definitions_generate_one_struct(self):
         result = self.generate_from(schema("First", "name"), schema("Second", "name"))
 

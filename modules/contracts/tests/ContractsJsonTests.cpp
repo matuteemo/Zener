@@ -254,4 +254,23 @@ TEST(ContractsJsonTests, InvalidRotationIsNotWritten)
     EXPECT_THAT(message, HasSubstr("'rotation'"));
 }
 
+TEST(ContractsJsonTests, CircuitWithInstrumentsReadsBackAsAnEqualValue)
+{
+    const auto circuit = samples::circuitWithInstruments();
+
+    const auto readBack = readCircuit(toJson(circuit));
+
+    EXPECT_EQ(readBack, circuit);
+    EXPECT_FALSE(readBack.components.front().multimeter.has_value());
+}
+
+TEST(ContractsJsonTests, DescriptorWithoutAnInstrumentReadsBackWithoutIt)
+{
+    const auto readBack = readComponentDescriptor(toJson(samples::plainDescriptor()));
+
+    EXPECT_FALSE(readBack.instrument.has_value());
+    EXPECT_FALSE(readBack.open_pins.has_value());
+    EXPECT_FALSE(readBack.grounded_pins.has_value());
+}
+
 }
