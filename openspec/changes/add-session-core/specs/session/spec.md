@@ -136,6 +136,10 @@ The session SHALL notify its subscribers when the circuit, the simulation state 
 - **WHEN** a subscriber ends its own subscription while it handles an event
 - **THEN** it receives no further events and the other subscribers still receive that one
 
+#### Scenario: Subscription made from an event
+- **WHEN** a subscriber adds another subscription while it handles an event
+- **THEN** the new one receives only the following events, and the other subscribers still receive that one
+
 #### Scenario: Subscription that outlives the session
 - **WHEN** a subscription ends after its session was destroyed
 - **THEN** nothing happens

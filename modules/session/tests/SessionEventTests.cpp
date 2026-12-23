@@ -169,6 +169,27 @@ TEST_F(SessionTests, SubscriptionEndedFromItsEventDoesNotAffectTheOthers)
     EXPECT_EQ(events, (Events{Event::SimulationStateChanged, Event::SimulationStateChanged}));
 }
 
+TEST_F(SessionTests, SubscriptionMadeFromAnEventStartsWithTheNextOne)
+{
+    Events addedEvents;
+    Events otherEvents;
+    Subscription added;
+    auto ended = session->subscribe([](const Event&) {});
+    const auto adding = session->subscribe([&](const Event&) {
+        if (!added) {
+            added = record(addedEvents);
+        }
+    });
+    const auto other = record(otherEvents);
+    ended.reset();
+
+    ASSERT_TRUE(accepts(StartSimulation{}));
+    ASSERT_TRUE(accepts(StopSimulation{}));
+
+    EXPECT_EQ(addedEvents, Events{Event::SimulationStateChanged});
+    EXPECT_EQ(otherEvents, (Events{Event::SimulationStateChanged, Event::SimulationStateChanged}));
+}
+
 TEST_F(SessionTests, SubscriptionCanOutliveTheSession)
 {
     Events events;
