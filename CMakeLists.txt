@@ -32,6 +32,7 @@ endif()
 
 enable_testing()
 add_subdirectory(modules/contracts)
+add_subdirectory(modules/calc)
 add_subdirectory(modules/library)
 add_subdirectory(modules/schematic)
 add_subdirectory(modules/sim)
