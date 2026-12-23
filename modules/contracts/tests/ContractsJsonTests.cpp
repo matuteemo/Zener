@@ -94,6 +94,18 @@ TEST(ContractsJsonTests, PlainDescriptorReadsBackWithoutOptionalFields)
     const auto readBack = readComponentDescriptor(toJson(descriptor));
 
     EXPECT_EQ(readBack, descriptor);
+    EXPECT_FALSE(readBack.current.has_value());
+}
+
+TEST(ContractsJsonTests, DescriptorWithCurrentReadsBackEqual)
+{
+    auto descriptor = samples::plainDescriptor();
+    descriptor.current = "V{ref}_sense";
+
+    const auto readBack = readComponentDescriptor(toJson(descriptor));
+
+    EXPECT_EQ(readBack, descriptor);
+    EXPECT_EQ(readBack.current, "V{ref}_sense");
 }
 
 TEST(ContractsJsonTests, DescriptorWithEveryFieldReadsBackAsAnEqualValue)

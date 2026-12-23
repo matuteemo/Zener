@@ -84,6 +84,7 @@ inline ComponentDescriptor descriptorWithEveryField()
     auto descriptor = plainDescriptor();
     descriptor.positive = {"resistance"};
     descriptor.control = "V{ref}_control";
+    descriptor.current = "V{ref}_sense";
     descriptor.light = Light{.source = "V{ref}_sense", .nominal_current = 0.02};
     return descriptor;
 }

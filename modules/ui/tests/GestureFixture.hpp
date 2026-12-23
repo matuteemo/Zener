@@ -30,7 +30,13 @@ protected:
               Qt::KeyboardModifiers modifiers = Qt::NoModifier)
     {
         startDrag(from, to, button, modifiers);
-        send(QEvent::MouseButtonRelease, to, button, Qt::NoButton, modifiers);
+        releaseAt(to, button, modifiers);
+    }
+
+    void releaseAt(QPointF position, Qt::MouseButton button = Qt::LeftButton,
+                   Qt::KeyboardModifiers modifiers = Qt::NoModifier)
+    {
+        send(QEvent::MouseButtonRelease, position, button, Qt::NoButton, modifiers);
     }
 
     void turnWheel(QPointF position, int steps)

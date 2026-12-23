@@ -20,6 +20,7 @@ public:
     contracts::Circuit circuit() const override;
     contracts::CircuitNets nets() const override;
     SimulationView simulation() const override;
+    std::optional<std::vector<Sample>> samples(const Signal& signal) const override;
 
     [[nodiscard]] Subscription subscribe(std::function<void(const Event&)> listener) override;
 

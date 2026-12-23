@@ -68,8 +68,24 @@ void SchematicCanvas::setCircuit(contracts::Circuit circuit, contracts::CircuitN
     update();
 }
 
+void SchematicCanvas::setSimulation(session::SimulationView simulation)
+{
+    if (simulation == shownSimulation) {
+        return;
+    }
+    const auto wasSimulating = isSimulating();
+    shownSimulation = std::move(simulation);
+    if (isSimulating() && !wasSimulating) {
+        cancelGestures();
+    }
+    update();
+}
+
 void SchematicCanvas::startPlacement(std::string libraryId)
 {
+    if (isSimulating()) {
+        return;
+    }
     wirePoints.clear();
     placement = Placement{.libraryId = std::move(libraryId)};
     setFocus();
@@ -88,7 +104,7 @@ void SchematicCanvas::draw(QPainter& painter) const
     painter.save();
     painter.setTransform(viewTransform(), true);
     circuitPainter.drawSelection(shownCircuit, selected);
-    circuitPainter.drawCircuit(shownCircuit, shownNets);
+    circuitPainter.drawCircuit(shownCircuit, shownNets, shownSimulation);
     drawPreview(painter);
     painter.restore();
     if (const auto box = selectionBox()) {
@@ -139,6 +155,36 @@ contracts::Point SchematicCanvas::gridPointAt(QPointF viewPosition) const
 bool SchematicCanvas::isIdle() const
 {
     return !placement && wirePoints.empty();
+}
+
+bool SchematicCanvas::isSimulating() const
+{
+    return shownSimulation.state == contracts::SimulationState::Running
+           || shownSimulation.state == contracts::SimulationState::Paused;
+}
+
+void SchematicCanvas::cancelGestures()
+{
+    placement.reset();
+    wirePoints.clear();
+    pressed.reset();
+    grabbed.reset();
+    dragging = false;
+}
+
+void SchematicCanvas::toggleSwitch(const std::string& id)
+{
+    if (const auto shown = shownSimulation.switchClosed.find(id); shown != shownSimulation.switchClosed.end()) {
+        emit commandReady(contracts::SetSwitch{.component_id = id, .closed = !shown->second});
+    }
+}
+
+void SchematicCanvas::toggleSelectedSwitches()
+{
+    const auto toggled = selected;
+    for (const auto& id : toggled) {
+        toggleSwitch(id);
+    }
 }
 
 std::optional<QRectF> SchematicCanvas::selectionBox() const
@@ -208,7 +254,7 @@ void SchematicCanvas::mouseReleaseEvent(QMouseEvent* event)
 
 void SchematicCanvas::mouseDoubleClickEvent(QMouseEvent* event)
 {
-    if (event->button() != Qt::LeftButton) {
+    if (event->button() != Qt::LeftButton || isSimulating()) {
         return;
     }
     if (isIdle()) {
@@ -237,14 +283,14 @@ void SchematicCanvas::keyPressEvent(QKeyEvent* event)
         }
         break;
     case Qt::Key_Escape:
-        placement.reset();
-        wirePoints.clear();
+        cancelGestures();
         selected.clear();
-        pressed.reset();
-        grabbed.reset();
         break;
     case Qt::Key_Delete:
         deleteSelection();
+        break;
+    case Qt::Key_Space:
+        toggleSelectedSwitches();
         break;
     case Qt::Key_Return:
     case Qt::Key_Enter:
@@ -260,7 +306,7 @@ void SchematicCanvas::keyPressEvent(QKeyEvent* event)
 void SchematicCanvas::startDrag()
 {
     dragging = true;
-    if (!isIdle()) {
+    if (!isIdle() || isSimulating()) {
         return;
     }
     const auto component = componentAt(sceneAt(*pressed), shownCircuit);
@@ -284,7 +330,7 @@ void SchematicCanvas::moveSelection()
 
 void SchematicCanvas::deleteSelection()
 {
-    if (!selected.empty()) {
+    if (!selected.empty() && !isSimulating()) {
         emit commandReady(contracts::DeleteElements{.element_ids = {selected.begin(), selected.end()}});
     }
 }
@@ -310,11 +356,23 @@ void SchematicCanvas::clickAt(QPointF viewPosition, bool addToSelection)
         addWirePoint(point);
     } else if (addToSelection) {
         toggleAt(viewPosition);
+    } else if (isSimulating()) {
+        operateAt(viewPosition);
     } else {
         selectAt(viewPosition);
         if (selected.empty()) {
             addWirePoint(point);
         }
+    }
+}
+
+void SchematicCanvas::operateAt(QPointF viewPosition)
+{
+    const auto component = componentAt(sceneAt(viewPosition), shownCircuit);
+    if (component && shownSimulation.switchClosed.contains(*component)) {
+        toggleSwitch(*component);
+    } else {
+        selectAt(viewPosition);
     }
 }
 

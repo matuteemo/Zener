@@ -5,8 +5,8 @@ phase: mvp
 status: draft
 start_date: null
 end_date: null
-updated: 2026-12-22
-signed_by: "@claude"
+updated: 2026-12-23
+signed_by: "@antigravity"
 ---
 
 # Sprint 02 — First UI Slice
@@ -83,10 +83,10 @@ flowchart TD
 ## Kanban Board
 
 ### Todo
-* [TASK-023](../../tasks/sprint-02-ui-first-slice/TASK-023-simulation-graph.md) — Run the drawn circuit and plot its signals | owner: `antigravity` | auditor: `claude` | status: `todo` (2026-12-22, @claude)
+* *(empty)*
 
 ### In Progress
-* *(empty)*
+* [TASK-023](../../tasks/sprint-02-ui-first-slice/TASK-023-simulation-graph.md) — Run the drawn circuit and plot its signals | owner: `antigravity` | auditor: `claude` | status: `in-progress` (2026-12-23, @antigravity)
 
 ### Audit
 * *(empty)*
@@ -117,3 +117,5 @@ flowchart TD
 * 2026-12-22 | draft | @claude — `TASK-021` added on @developer order: the user can draw a circuit by hand after `TASK-018`
 * 2026-12-22 | draft | @claude — `TASK-022` added on @developer order, with its own OpenSpec change `add-circuit-editing`
 * 2026-12-22 | draft | @claude — `TASK-023` added on @developer order; its OpenSpec change is pending
+* 2026-12-23 | draft | @antigravity — Proposed OpenSpec change `add-simulation-graph` for `TASK-023` (`zener-ui` + `apps/zener`, `QPainter`) and replied to `docs/sync/020` requesting the `session` samples query from `@claude`; waiting for `@developer` approval
+* 2026-12-23 | draft | @antigravity — Folded the backend part (`session`, `sim`, `schematic`, `library`, `contracts`) into `add-simulation-graph` so `@antigravity` owns the whole `TASK-023` (`@claude` audits); waiting for `@developer` approval

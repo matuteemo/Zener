@@ -61,6 +61,11 @@ SimulationView Session::simulation() const
     return view;
 }
 
+std::optional<std::vector<Sample>> Session::samples(const Signal& signal) const
+{
+    return std::visit([this](const auto& chosen) { return content->samplesOf(chosen); }, signal);
+}
+
 Subscription Session::subscribe(std::function<void(const Event&)> listener)
 {
     std::erase_if(content->listeners, [](const auto& subscribed) { return subscribed.expired(); });

@@ -2,6 +2,7 @@
 
 #include <zener/contracts/CircuitNets.hpp>
 #include <zener/contracts/Formats.hpp>
+#include <zener/session/ISession.hpp>
 
 #include <QOpenGLWidget>
 #include <QPointF>
@@ -25,6 +26,7 @@ public:
     explicit SchematicCanvas(QWidget* parent = nullptr);
 
     void setCircuit(contracts::Circuit circuit, contracts::CircuitNets nets);
+    void setSimulation(session::SimulationView simulation);
     void startPlacement(std::string libraryId);
     std::set<std::string> selection() const;
     void draw(QPainter& painter) const;
@@ -53,6 +55,10 @@ private:
     QPointF sceneAt(QPointF viewPosition) const;
     contracts::Point gridPointAt(QPointF viewPosition) const;
     bool isIdle() const;
+    bool isSimulating() const;
+    void cancelGestures();
+    void toggleSwitch(const std::string& id);
+    void toggleSelectedSwitches();
     std::optional<QRectF> selectionBox() const;
     contracts::Point dragOffset() const;
     void startDrag();
@@ -61,6 +67,7 @@ private:
     void requestEditionAt(QPointF viewPosition);
     void drawPreview(QPainter& painter) const;
     void clickAt(QPointF viewPosition, bool addToSelection);
+    void operateAt(QPointF viewPosition);
     void selectAt(QPointF viewPosition);
     void toggleAt(QPointF viewPosition);
     void selectInside(const QRectF& box, bool addToSelection);
@@ -70,6 +77,7 @@ private:
 
     contracts::Circuit shownCircuit;
     contracts::CircuitNets shownNets;
+    session::SimulationView shownSimulation;
     std::optional<Placement> placement;
     std::vector<contracts::Point> wirePoints;
     std::set<std::string> selected;

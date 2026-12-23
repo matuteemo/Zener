@@ -34,6 +34,8 @@ struct Session::Content {
     void apply(const contracts::SetSwitch& command);
 
     void publishStateChange();
+    std::optional<std::vector<Sample>> samplesOf(const NetVoltage& voltage) const;
+    std::optional<std::vector<Sample>> samplesOf(const ComponentCurrent& current) const;
     double brightnessOf(const contracts::Component& component, const contracts::Light& light) const;
 
     const contracts::IComponentResolver& resolver;
@@ -47,6 +49,7 @@ private:
     void edit(const std::string& code, const std::function<void()>& edition);
     void requireInactive() const;
     std::vector<std::string> compile() const;
+    const contracts::Component* findComponent(const std::string& id) const;
     const contracts::Component& requireSwitch(const std::string& id) const;
     std::optional<std::string> controlOf(const contracts::Component& component) const;
     void operate(const contracts::Component& component, bool closed);
