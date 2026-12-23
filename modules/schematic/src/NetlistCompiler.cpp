@@ -141,7 +141,7 @@ std::vector<std::string> compileNetlist(const contracts::Circuit& circuit,
     const auto components = connectInReferenceOrder(circuit);
     requireConnectedPins(components);
     const auto nodes = nameNodes(components);
-    std::vector<std::string> netlist{"Zener", ".save none"};
+    std::vector<std::string> netlist{"Zener", ".save none", ".options method=gear"};
     for (const auto& component : components) {
         const auto lines = writeModel(component, nodes, resolver);
         netlist.insert(netlist.end(), lines.begin(), lines.end());

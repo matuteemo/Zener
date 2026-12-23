@@ -11,6 +11,8 @@
 #include <QDockWidget>
 #include <QIcon>
 #include <QLabel>
+#include <QMenu>
+#include <QMenuBar>
 #include <QPixmap>
 #include <QSignalBlocker>
 #include <QStatusBar>
@@ -19,7 +21,6 @@
 #include <QVBoxLayout>
 
 #include <algorithm>
-#include <array>
 #include <chrono>
 #include <iterator>
 #include <utility>
@@ -32,24 +33,59 @@ using contracts::SimulationState;
 
 constexpr std::chrono::milliseconds framePeriod{16};
 constexpr int swatchSize = 12;
-constexpr std::array<std::pair<const char*, const char*>, 5> components{{{"Source", "dc_source"},
-                                                                         {"Resistor", "resistor"},
-                                                                         {"Switch", "switch"},
-                                                                         {"LED", "led"},
-                                                                         {"Ground", "ground"}}};
+
+struct ComponentChoice {
+    const char* label;
+    const char* libraryId;
+};
+
+struct ComponentMenu {
+    const char* title;
+    std::vector<ComponentChoice> choices;
+};
+
+const std::vector<ComponentMenu>& componentMenus()
+{
+    static const std::vector<ComponentMenu> menus{
+        {"Sources",
+         {{"Source", "dc_source"},
+          {"AC source", "ac_source"},
+          {"Pulse source", "pulse_source"},
+          {"Ground", "ground"}}},
+        {"Passives",
+         {{"Resistor", "resistor"},
+          {"Capacitor", "capacitor"},
+          {"Inductor", "inductor"},
+          {"Potentiometer", "potentiometer"}}},
+        {"Switches", {{"Switch", "switch"}, {"Push button", "push_button"}}},
+        {"Semiconductors",
+         {{"Diode", "diode"},
+          {"LED", "led"},
+          {"NPN transistor", "npn"},
+          {"PNP transistor", "pnp"},
+          {"N-channel MOSFET", "nmos"},
+          {"P-channel MOSFET", "pmos"},
+          {"Operational amplifier", "op_amp"}}}};
+    return menus;
+}
+
 constexpr auto gestures = "Click: place, draw a wire or select a component\n"
                           "Click on a pin or a wire, double click or Enter: finish the wire\n"
                           "Ctrl + click: add to the selection or take out\n"
                           "Drag a component: move the selection\n"
                           "Drag from an empty place: select with a box, Ctrl to add\n"
-                          "Double click on a component: edit its values\n"
+                          "Drag a name such as R1: move the text\n"
+                          "Double click on a component or its name: edit its name and values\n"
                           "Delete: delete the selection\n"
                           "R: rotate before placing\n"
                           "Wheel: zoom\n"
                           "Middle button: move the view\n"
                           "Esc: cancel or clear the selection\n\n"
                           "Click on a switch during a run: open or close it\n"
-                          "Space: open or close the selected switches";
+                          "Space: open or close the selected switches\n"
+                          "Hold a push button, or Space: keep it closed\n"
+                          "Drag a potentiometer during a run: move its wiper\n"
+                          "Arrows: move the wiper of the selected potentiometers";
 
 bool isActive(SimulationState state)
 {
@@ -154,11 +190,14 @@ void MainWindow::addSimulationActions()
 
 void MainWindow::addComponentActions()
 {
-    auto* tools = addToolBar("Components");
-    for (const auto& [label, libraryId] : components) {
-        editingActions.append(tools->addAction(label, this, [this, id = libraryId] { canvas->startPlacement(id); }));
+    for (const auto& [title, offered] : componentMenus()) {
+        auto* menu = menuBar()->addMenu(title);
+        for (const auto& [label, libraryId] : offered) {
+            editingActions.append(
+                menu->addAction(label, this, [this, id = libraryId] { canvas->startPlacement(id); }));
+        }
     }
-    tools->addSeparator();
+    auto* tools = addToolBar("Circuit");
     editingActions.append(tools->addAction("Clear", this, &MainWindow::clear));
 }
 

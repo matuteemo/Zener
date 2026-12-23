@@ -45,14 +45,14 @@ void requireNewId(const contracts::Circuit& circuit, const std::string& id)
     }
 }
 
-void requireReference(const contracts::Circuit& circuit, const std::string& reference)
+void requireReference(const contracts::Circuit& circuit, const std::string& reference, const std::string& ownerId)
 {
     if (reference.empty() || letters.find(reference.front()) == std::string_view::npos ||
         reference.find_first_not_of(lettersAndDigits) != std::string::npos) {
         throw InvalidCircuit("the reference '" + reference + "' must be a letter followed by letters or digits");
     }
     if (std::ranges::any_of(circuit.components, [&](const auto& component) {
-            return equalIgnoringCase(component.reference, reference);
+            return component.id != ownerId && equalIgnoringCase(component.reference, reference);
         })) {
         throw InvalidCircuit("the reference '" + reference + "' is repeated");
     }
@@ -137,7 +137,7 @@ void Schematic::place(const contracts::PlaceComponent& placement)
 {
     requireSchema(placement);
     requireNewId(content, placement.id);
-    requireReference(content, placement.reference);
+    requireReference(content, placement.reference, placement.id);
     const auto descriptor = requireDescriptor(resolver, placement.library_id);
     auto parameters = completeParameters(descriptor.parameters, placement.parameters);
     requirePositive(parameters, descriptor.positive);
@@ -184,6 +184,13 @@ void Schematic::change(const contracts::SetParameters& edition)
     }
     auto parameters = completeParameters(component->parameters, edition.parameters);
     requirePositive(parameters, requireDescriptor(resolver, component->library_id).positive);
+    if (edition.reference) {
+        requireReference(content, *edition.reference, component->id);
+        component->reference = *edition.reference;
+    }
+    if (edition.reference_offset) {
+        component->reference_offset = edition.reference_offset;
+    }
     component->parameters = std::move(parameters);
 }
 

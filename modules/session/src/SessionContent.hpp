@@ -4,6 +4,7 @@
 #include <zener/session/Session.hpp>
 
 #include <functional>
+#include <map>
 #include <memory>
 #include <optional>
 #include <set>
@@ -32,10 +33,12 @@ struct Session::Content {
     void apply(const contracts::ResumeSimulation& command);
     void apply(const contracts::StopSimulation& command);
     void apply(const contracts::SetSwitch& command);
+    void apply(const contracts::SetWiper& command);
 
     void publishStateChange();
     std::optional<std::vector<Sample>> samplesOf(const NetVoltage& voltage) const;
     std::optional<std::vector<Sample>> samplesOf(const ComponentCurrent& current) const;
+    double wiperPositionOf(const contracts::Component& component) const;
     double brightnessOf(const contracts::Component& component, const contracts::Light& light) const;
 
     const contracts::IComponentResolver& resolver;
@@ -43,6 +46,7 @@ struct Session::Content {
     schematic::Schematic schematic;
     contracts::SimulationState publishedState;
     std::set<std::string> closedSwitches{};
+    std::map<std::string, double> movedWipers{};
     std::vector<std::weak_ptr<const Listener>> listeners{};
 
 private:
@@ -50,10 +54,13 @@ private:
     void requireInactive() const;
     std::vector<std::string> compile() const;
     const contracts::Component* findComponent(const std::string& id) const;
+    const contracts::Component& requireComponent(const std::string& id) const;
     const contracts::Component& requireSwitch(const std::string& id) const;
     std::optional<std::string> controlOf(const contracts::Component& component) const;
+    std::optional<std::string> wiperOf(const contracts::Component& component) const;
     void operate(const contracts::Component& component, bool closed);
-    void forgetDeletedSwitches();
+    void sendWiperOf(const contracts::Component& component);
+    void forgetDeletedInputs();
     void publish(Event event) const;
 };
 

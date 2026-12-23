@@ -1,0 +1,175 @@
+# Spec Delta
+
+## MODIFIED Requirements
+
+### Requirement: Base components
+The library SHALL include DC, AC and pulse voltage sources, a ground, a resistor, a capacitor, an inductor, a potentiometer, a switch, a push button, a diode, an LED, NPN and PNP bipolar transistors, N-channel and P-channel MOSFETs and an operational amplifier.
+
+#### Scenario: Base library
+- **WHEN** the library shipped with Zener is loaded
+- **THEN** `dc_source`, `ac_source`, `pulse_source`, `ground`, `resistor`, `capacitor`, `inductor`, `potentiometer`, `switch`, `push_button`, `diode`, `led`, `npn`, `pnp`, `nmos`, `pmos` and `op_amp` are resolved
+
+#### Scenario: Pins on the grid
+- **WHEN** the library shipped with Zener is loaded
+- **THEN** every pin position is a multiple of 2540000 nm
+
+### Requirement: Measured current
+A component SHALL be able to declare the source of its model that measures its current. The current SHALL be positive when it flows through the component from its first pin to its second. Every shipped component with two pins SHALL declare it, and the others SHALL NOT.
+
+#### Scenario: Same current in a series circuit
+- **WHEN** the sample circuit runs with its switch closed
+- **THEN** the currents of the switch, the resistor and the LED are 12.75 mA and the current of the source is -12.75 mA, within 1 %
+
+#### Scenario: Unknown placeholder
+- **WHEN** the current source of a descriptor contains a placeholder that the descriptor does not define
+- **THEN** loading fails with an error that names the file and the placeholder
+
+## ADDED Requirements
+
+### Requirement: Wiper placeholder
+Loading SHALL fail when the wiper source of a descriptor contains a placeholder that the descriptor does not define, and the error SHALL name the file and the placeholder.
+
+#### Scenario: Unknown placeholder in the wiper
+- **WHEN** a descriptor has `wiper` set to `V{part}_control`
+- **THEN** loading fails with an error that names the file and `part`
+
+### Requirement: Power-on
+The voltage of the DC source SHALL be 0 when a run starts and reach its value after 100 us.
+
+#### Scenario: Capacitor charged from the start
+- **WHEN** a 5 V source charges 100 uF through 10 kOhm from the start of a run
+- **THEN** the capacitor has 3.16 V after 1 s, within 1 %
+
+### Requirement: Passive components
+The capacitor SHALL have a leakage resistance and the inductor a series resistance. These values, the capacitance and the inductance SHALL be parameters above zero.
+
+#### Scenario: Capacitors in series
+- **WHEN** two equal capacitors in series are connected to a 5 V source
+- **THEN** the simulation runs and their common node has 2.5 V, within 1 %
+
+#### Scenario: Current of an inductor
+- **WHEN** a 5 V source with 1 mOhm feeds 1 H with 1 Ohm in series with 99 Ohm
+- **THEN** the current is 31.6 mA after 10 ms, within 1 %
+
+### Requirement: Time-varying sources
+The AC source SHALL give a sine with an amplitude, a frequency and an offset. The pulse source SHALL alternate between a high and a low voltage, each for its own time, starting with the high one. Both SHALL have an internal resistance. The frequency, both times and the resistance SHALL be above zero.
+
+#### Scenario: Filtered sine
+- **WHEN** a sine of 1 V and 1 kHz feeds a low-pass filter of 1 kOhm and 100 nF
+- **THEN** the output has an amplitude of 0.847 V, within 1 %
+
+#### Scenario: Pulses
+- **WHEN** a pulse source with its default values feeds a resistor of 1 kOhm
+- **THEN** the resistor has 5 V at 0.25 s, 0 V at 0.75 s and 5 V at 1.25 s, within 50 mV
+
+### Requirement: Diode
+The diode SHALL conduct from anode to cathode, and block in the other direction up to its breakdown voltage.
+
+#### Scenario: Forward
+- **WHEN** a 5 V source feeds the diode through 1 kOhm
+- **THEN** the diode has between 0.6 V and 0.7 V
+
+#### Scenario: Diode equation
+- **WHEN** the diode carries 1 uA, 1 mA and 100 mA
+- **THEN** its voltage is 0.268 V, 0.609 V and 0.900 V, within 1 %: the value of the diode equation plus the drop of its series resistance
+
+#### Scenario: Ideal diode
+- **WHEN** a diode with an emission coefficient of 0.05 and a series resistance of 1 mOhm rectifies a sine of 5 V and 50 Hz on 1 kOhm
+- **THEN** the peak of the output is within 1 % of 5 V, and with the default values it is between 4.2 V and 4.4 V
+
+#### Scenario: Reverse
+- **WHEN** that diode is reversed
+- **THEN** its current is below 1 uA
+
+#### Scenario: Breakdown
+- **WHEN** a reversed diode with a breakdown voltage of 5.1 V is fed from 12 V through 1 kOhm
+- **THEN** it holds between 5.1 V and 6 V
+
+### Requirement: Transistors
+The bipolar transistors and the MOSFETs SHALL amplify and switch. The threshold voltage SHALL be a value above zero for both types of MOSFET.
+
+#### Scenario: Current gain
+- **WHEN** a default NPN works in its active region with 5 V on its collector and base currents of 5 uA and 500 uA
+- **THEN** its collector current is 209 and 116 times its base current, within 2 %: the Early effect raises the first and the knee current lowers the second
+
+#### Scenario: Ideal current gain
+- **WHEN** an NPN or a PNP has an Early voltage of 1 GV and a knee current of 1 kA
+- **THEN** its collector current is its current gain multiplied by its base current, within 1 %, for base currents from 5 uA to 500 uA
+
+#### Scenario: Common-emitter amplifier
+- **WHEN** an NPN stage with 2.2 kOhm at the collector and 470 Ohm at the emitter amplifies a sine of 50 mV and 1 kHz
+- **THEN** its voltage gain is between 4.4 and 4.7
+
+#### Scenario: Saturated transistors
+- **WHEN** an NPN or a PNP switches a load of 220 Ohm from 5 V with a base resistor of 10 kOhm
+- **THEN** less than 0.3 V remains between its collector and its emitter
+
+#### Scenario: MOSFET as a switch
+- **WHEN** an N-channel MOSFET switches a load of 220 Ohm from 5 V and its gate goes from 0 V to 5 V
+- **THEN** its drain goes from above 4.9 V to below 0.1 V
+
+#### Scenario: P-channel MOSFET as a switch
+- **WHEN** a P-channel MOSFET feeds a load of 220 Ohm from 5 V and its gate goes from 0 V to 5 V
+- **THEN** the voltage of the load goes from above 4.8 V to below 0.1 V
+
+#### Scenario: Square law
+- **WHEN** a MOSFET without drain resistance works in saturation with 10 V between drain and source and 0.9 V above its threshold
+- **THEN** its current is half its transconductance multiplied by 0.81 and by the effect of the channel length, within 1 %
+
+#### Scenario: On resistance
+- **WHEN** the default MOSFETs carry 200 mA with 10 V between gate and source
+- **THEN** the N-channel one has 1.5 Ohm and the P-channel one 3.6 Ohm, within 5 %
+
+#### Scenario: Blocked below the threshold
+- **WHEN** a MOSFET has 1.5 V between gate and source
+- **THEN** its drain current is below 1 uA
+
+#### Scenario: Body diode
+- **WHEN** a blocked N-channel MOSFET is fed from source to drain
+- **THEN** it conducts with a drop between 0.6 V and 0.8 V
+
+#### Scenario: Astable oscillator
+- **WHEN** two NPN transistors form an astable circuit with 47 kOhm and 10 uF on each side
+- **THEN** it starts by itself and oscillates at 1.53 Hz, within 5 %
+
+### Requirement: Push button and potentiometer
+The push button SHALL have the same electrical behavior as the switch. The resistance between the first pin and the wiper of a potentiometer SHALL be its total resistance multiplied by its position, and the rest SHALL be between the wiper and the last pin. Neither part SHALL be below 1 Ohm.
+
+#### Scenario: Divider
+- **WHEN** a potentiometer joins 5 V to ground and its position is 0.25
+- **THEN** its wiper has 3.75 V, within 1 %
+
+#### Scenario: End of the travel
+- **WHEN** the wiper reaches an end while it is joined to one of the outer pins
+- **THEN** the simulation continues
+
+### Requirement: Operational amplifier
+The operational amplifier SHALL have two inputs, one output and two supply pins. Its output SHALL stay between its supplies. Its open-loop gain, its gain-bandwidth product, its slew rate, its input offset voltage and its input and output resistances SHALL be independent parameters.
+
+#### Scenario: Inverting amplifier
+- **WHEN** it amplifies a sine of 0.1 V and 100 Hz by -10 with supplies of 9 V and -9 V
+- **THEN** the output has 2 V from peak to peak, within 1 %
+
+#### Scenario: Saturation
+- **WHEN** the input of that amplifier is a sine of 5 V
+- **THEN** the output is limited between 8.5 V and 9 V on both sides
+
+#### Scenario: Bandwidth
+- **WHEN** an amplifier with a gain of 101 and a gain-bandwidth product of 100 kHz amplifies a sine of 100 Hz and another one of 990 Hz
+- **THEN** its gain is 100.5 for the first and 71.4 for the second, within 1.5 %
+
+#### Scenario: Bandwidth of a follower
+- **WHEN** a follower with a gain-bandwidth product of 1 kHz receives a sine of 1 kHz
+- **THEN** the amplitude of its output is 0.707 times that of its input, within 1.5 %
+
+#### Scenario: Slew rate
+- **WHEN** a follower with a slew rate of 5 V/ms receives a step from 0 V to 5 V
+- **THEN** its output rises at 5 V/ms between 0.5 V and 4.5 V, within 5 %
+
+#### Scenario: Ideal amplifier
+- **WHEN** the gain, the bandwidth and the slew rate are 1e9, the offset is 0 and the output resistance is 1 mOhm, in an inverting amplifier of -10 at 1 kHz
+- **THEN** the simulation runs and its gain is -10, within 0.1 %
+
+#### Scenario: Relaxation oscillator
+- **WHEN** it forms a relaxation oscillator with 10 kOhm, 1 uF and a feedback divider of two equal resistors
+- **THEN** it starts by itself and oscillates at 45.5 Hz, within 2 %

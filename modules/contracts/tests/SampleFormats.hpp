@@ -44,7 +44,7 @@ inline std::ostream& operator<<(std::ostream& stream, const NamedCommand& sample
 
 inline std::vector<NamedCommand> everyCommand()
 {
-    static_assert(std::variant_size_v<Command> == 10);
+    static_assert(std::variant_size_v<Command> == 11);
     return {{"PlaceComponent", placeComponent()},
             {"AddWire", addWire()},
             {"MoveElements", moveElements()},
@@ -54,7 +54,8 @@ inline std::vector<NamedCommand> everyCommand()
             {"PauseSimulation", PauseSimulation{}},
             {"ResumeSimulation", ResumeSimulation{}},
             {"StopSimulation", StopSimulation{}},
-            {"SetSwitch", SetSwitch{.component_id = componentId, .closed = true}}};
+            {"SetSwitch", SetSwitch{.component_id = componentId, .closed = true}},
+            {"SetWiper", SetWiper{.component_id = componentId, .position = 0.25}}};
 }
 
 inline Circuit circuit()
@@ -84,6 +85,7 @@ inline ComponentDescriptor descriptorWithEveryField()
     auto descriptor = plainDescriptor();
     descriptor.positive = {"resistance"};
     descriptor.control = "V{ref}_control";
+    descriptor.wiper = "V{ref}_wiper";
     descriptor.current = "V{ref}_sense";
     descriptor.light = Light{.source = "V{ref}_sense", .nominal_current = 0.02};
     return descriptor;

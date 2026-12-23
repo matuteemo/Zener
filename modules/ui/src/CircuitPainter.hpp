@@ -43,7 +43,7 @@ private:
     void drawComponent(const contracts::Component& component, const std::vector<std::size_t>& netOfPins,
                        const std::map<std::size_t, QColor>& colors, SymbolState state);
     void drawJunction(const Junction& junction, const QColor& color);
-    void drawLead(QPointF pin, QPointF center, double bodyLength, const QColor& color);
+    void drawLead(QPointF pin, QPointF end, const QColor& color);
 
     QPainter& painter;
 };

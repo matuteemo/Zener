@@ -30,7 +30,7 @@
       "additionalProperties": false
     },
     "Component": {
-      "description": "A placed component. The position of each pin already includes the position and rotation of the component.",
+      "description": "A placed component. The position of each pin already includes the position and rotation of the component. The reference offset goes from the position of the component to the center of its reference text; without it, the text has its automatic place.",
       "type": "object",
       "properties": {
         "id": { "type": "string", "format": "uuid" },
@@ -47,7 +47,8 @@
           "type": "object",
           "additionalProperties": { "type": "number" }
         },
-        "pins": { "type": "array", "items": { "$ref": "#/definitions/Pin" } }
+        "pins": { "type": "array", "items": { "$ref": "#/definitions/Pin" } },
+        "reference_offset": { "$ref": "#/definitions/Point" }
       },
       "required": ["id", "library_id", "reference", "position", "rotation", "parameters", "pins"],
       "additionalProperties": false

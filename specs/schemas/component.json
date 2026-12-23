@@ -29,6 +29,10 @@
       "description": "External voltage source that operates the component: 1 V closes a switch and 0 V opens it.",
       "type": "string"
     },
+    "wiper": {
+      "description": "External voltage source that moves the wiper: 0 V at the first pin and 1 V at the last.",
+      "type": "string"
+    },
     "current": {
       "description": "Voltage source that measures the current from the first pin to the second as a positive value.",
       "type": "string"

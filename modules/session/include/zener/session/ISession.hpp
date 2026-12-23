@@ -43,12 +43,13 @@ struct SimulationView {
     double percentRealTime{};
     std::string lastError{};
     std::map<std::string, bool> switchClosed{};
+    std::map<std::string, double> wiperPosition{};
     std::map<std::string, double> brightness{};
 
     bool operator==(const SimulationView&) const = default;
 };
 
-enum class Event { CircuitChanged, SimulationStateChanged, SwitchChanged };
+enum class Event { CircuitChanged, SimulationStateChanged, SwitchChanged, WiperMoved };
 
 using Subscription = std::shared_ptr<void>;
 

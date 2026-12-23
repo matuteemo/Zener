@@ -12,17 +12,27 @@ class QPainter;
 
 namespace zener::ui {
 
-std::vector<QPointF> pinsOfSymbol(std::string_view libraryId);
-double bodyHalfLength(std::string_view libraryId);
-QRectF bodyArea(std::string_view libraryId);
 struct SymbolState {
     bool closed{};
     double brightness{};
+    double wiperPosition{0.5};
 };
 
-void drawSymbolBody(QPainter& painter, std::string_view libraryId, QPointF center, std::int64_t rotation,
-                    SymbolState state = {});
-void drawReference(QPainter& painter, std::string_view libraryId, QPointF center, std::int64_t rotation,
-                   const QString& reference);
+struct Lead {
+    QPointF pin;
+    QPointF end;
+};
+
+struct Symbol {
+    QString referencePrefix;
+    std::vector<Lead> leads;
+    QRectF body;
+    void (*drawBody)(QPainter& painter, const SymbolState& state);
+};
+
+const Symbol& symbolOf(std::string_view libraryId);
+QRectF turnedBody(const Symbol& symbol, std::int64_t rotation);
+void drawSymbolBody(QPainter& painter, const Symbol& symbol, QPointF center, std::int64_t rotation,
+                    const SymbolState& state = {});
 
 }

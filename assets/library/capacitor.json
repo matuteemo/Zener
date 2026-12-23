@@ -1,0 +1,15 @@
+{
+  "id": "capacitor",
+  "pins": [
+    { "name": "1", "position": { "x": -5080000, "y": 0 } },
+    { "name": "2", "position": { "x": 5080000, "y": 0 } }
+  ],
+  "parameters": { "capacitance": 1e-06, "leakage_resistance": 100000000.0 },
+  "positive": ["capacitance", "leakage_resistance"],
+  "model": [
+    "C{ref} {pin.1} {ref}_k {param.capacitance}",
+    "R{ref}_leakage {pin.1} {ref}_k {param.leakage_resistance}",
+    "V{ref}_sense {ref}_k {pin.2} 0"
+  ],
+  "current": "V{ref}_sense"
+}

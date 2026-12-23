@@ -3,11 +3,12 @@
 #include "Grid.hpp"
 #include "HitTest.hpp"
 #include "NetColors.hpp"
+#include "ReferenceText.hpp"
 
-#include <QLineF>
 #include <QMarginsF>
 #include <QPainter>
 #include <QPolygonF>
+#include <QTransform>
 
 #include <cmath>
 
@@ -40,8 +41,13 @@ SymbolState stateOf(const std::string& id, const session::SimulationView& simula
 {
     const auto closed = simulation.switchClosed.find(id);
     const auto brightness = simulation.brightness.find(id);
-    return {.closed = closed != simulation.switchClosed.end() && closed->second,
-            .brightness = brightness == simulation.brightness.end() ? 0 : brightness->second};
+    const auto wiper = simulation.wiperPosition.find(id);
+    SymbolState state{.closed = closed != simulation.switchClosed.end() && closed->second,
+                      .brightness = brightness == simulation.brightness.end() ? 0 : brightness->second};
+    if (wiper != simulation.wiperPosition.end()) {
+        state.wiperPosition = wiper->second;
+    }
+    return state;
 }
 
 }
@@ -101,12 +107,13 @@ void CircuitPainter::drawComponentPreview(std::string_view libraryId, contracts:
 {
     const auto center = toScene(position);
     const auto turn = QTransform().rotate(static_cast<double>(rotation));
-    for (const auto pin : pinsOfSymbol(libraryId)) {
-        drawLead(center + turn.map(pin), center, bodyHalfLength(libraryId), previewColor);
+    const auto& symbol = symbolOf(libraryId);
+    for (const auto& lead : symbol.leads) {
+        drawLead(center + turn.map(lead.pin), center + turn.map(lead.end), previewColor);
     }
     painter.setPen(penOf(previewColor, symbolWidth));
     painter.setBrush(Qt::NoBrush);
-    drawSymbolBody(painter, libraryId, center, rotation);
+    drawSymbolBody(painter, symbol, center, rotation);
 }
 
 void CircuitPainter::drawWirePreview(const std::vector<contracts::Point>& points)
@@ -156,14 +163,17 @@ void CircuitPainter::drawComponent(const contracts::Component& component, const 
                                    const std::map<std::size_t, QColor>& colors, SymbolState state)
 {
     const auto center = toScene(component.position);
+    const auto turn = QTransform().rotate(static_cast<double>(component.rotation));
+    const auto& symbol = symbolOf(component.library_id);
     painter.setPen(penOf(symbolColor, symbolWidth));
     painter.setBrush(Qt::NoBrush);
-    drawSymbolBody(painter, component.library_id, center, component.rotation, state);
-    drawReference(painter, component.library_id, center, component.rotation,
-                  QString::fromStdString(component.reference));
+    drawSymbolBody(painter, symbol, center, component.rotation, state);
+    painter.drawText(referenceArea(component, QFontMetricsF(painter.font())), Qt::AlignCenter | Qt::TextDontClip,
+                     QString::fromStdString(component.reference));
     for (std::size_t pin = 0; pin < component.pins.size(); ++pin) {
-        drawLead(toScene(component.pins[pin].position), center, bodyHalfLength(component.library_id),
-                 colors.at(netOfPins.at(pin)));
+        const auto start = toScene(component.pins[pin].position);
+        const auto end = pin < symbol.leads.size() ? center + turn.map(symbol.leads[pin].end) : start;
+        drawLead(start, end, colors.at(netOfPins.at(pin)));
     }
 }
 
@@ -174,16 +184,14 @@ void CircuitPainter::drawJunction(const Junction& junction, const QColor& color)
     painter.drawEllipse(toScene(junction.position), junctionRadius, junctionRadius);
 }
 
-void CircuitPainter::drawLead(QPointF pin, QPointF center, double bodyLength, const QColor& color)
+void CircuitPainter::drawLead(QPointF pin, QPointF end, const QColor& color)
 {
     painter.setPen(penOf(color, wireWidth));
-    QLineF lead(pin, center);
-    if (lead.length() <= bodyLength) {
+    if (pin == end) {
         painter.drawPoint(pin);
-        return;
+    } else {
+        painter.drawLine(pin, end);
     }
-    lead.setLength(lead.length() - bodyLength);
-    painter.drawLine(lead);
 }
 
 }

@@ -1,0 +1,19 @@
+{
+  "id": "npn",
+  "pins": [
+    { "name": "collector", "position": { "x": 2540000, "y": -5080000 } },
+    { "name": "base", "position": { "x": -5080000, "y": 0 } },
+    { "name": "emitter", "position": { "x": 2540000, "y": 5080000 } }
+  ],
+  "parameters": {
+    "current_gain": 200,
+    "saturation_current": 6.734e-15,
+    "early_voltage": 74.03,
+    "knee_current": 0.06678
+  },
+  "positive": ["current_gain", "saturation_current", "early_voltage", "knee_current"],
+  "model": [
+    "Q{ref} {pin.collector} {pin.base} {pin.emitter} Q{ref}_model",
+    ".model Q{ref}_model NPN(IS={param.saturation_current} BF={param.current_gain} VAF={param.early_voltage} IKF={param.knee_current} RB=10 RC=1 BR=0.7371 CJE=4.493e-12 MJE=0.2593 CJC=3.638e-12 MJC=0.3085 TF=3.012e-10 TR=2.395e-7)"
+  ]
+}

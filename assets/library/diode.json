@@ -1,0 +1,20 @@
+{
+  "id": "diode",
+  "pins": [
+    { "name": "anode", "position": { "x": -5080000, "y": 0 } },
+    { "name": "cathode", "position": { "x": 5080000, "y": 0 } }
+  ],
+  "parameters": {
+    "saturation_current": 4.352e-09,
+    "emission_coefficient": 1.906,
+    "series_resistance": 0.6458,
+    "breakdown_voltage": 110
+  },
+  "positive": ["saturation_current", "emission_coefficient", "series_resistance", "breakdown_voltage"],
+  "model": [
+    "D{ref} {pin.anode} {ref}_k D{ref}_model",
+    "V{ref}_sense {ref}_k {pin.cathode} 0",
+    ".model D{ref}_model D(IS={param.saturation_current} N={param.emission_coefficient} RS={param.series_resistance} BV={param.breakdown_voltage} IBV=1e-6 CJO=7.048e-13 TT=3.48e-9)"
+  ],
+  "current": "V{ref}_sense"
+}

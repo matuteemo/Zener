@@ -1,0 +1,19 @@
+{
+  "id": "ac_source",
+  "pins": [
+    { "name": "positive", "position": { "x": 0, "y": -5080000 } },
+    { "name": "negative", "position": { "x": 0, "y": 5080000 } }
+  ],
+  "parameters": {
+    "amplitude": 5,
+    "frequency": 1,
+    "offset": 0,
+    "internal_resistance": 0.1
+  },
+  "positive": ["frequency", "internal_resistance"],
+  "model": [
+    "V{ref} {ref}_ideal {pin.negative} SIN({param.offset} {param.amplitude} {param.frequency})",
+    "R{ref}_internal {ref}_ideal {pin.positive} {param.internal_resistance}"
+  ],
+  "current": "V{ref}"
+}

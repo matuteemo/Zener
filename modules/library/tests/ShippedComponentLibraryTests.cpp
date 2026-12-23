@@ -70,6 +70,36 @@ INSTANTIATE_TEST_SUITE_P(
         ShippedComponent{"dc_source", {{"positive", {0, -5080000}}, {"negative", {0, 5080000}}}},
         ShippedComponent{"ground", {{"gnd", {0, 0}}}}));
 
+INSTANTIATE_TEST_SUITE_P(
+    CompleteLibrary, ShippedComponentLibraryTests,
+    ::testing::Values(
+        ShippedComponent{"ac_source", {{"positive", {0, -5080000}}, {"negative", {0, 5080000}}}},
+        ShippedComponent{"pulse_source", {{"positive", {0, -5080000}}, {"negative", {0, 5080000}}}},
+        ShippedComponent{"capacitor", {{"1", {-5080000, 0}}, {"2", {5080000, 0}}}},
+        ShippedComponent{"inductor", {{"1", {-5080000, 0}}, {"2", {5080000, 0}}}},
+        ShippedComponent{"potentiometer", {{"1", {-5080000, 0}}, {"wiper", {0, -5080000}}, {"2", {5080000, 0}}}},
+        ShippedComponent{"push_button", {{"1", {-5080000, 0}}, {"2", {5080000, 0}}}},
+        ShippedComponent{"diode", {{"anode", {-5080000, 0}}, {"cathode", {5080000, 0}}}},
+        ShippedComponent{"npn",
+                         {{"collector", {2540000, -5080000}}, {"base", {-5080000, 0}}, {"emitter", {2540000, 5080000}}}},
+        ShippedComponent{"pnp",
+                         {{"collector", {2540000, 5080000}}, {"base", {-5080000, 0}}, {"emitter", {2540000, -5080000}}}},
+        ShippedComponent{"nmos",
+                         {{"drain", {2540000, -5080000}}, {"gate", {-5080000, 0}}, {"source", {2540000, 5080000}}}},
+        ShippedComponent{"pmos",
+                         {{"drain", {2540000, 5080000}}, {"gate", {-5080000, 0}}, {"source", {2540000, -5080000}}}},
+        ShippedComponent{"op_amp",
+                         {{"non_inverting", {-7620000, 2540000}},
+                          {"inverting", {-7620000, -2540000}},
+                          {"output", {7620000, 0}},
+                          {"positive_supply", {0, -7620000}},
+                          {"negative_supply", {0, 7620000}}}}),
+    [](const auto& tested) {
+        auto name = tested.param.id;
+        std::erase(name, '_');
+        return name;
+    });
+
 class DefaultsOfShippedComponentLibraryTests : public ::testing::Test {
 protected:
     const ComponentLibrary library{ZENER_COMPONENTS_DIR};
@@ -148,5 +178,64 @@ INSTANTIATE_TEST_SUITE_P(RealComponents, PositiveParameterOfShippedLibraryTests,
                              std::erase(name, '_');
                              return name;
                          });
+
+INSTANTIATE_TEST_SUITE_P(CompleteLibrary, PositiveParameterOfShippedLibraryTests,
+                         ::testing::Values(ShippedParameter{"ac_source", "frequency", 1.0},
+                                           ShippedParameter{"ac_source", "internal_resistance", 0.1},
+                                           ShippedParameter{"pulse_source", "high_time", 0.5},
+                                           ShippedParameter{"pulse_source", "low_time", 0.5},
+                                           ShippedParameter{"pulse_source", "internal_resistance", 0.1},
+                                           ShippedParameter{"capacitor", "capacitance", 1e-6},
+                                           ShippedParameter{"capacitor", "leakage_resistance", 1e8},
+                                           ShippedParameter{"inductor", "inductance", 1e-3},
+                                           ShippedParameter{"inductor", "series_resistance", 1.0},
+                                           ShippedParameter{"potentiometer", "resistance", 1e4},
+                                           ShippedParameter{"push_button", "closed_resistance", 1.0},
+                                           ShippedParameter{"diode", "saturation_current", 4.352e-9},
+                                           ShippedParameter{"diode", "emission_coefficient", 1.906},
+                                           ShippedParameter{"diode", "series_resistance", 0.6458},
+                                           ShippedParameter{"diode", "breakdown_voltage", 110.0},
+                                           ShippedParameter{"npn", "current_gain", 200.0},
+                                           ShippedParameter{"npn", "early_voltage", 74.03},
+                                           ShippedParameter{"npn", "knee_current", 0.06678},
+                                           ShippedParameter{"pnp", "current_gain", 180.0},
+                                           ShippedParameter{"pnp", "early_voltage", 18.7},
+                                           ShippedParameter{"pnp", "knee_current", 0.08},
+                                           ShippedParameter{"nmos", "threshold_voltage", 2.1},
+                                           ShippedParameter{"nmos", "transconductance", 0.256},
+                                           ShippedParameter{"nmos", "drain_resistance", 1.0},
+                                           ShippedParameter{"pmos", "threshold_voltage", 2.0},
+                                           ShippedParameter{"pmos", "transconductance", 0.056},
+                                           ShippedParameter{"pmos", "drain_resistance", 1.3},
+                                           ShippedParameter{"op_amp", "gain", 1e5},
+                                           ShippedParameter{"op_amp", "bandwidth", 1e6},
+                                           ShippedParameter{"op_amp", "slew_rate", 5e5},
+                                           ShippedParameter{"op_amp", "input_resistance", 1e9},
+                                           ShippedParameter{"op_amp", "output_resistance", 100.0}),
+                         [](const auto& tested) {
+                             auto name = tested.param.component + tested.param.name;
+                             std::erase(name, '_');
+                             return name;
+                         });
+
+TEST_F(DefaultsOfShippedComponentLibraryTests, OnlyThePotentiometerDeclaresAWiper)
+{
+    const auto potentiometer = library.resolve("potentiometer");
+    const auto pushButton = library.resolve("push_button");
+
+    ASSERT_TRUE(potentiometer.has_value());
+    ASSERT_TRUE(pushButton.has_value());
+    EXPECT_TRUE(potentiometer->wiper.has_value());
+    EXPECT_FALSE(pushButton->wiper.has_value());
+    EXPECT_TRUE(pushButton->control.has_value());
+}
+
+TEST_F(DefaultsOfShippedComponentLibraryTests, OpAmpHasTwoMillivoltsOfOffset)
+{
+    const auto amplifier = library.resolve("op_amp");
+
+    ASSERT_TRUE(amplifier.has_value());
+    EXPECT_DOUBLE_EQ(amplifier->parameters.at("input_offset_voltage"), 2e-3);
+}
 
 }

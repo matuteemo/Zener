@@ -210,6 +210,23 @@ INSTANTIATE_TEST_SUITE_P(
                        R"({"type":"set_parameters","component_id":"abc","parameters":{}})", "'component_id'"}),
     [](const auto& test) { return test.param.name; });
 
+INSTANTIATE_TEST_SUITE_P(
+    WiperCommand, ContractsRejectionTests,
+    ::testing::Values(
+        InvalidCommand{"MissingPosition", R"({"type":"set_wiper","component_id":)" + validId + "}", "'position'"},
+        InvalidCommand{"WiperOfAComponentThatIsNotAUuid",
+                       R"({"type":"set_wiper","component_id":"abc","position":0.5})", "'component_id'"}),
+    [](const auto& test) { return test.param.name; });
+
+TEST(ContractsJsonTests, DescriptorWithoutWiperReadsBackWithoutIt)
+{
+    const auto descriptor = samples::plainDescriptor();
+
+    const auto readBack = readComponentDescriptor(toJson(descriptor));
+
+    EXPECT_FALSE(readBack.wiper.has_value());
+}
+
 class ContractsNonFiniteTests : public ::testing::TestWithParam<double> {};
 
 TEST_P(ContractsNonFiniteTests, NonFiniteParameterIsNotWritten)

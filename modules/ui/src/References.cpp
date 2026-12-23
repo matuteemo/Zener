@@ -1,5 +1,7 @@
 #include "References.hpp"
 
+#include "Symbols.hpp"
+
 #include <QString>
 
 #include <algorithm>
@@ -7,26 +9,6 @@
 namespace zener::ui {
 
 namespace {
-
-QString prefixOf(std::string_view libraryId)
-{
-    if (libraryId == "resistor") {
-        return "R";
-    }
-    if (libraryId == "led") {
-        return "D";
-    }
-    if (libraryId == "switch") {
-        return "S";
-    }
-    if (libraryId == "dc_source") {
-        return "V";
-    }
-    if (libraryId == "ground") {
-        return "GND";
-    }
-    return "X";
-}
 
 bool isUsed(const QString& reference, const contracts::Circuit& circuit)
 {
@@ -39,7 +21,7 @@ bool isUsed(const QString& reference, const contracts::Circuit& circuit)
 
 std::string firstFreeReference(std::string_view libraryId, const contracts::Circuit& circuit)
 {
-    const auto prefix = prefixOf(libraryId);
+    const auto& prefix = symbolOf(libraryId).referencePrefix;
     int number = 1;
     while (isUsed(prefix + QString::number(number), circuit)) {
         ++number;

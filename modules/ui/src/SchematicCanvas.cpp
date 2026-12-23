@@ -3,6 +3,7 @@
 #include "CircuitPainter.hpp"
 #include "Grid.hpp"
 #include "HitTest.hpp"
+#include "ReferenceText.hpp"
 #include "References.hpp"
 
 #include <QApplication>
@@ -26,6 +27,7 @@ constexpr int samplesPerPixel = 4;
 constexpr double zoomPerWheelStep = 1.2;
 constexpr double smallestZoom = 0.25;
 constexpr double largestZoom = 4;
+constexpr double wiperStep = 0.05;
 
 std::string newUuid()
 {
@@ -75,7 +77,7 @@ void SchematicCanvas::setSimulation(session::SimulationView simulation)
     }
     const auto wasSimulating = isSimulating();
     shownSimulation = std::move(simulation);
-    if (isSimulating() && !wasSimulating) {
+    if (isSimulating() != wasSimulating) {
         cancelGestures();
     }
     update();
@@ -104,7 +106,7 @@ void SchematicCanvas::draw(QPainter& painter) const
     painter.save();
     painter.setTransform(viewTransform(), true);
     circuitPainter.drawSelection(shownCircuit, selected);
-    circuitPainter.drawCircuit(shownCircuit, shownNets, shownSimulation);
+    circuitPainter.drawCircuit(circuitWithDraggedReference(), shownNets, shownSimulation);
     drawPreview(painter);
     painter.restore();
     if (const auto box = selectionBox()) {
@@ -169,27 +171,14 @@ void SchematicCanvas::cancelGestures()
     wirePoints.clear();
     pressed.reset();
     grabbed.reset();
+    draggedReference.reset();
     dragging = false;
-}
-
-void SchematicCanvas::toggleSwitch(const std::string& id)
-{
-    if (const auto shown = shownSimulation.switchClosed.find(id); shown != shownSimulation.switchClosed.end()) {
-        emit commandReady(contracts::SetSwitch{.component_id = id, .closed = !shown->second});
-    }
-}
-
-void SchematicCanvas::toggleSelectedSwitches()
-{
-    const auto toggled = selected;
-    for (const auto& id : toggled) {
-        toggleSwitch(id);
-    }
+    finishOperation();
 }
 
 std::optional<QRectF> SchematicCanvas::selectionBox() const
 {
-    if (!pressed || !dragging || !isIdle() || grabbed) {
+    if (!pressed || !dragging || !isIdle() || grabbed || draggedReference) {
         return std::nullopt;
     }
     return QRectF(*pressed, *mouse).normalized();
@@ -211,6 +200,9 @@ void SchematicCanvas::paintGL()
 
 void SchematicCanvas::mouseMoveEvent(QMouseEvent* event)
 {
+    if (draggedWiper) {
+        moveWiperTo(event->position());
+    }
     if (pressed && !dragging
         && QLineF(*pressed, event->position()).length() >= QApplication::startDragDistance()) {
         startDrag();
@@ -225,6 +217,9 @@ void SchematicCanvas::mouseMoveEvent(QMouseEvent* event)
 void SchematicCanvas::mousePressEvent(QMouseEvent* event)
 {
     mouse = event->position();
+    if (startOperation(*event)) {
+        return;
+    }
     if (event->button() == Qt::LeftButton) {
         pressed = mouse;
         grabbed.reset();
@@ -234,6 +229,9 @@ void SchematicCanvas::mousePressEvent(QMouseEvent* event)
 
 void SchematicCanvas::mouseReleaseEvent(QMouseEvent* event)
 {
+    if (event->button() == Qt::LeftButton && finishOperation()) {
+        return;
+    }
     if (event->button() != Qt::LeftButton || !pressed) {
         return;
     }
@@ -241,6 +239,8 @@ void SchematicCanvas::mouseReleaseEvent(QMouseEvent* event)
     const auto addToSelection = event->modifiers().testFlag(Qt::ControlModifier);
     if (const auto box = selectionBox()) {
         selectInside(*box, addToSelection);
+    } else if (draggedReference) {
+        moveReference();
     } else if (grabbed && isIdle()) {
         moveSelection();
     } else if (!dragging || !isIdle()) {
@@ -248,13 +248,14 @@ void SchematicCanvas::mouseReleaseEvent(QMouseEvent* event)
     }
     pressed.reset();
     grabbed.reset();
+    draggedReference.reset();
     dragging = false;
     update();
 }
 
 void SchematicCanvas::mouseDoubleClickEvent(QMouseEvent* event)
 {
-    if (event->button() != Qt::LeftButton || isSimulating()) {
+    if (startOperation(*event) || event->button() != Qt::LeftButton || isSimulating()) {
         return;
     }
     if (isIdle()) {
@@ -290,7 +291,19 @@ void SchematicCanvas::keyPressEvent(QKeyEvent* event)
         deleteSelection();
         break;
     case Qt::Key_Space:
-        toggleSelectedSwitches();
+        operateSelectedSwitches();
+        break;
+    case Qt::Key_Up:
+    case Qt::Key_Right:
+        if (!stepSelectedWipers(wiperStep)) {
+            QOpenGLWidget::keyPressEvent(event);
+        }
+        break;
+    case Qt::Key_Down:
+    case Qt::Key_Left:
+        if (!stepSelectedWipers(-wiperStep)) {
+            QOpenGLWidget::keyPressEvent(event);
+        }
         break;
     case Qt::Key_Return:
     case Qt::Key_Enter:
@@ -307,6 +320,10 @@ void SchematicCanvas::startDrag()
 {
     dragging = true;
     if (!isIdle() || isSimulating()) {
+        return;
+    }
+    draggedReference = referenceAt(sceneAt(*pressed), shownCircuit, QFontMetricsF(font()));
+    if (draggedReference) {
         return;
     }
     const auto component = componentAt(sceneAt(*pressed), shownCircuit);
@@ -328,6 +345,30 @@ void SchematicCanvas::moveSelection()
     }
 }
 
+contracts::Circuit SchematicCanvas::circuitWithDraggedReference() const
+{
+    auto circuit = shownCircuit;
+    if (!draggedReference) {
+        return circuit;
+    }
+    const auto component = std::ranges::find(circuit.components, *draggedReference, &contracts::Component::id);
+    if (component != circuit.components.end()) {
+        const auto start = referenceArea(*component, QFontMetricsF(font())).center() - toScene(component->position);
+        component->reference_offset = toCircuit(start + sceneAt(*mouse) - sceneAt(*pressed));
+    }
+    return circuit;
+}
+
+void SchematicCanvas::moveReference()
+{
+    const auto circuit = circuitWithDraggedReference();
+    const auto component = std::ranges::find(circuit.components, *draggedReference, &contracts::Component::id);
+    if (component != circuit.components.end()) {
+        emit commandReady(contracts::SetParameters{.component_id = component->id,
+                                                   .reference_offset = component->reference_offset});
+    }
+}
+
 void SchematicCanvas::deleteSelection()
 {
     if (!selected.empty() && !isSimulating()) {
@@ -337,6 +378,10 @@ void SchematicCanvas::deleteSelection()
 
 void SchematicCanvas::requestEditionAt(QPointF viewPosition)
 {
+    if (const auto named = referenceAt(sceneAt(viewPosition), shownCircuit, QFontMetricsF(font()))) {
+        emit editRequested(*named);
+        return;
+    }
     const auto id = componentAt(sceneAt(viewPosition), shownCircuit);
     if (!id) {
         return;
@@ -360,19 +405,12 @@ void SchematicCanvas::clickAt(QPointF viewPosition, bool addToSelection)
         operateAt(viewPosition);
     } else {
         selectAt(viewPosition);
+        if (selected.empty() && !isPin(point, shownCircuit) && !wireAt(point, shownCircuit)) {
+            selectReferenceAt(viewPosition);
+        }
         if (selected.empty()) {
             addWirePoint(point);
         }
-    }
-}
-
-void SchematicCanvas::operateAt(QPointF viewPosition)
-{
-    const auto component = componentAt(sceneAt(viewPosition), shownCircuit);
-    if (component && shownSimulation.switchClosed.contains(*component)) {
-        toggleSwitch(*component);
-    } else {
-        selectAt(viewPosition);
     }
 }
 
@@ -380,6 +418,13 @@ void SchematicCanvas::selectAt(QPointF viewPosition)
 {
     selected.clear();
     if (const auto component = componentAt(sceneAt(viewPosition), shownCircuit)) {
+        selected.insert(*component);
+    }
+}
+
+void SchematicCanvas::selectReferenceAt(QPointF viewPosition)
+{
+    if (const auto component = referenceAt(sceneAt(viewPosition), shownCircuit, QFontMetricsF(font()))) {
         selected.insert(*component);
     }
 }

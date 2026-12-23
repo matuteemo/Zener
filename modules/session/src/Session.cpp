@@ -54,6 +54,9 @@ SimulationView Session::simulation() const
         if (descriptor && descriptor->control) {
             view.switchClosed.emplace(component.id, content->closedSwitches.contains(component.id));
         }
+        if (descriptor && descriptor->wiper) {
+            view.wiperPosition.emplace(component.id, content->wiperPositionOf(component));
+        }
         if (descriptor && descriptor->light) {
             view.brightness.emplace(component.id, content->brightnessOf(component, *descriptor->light));
         }

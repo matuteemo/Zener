@@ -1,0 +1,15 @@
+{
+  "id": "inductor",
+  "pins": [
+    { "name": "1", "position": { "x": -5080000, "y": 0 } },
+    { "name": "2", "position": { "x": 5080000, "y": 0 } }
+  ],
+  "parameters": { "inductance": 0.001, "series_resistance": 1 },
+  "positive": ["inductance", "series_resistance"],
+  "model": [
+    "L{ref} {pin.1} {ref}_r {param.inductance}",
+    "R{ref}_series {ref}_r {ref}_k {param.series_resistance}",
+    "V{ref}_sense {ref}_k {pin.2} 0"
+  ],
+  "current": "V{ref}_sense"
+}
