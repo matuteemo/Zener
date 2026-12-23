@@ -2,6 +2,7 @@
 
 #include <zener/session/ISession.hpp>
 
+#include <QColor>
 #include <QPointF>
 #include <QRectF>
 #include <QString>
@@ -26,6 +27,11 @@ public:
     QString readoutText() const;
     QRectF plotArea() const;
     std::optional<QPointF> toView(session::Sample sample) const;
+    void setComparison(QString label, QString unit);
+    void setComparisonSamples(std::vector<session::Sample> samples);
+    const std::vector<session::Sample>& comparisonSamples() const;
+    QString comparisonReadoutText() const;
+    std::optional<QPointF> comparisonToView(session::Sample sample) const;
     void draw(QPainter& painter) const;
 
 protected:
@@ -37,18 +43,27 @@ private:
         double high{1};
     };
 
+    struct Trace {
+        QString label;
+        QString unit;
+        std::vector<session::Sample> samples;
+        Range range;
+    };
+
     static Range rangeOf(const std::vector<session::Sample>& samples);
+    static QString readoutOf(const Trace& trace);
+    bool isComparing() const;
+    void updateRanges();
     double windowStart() const;
-    QPointF placeOf(session::Sample sample) const;
+    std::optional<QPointF> toView(session::Sample sample, const Trace& trace) const;
+    QPointF placeOf(session::Sample sample, const Range& range) const;
     void drawTimeAxis(QPainter& painter) const;
-    void drawValueAxis(QPainter& painter) const;
-    void drawTrace(QPainter& painter) const;
+    void drawValueAxis(QPainter& painter, const Trace& trace, bool isOnTheRight) const;
+    void drawTrace(QPainter& painter, const Trace& trace, const QColor& color) const;
     void drawTexts(QPainter& painter) const;
 
-    QString shownLabel;
-    QString shownUnit;
-    std::vector<session::Sample> shownSamples;
-    Range range;
+    Trace shown;
+    Trace compared;
 };
 
 }

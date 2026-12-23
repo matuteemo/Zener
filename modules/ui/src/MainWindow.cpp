@@ -9,6 +9,7 @@
 #include <QAction>
 #include <QComboBox>
 #include <QDockWidget>
+#include <QHBoxLayout>
 #include <QIcon>
 #include <QLabel>
 #include <QMenu>
@@ -122,6 +123,7 @@ MainWindow::MainWindow(session::ISession& session, QWidget* parent)
     , canvas(new SchematicCanvas(this))
     , plot(new SignalPlot(this))
     , selector(new QComboBox(this))
+    , comparisonSelector(new QComboBox(this))
     , stateLabel(new QLabel(this))
     , speedLabel(new QLabel(this))
     , errorLabel(new QLabel(this))
@@ -205,12 +207,19 @@ void MainWindow::addSignalPanel()
 {
     auto* content = new QWidget(this);
     auto* layout = new QVBoxLayout(content);
-    layout->addWidget(selector);
+    auto* selectors = new QHBoxLayout;
+    comparisonSelector->setObjectName("comparison");
+    comparisonSelector->setAccessibleName("Compare with");
+    selectors->addWidget(selector, 1);
+    selectors->addWidget(new QLabel("Compare with", content));
+    selectors->addWidget(comparisonSelector, 1);
+    layout->addLayout(selectors);
     layout->addWidget(plot, 1);
     auto* panel = new QDockWidget("Signal", this);
     panel->setWidget(content);
     addDockWidget(Qt::BottomDockWidgetArea, panel);
-    connect(selector, &QComboBox::activated, this, &MainWindow::choose);
+    connect(selector, &QComboBox::activated, this, [this](int item) { choose(item, chosen); });
+    connect(comparisonSelector, &QComboBox::activated, this, [this](int item) { choose(item, comparedChoice); });
 }
 
 void MainWindow::addGesturePanel()
@@ -282,20 +291,30 @@ void MainWindow::showCircuit()
 void MainWindow::showChoices()
 {
     auto updated = signalChoices(usedSession);
-    chosen = chosen ? findSameSignal(choices[*chosen], updated) : std::nullopt;
-    choices = std::move(updated);
-    const QSignalBlocker blocker(selector);
-    selector->clear();
-    selector->addItem("None");
-    for (const auto& choice : choices) {
-        selector->addItem(choice.color ? swatchOf(*choice.color) : QIcon(), choice.label);
+    for (auto* choice : {&chosen, &comparedChoice}) {
+        *choice = *choice ? findSameSignal(choices[**choice], updated) : std::nullopt;
     }
-    selector->setCurrentIndex(chosen ? static_cast<int>(*chosen) + 1 : 0);
+    choices = std::move(updated);
+    fill(*selector, chosen);
+    fill(*comparisonSelector, comparedChoice);
+    comparisonSelector->setEnabled(chosen.has_value());
 }
 
-void MainWindow::choose(int item)
+void MainWindow::fill(QComboBox& list, std::optional<std::size_t> current) const
 {
-    chosen = item > 0 ? std::optional{static_cast<std::size_t>(item - 1)} : std::nullopt;
+    const QSignalBlocker blocker(list);
+    list.clear();
+    list.addItem("None");
+    for (const auto& choice : choices) {
+        list.addItem(choice.color ? swatchOf(*choice.color) : QIcon(), choice.label);
+    }
+    list.setCurrentIndex(current ? static_cast<int>(*current) + 1 : 0);
+}
+
+void MainWindow::choose(int item, std::optional<std::size_t>& choice)
+{
+    choice = item > 0 ? std::optional{static_cast<std::size_t>(item - 1)} : std::nullopt;
+    comparisonSelector->setEnabled(chosen.has_value());
     showSamples();
     canvas->setFocus();
 }
@@ -322,14 +341,17 @@ void MainWindow::showSimulation()
 
 void MainWindow::showSamples()
 {
-    if (!chosen) {
-        plot->setSignal({}, {});
-        plot->setSamples({});
-        return;
-    }
-    const auto& choice = choices[*chosen];
-    plot->setSignal(choice.label, choice.unit);
-    plot->setSamples(usedSession.samples(choice.signal).value_or(std::vector<session::Sample>{}));
+    const auto samplesOf = [this](const SignalChoice& choice) {
+        return usedSession.samples(choice.signal).value_or(std::vector<session::Sample>{});
+    };
+    const SignalChoice nothing{};
+    const auto& main = chosen ? choices[*chosen] : nothing;
+    const auto isComparing = chosen && comparedChoice;
+    const auto& compared = isComparing ? choices[*comparedChoice] : nothing;
+    plot->setSignal(main.label, main.unit);
+    plot->setSamples(chosen ? samplesOf(main) : std::vector<session::Sample>{});
+    plot->setComparison(compared.label, compared.unit);
+    plot->setComparisonSamples(isComparing ? samplesOf(compared) : std::vector<session::Sample>{});
 }
 
 }
