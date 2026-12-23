@@ -27,6 +27,7 @@ using zener::sim::ipc::InvalidMessage;
 using zener::sim::ipc::maxFrameBytes;
 using zener::sim::ipc::Pause;
 using zener::sim::ipc::Resume;
+using zener::sim::ipc::SetFullChannels;
 using zener::sim::ipc::SetInput;
 using zener::sim::ipc::Start;
 using zener::sim::ipc::Stop;
@@ -109,6 +110,7 @@ INSTANTIATE_TEST_SUITE_P(ControlChannelTests, ControlChannelMessageTests,
                          ::testing::Values(MessageCase{"Start", Start{{"title", "", ".end"}}},
                                            MessageCase{"Pause", Pause{}}, MessageCase{"Resume", Resume{}},
                                            MessageCase{"SetInput", SetInput{"VSW", 0.1}},
+                                           MessageCase{"FullChannels", SetFullChannels{{"out"}}},
                                            MessageCase{"Stop", Stop{}}, MessageCase{"Error", Error{"it failed"}},
                                            MessageCase{"Channels", ChannelTable{{{0, "time"}, {1, "out"}}}}),
                          [](const auto& testInfo) { return testInfo.param.name; });

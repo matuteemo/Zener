@@ -1,5 +1,6 @@
 #pragma once
 
+#include <map>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -16,6 +17,18 @@ struct Sample {
     bool operator==(const Sample&) const = default;
 };
 
+struct FullSignal {
+    std::string name{};
+    bool isCurrent{};
+
+    auto operator<=>(const FullSignal&) const = default;
+};
+
+struct FullStream {
+    std::map<FullSignal, std::vector<Sample>> samples{};
+    bool isIncomplete{};
+};
+
 class ISimulator {
 public:
     virtual ~ISimulator() = default;
@@ -25,7 +38,9 @@ public:
     virtual void resume() = 0;
     virtual void stop() = 0;
     virtual void setInput(std::string_view source, double value) = 0;
+    virtual void setFullSignals(const std::vector<FullSignal>& chosen) = 0;
     virtual void advance() = 0;
+    virtual FullStream takeFullStream() = 0;
 
     virtual SimulationState state() const = 0;
     virtual double percentRealTime() const = 0;

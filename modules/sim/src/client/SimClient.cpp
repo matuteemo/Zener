@@ -104,10 +104,12 @@ SimClient::Worker SimClient::launch(const std::filesystem::path& executable, std
 SimClient::SimClient(Worker launched) : worker(std::move(launched)) {}
 
 SimClient::SimClient(const std::filesystem::path& executable, std::vector<std::string> netlist,
-                     std::size_t ringCapacity, std::vector<std::string> selectedChannels, ipc::Mode mode)
+                     std::size_t ringCapacity, std::vector<std::string> selectedChannels, ipc::Mode mode,
+                     Streaming streaming)
     : SimClient(launch(executable, ringCapacity))
 {
-    send(ipc::Start{std::move(netlist), std::move(selectedChannels), mode});
+    send(ipc::Start{std::move(netlist), std::move(selectedChannels), mode, streaming.reducedInterval,
+                    std::move(streaming.fullChannels)});
 }
 
 SimClient::~SimClient()
@@ -131,6 +133,11 @@ void SimClient::resume()
 void SimClient::setInput(std::string_view source, double value)
 {
     send(ipc::SetInput{std::string(source), value});
+}
+
+void SimClient::setFullChannels(std::vector<std::string> channels)
+{
+    send(ipc::SetFullChannels{std::move(channels)});
 }
 
 std::optional<int> SimClient::stop(std::chrono::milliseconds patience)

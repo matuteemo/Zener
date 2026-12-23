@@ -6,10 +6,12 @@
 
 #include <algorithm>
 #include <array>
+#include <cmath>
 #include <cstdlib>
 #include <exception>
 #include <functional>
 #include <iostream>
+#include <iterator>
 #include <map>
 #include <optional>
 #include <set>
@@ -103,12 +105,27 @@ int onExternalSource(double* value, double time, char* name, int, void* userData
     return 0;
 }
 
+struct StreamedVector {
+    std::size_t position;
+    std::uint32_t id;
+};
+
+struct StreamLayout {
+    std::optional<std::size_t> time{};
+    std::vector<StreamedVector> every{};
+    std::vector<StreamedVector> full{};
+};
+
 struct LivePlayback {
     LiveSession& live;
     bool adaptsStep{false};
     std::set<std::string, std::less<>> selection;
     std::map<std::string, Ramp, std::less<>> inputs;
     std::map<std::string, std::uint32_t, std::less<>> channelIds;
+    double reducedInterval{0.0};
+    std::set<std::string, std::less<>> fullChannels{};
+    double publishedInterval{-1.0};
+    StreamLayout layout{};
 };
 
 constexpr double rampStepSeconds = 2e-6;
@@ -138,15 +155,35 @@ int onLiveSource(double* value, double time, char* name, int, void* userData)
     return 0;
 }
 
-std::string unknownChannels(const LivePlayback& playback, const std::set<std::string, std::less<>>& known)
+using ChannelNames = std::set<std::string, std::less<>>;
+
+ChannelNames comparableNames(const std::vector<std::string>& names)
+{
+    ChannelNames comparable;
+    std::ranges::transform(names, std::inserter(comparable, comparable.end()), lowercase);
+    return comparable;
+}
+
+std::string unknownChannels(const ChannelNames& requested, const ChannelNames& known)
 {
     std::string names;
-    for (const auto& name : playback.selection) {
+    for (const auto& name : requested) {
         if (!known.contains(name)) {
             names += (names.empty() ? "'" : ", '") + name + "'";
         }
     }
     return names;
+}
+
+void reportUnknownFullChannels(LivePlayback& playback)
+{
+    ChannelNames known;
+    for (const auto& [name, id] : playback.channelIds) {
+        known.insert(lowercase(name));
+    }
+    if (const auto missing = unknownChannels(playback.fullChannels, known); !missing.empty()) {
+        playback.live.reportError("the circuit has no channel named " + missing);
+    }
 }
 
 int onLiveChannels(pvecinfoall plot, int, void* userData)
@@ -170,7 +207,7 @@ int onLiveChannels(pvecinfoall plot, int, void* userData)
             playback.channelIds.emplace(name, id);
         }
     }
-    if (const auto missing = unknownChannels(playback, known); !missing.empty()) {
+    if (const auto missing = unknownChannels(playback.selection, known); !missing.empty()) {
         const std::string reason = "the circuit has no channel named " + missing;
         if (table.channels.empty()) {
             playback.live.fail(reason);
@@ -178,6 +215,7 @@ int onLiveChannels(pvecinfoall plot, int, void* userData)
         playback.live.reportError(reason);
     }
     playback.live.publishChannels(table);
+    reportUnknownFullChannels(playback);
     return 0;
 }
 
@@ -191,20 +229,54 @@ void applyInput(LivePlayback& playback, const sim::ipc::SetInput& input, double 
     found->second = Ramp{time, found->second.valueAt(time), input.value};
 }
 
+StreamLayout layOut(const LivePlayback& playback, std::span<const pvecvalues> vectors)
+{
+    StreamLayout layout;
+    for (std::size_t position = 0; position < vectors.size(); ++position) {
+        const std::string name = vectors[position]->name;
+        if (name == "time") {
+            layout.time = position;
+        }
+        const auto channel = playback.channelIds.find(name);
+        if (channel == playback.channelIds.end()) {
+            continue;
+        }
+        layout.every.push_back({position, channel->second});
+        if (playback.fullChannels.contains(lowercase(name))) {
+            layout.full.push_back({position, channel->second});
+        }
+    }
+    return layout;
+}
+
+bool startsInterval(LivePlayback& playback, double time)
+{
+    if (playback.reducedInterval <= 0.0) {
+        return true;
+    }
+    const double interval = std::floor(time / playback.reducedInterval);
+    return std::exchange(playback.publishedInterval, interval) != interval;
+}
+
 int onLiveData(pvecvaluesall data, int, int, void* userData)
 {
     auto& playback = *static_cast<LivePlayback*>(userData);
     const std::span vectors(data->vecsa, static_cast<std::size_t>(data->veccount));
-    const auto scale = std::ranges::find(vectors, std::string_view{"time"}, &vecvalues::name);
-    const double time = scale == vectors.end() ? 0.0 : (*scale)->creal;
-    for (const auto* vector : vectors) {
-        const auto channel = playback.channelIds.find(std::string_view{vector->name});
-        if (channel != playback.channelIds.end()) {
-            playback.live.publishSample({time, channel->second, 0U, vector->creal});
-        }
+    if (playback.layout.every.empty()) {
+        playback.layout = layOut(playback, vectors);
+    }
+    const auto& layout = playback.layout;
+    const double time = layout.time ? vectors[*layout.time]->creal : 0.0;
+    for (const auto& [position, id] : startsInterval(playback, time) ? layout.every : layout.full) {
+        playback.live.publishSample({time, id, 0U, vectors[position]->creal});
     }
     for (const auto& input : playback.live.awaitInputs(time)) {
         applyInput(playback, input, time);
+    }
+    if (const auto chosen = playback.live.takeFullChannels()) {
+        playback.fullChannels = comparableNames(chosen->channels);
+        playback.layout = layOut(playback, vectors);
+        reportUnknownFullChannels(playback);
     }
     return 0;
 }
@@ -344,7 +416,7 @@ std::optional<std::vector<SignalVector>> simulate(std::vector<std::string> netli
 
 void simulateLive(LiveSession& live)
 {
-    LivePlayback playback{live, false, {}, {}, {}};
+    LivePlayback playback{.live = live, .selection = {}, .inputs = {}, .channelIds = {}};
     int identifier = 0;
     try {
         initialize(onLiveData, onLiveChannels, &playback, [&live](const std::string& reason) { live.refuse(reason); });
@@ -354,9 +426,9 @@ void simulateLive(LiveSession& live)
     ngSpice_Init_Sync(onLiveSource, onLiveSource, onLiveStep, &identifier, &playback);
     auto request = live.start();
     playback.adaptsStep = request.mode == sim::ipc::Mode::RealTime;
-    for (const auto& channel : request.channels) {
-        playback.selection.insert(lowercase(channel));
-    }
+    playback.selection = comparableNames(request.channels);
+    playback.reducedInterval = request.reducedInterval;
+    playback.fullChannels = comparableNames(request.fullChannels);
     request.netlist.insert(request.netlist.begin() + 1, ".save none");
     if (playback.adaptsStep) {
         request.netlist.insert(request.netlist.begin() + 1, ".options reltol=1e-2");

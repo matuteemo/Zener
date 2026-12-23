@@ -161,7 +161,9 @@ public:
         }
     }
 
+    void setFullSignals(const std::vector<contracts::FullSignal>& signals) override { fullSignals = signals; }
     void advance() override { changeTo(current); }
+    contracts::FullStream takeFullStream() override { return std::exchange(stream, {}); }
 
     SimulationState state() const override { return current; }
     double percentRealTime() const override { return current == SimulationState::Running ? 100.0 : 0.0; }
@@ -184,6 +186,8 @@ public:
         return lookupHistory(currentSamples, branch);
     }
 
+    std::vector<contracts::FullSignal> fullSignals{};
+    contracts::FullStream stream{};
     bool isMissing{false};
     std::optional<SimulationState> outcomeOfNextCall{};
     std::vector<std::vector<std::string>> netlists{};
