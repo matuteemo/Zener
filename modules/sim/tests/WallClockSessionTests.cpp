@@ -29,11 +29,13 @@ using zener::sim::ipc::ShmRingBuffer;
 using zener::sim::ipc::Start;
 using zener::sim::ipc::Stop;
 using zener::sim_worker::LiveSession;
+using zener::sim_worker::StepLimiter;
 
 using Clock = std::chrono::steady_clock;
 
 constexpr auto patience = 10s;
 constexpr auto timeToStartWaiting = 50ms;
+constexpr auto timeToSaturate = 100ms;
 constexpr double stepBeyondPatienceSeconds = 60.0;
 
 double secondsSince(Clock::time_point start)
@@ -184,6 +186,23 @@ TEST_F(WallClockSessionTests, ResumeKeepsPacingFromThePausedTime)
     EXPECT_TRUE(paused);
     EXPECT_GE(secondsSince(resumed), 0.15);
     EXPECT_LT(secondsSince(resumed), std::chrono::duration<double>(patience).count());
+}
+
+TEST_F(WallClockSessionTests, ResumeStartsAgainFromTheShortestStep)
+{
+    std::this_thread::sleep_for(timeToSaturate);
+    live->awaitInputs(0.001);
+    const double saturatedLimit = live->stepLimitSeconds();
+    client->send(Pause{});
+    std::this_thread::sleep_for(timeToSaturate);
+    waiting = std::jthread([this] { live->awaitInputs(0.002); });
+    const bool paused = awaitState(RunState::Paused);
+
+    resumeAndJoin();
+
+    EXPECT_TRUE(paused);
+    EXPECT_DOUBLE_EQ(saturatedLimit, StepLimiter::longestSeconds);
+    EXPECT_DOUBLE_EQ(live->stepLimitSeconds(), StepLimiter::shortestSeconds);
 }
 
 TEST_F(WallClockSessionTests, StopInterruptsPacing)

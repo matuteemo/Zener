@@ -14,33 +14,37 @@ namespace zener::sim_worker {
 
 using namespace sim::ipc;
 
-namespace {
-
-constexpr std::chrono::milliseconds shortestWait{1};
-
-}
-
 LiveSession::LiveSession(ShmRingBuffer samples, ControlChannel channel, Terminate terminateProcess)
     : ring(std::move(samples)), control(std::move(channel)), terminate(std::move(terminateProcess))
 {
 }
 
-Start LiveSession::start()
+Start LiveSession::receiveStart()
 {
-    Start accepted;
     try {
         auto message = control.receive();
         auto* request = std::get_if<Start>(&message);
         if (request == nullptr) {
             fail("the first control message must be 'start'");
         }
-        accepted = std::move(*request);
+        return std::move(*request);
     } catch (const std::exception& error) {
         fail(error.what());
     }
+}
+
+Start LiveSession::start()
+{
+    auto accepted = receiveStart();
     publishState(RunState::Running);
     std::thread(&LiveSession::listen, this).detach();
     return accepted;
+}
+
+void LiveSession::refuse(const std::string& reason)
+{
+    receiveStart();
+    fail(reason);
 }
 
 void LiveSession::publishChannels(const ChannelTable& table)
@@ -65,6 +69,7 @@ std::vector<SetInput> LiveSession::awaitInputs(double simTimeSeconds)
         publishState(RunState::Paused);
         resumed.wait(lock, [this] { return !paused; });
         pacer.restart(simTimeSeconds, WallClockPacer::Clock::now());
+        limiter = {};
         publishState(RunState::Running);
     }
     return std::exchange(pendingInputs, {});
@@ -79,7 +84,7 @@ void LiveSession::pace(double simTimeSeconds, std::unique_lock<std::mutex>& lock
     const auto due = pacer.advance(simTimeSeconds, now);
     limiter.update(pacer.lag());
     publishState(RunState::Running, pacer.percentRealTime());
-    if (due - now >= shortestWait) {
+    if (due - now >= WallClockPacer::shortestWait) {
         resumed.wait_until(lock, due, [this] { return paused; });
     }
 }
