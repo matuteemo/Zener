@@ -100,7 +100,7 @@ The session SHALL return the net of every pin and every wire of the circuit. Two
 - **THEN** the pins that a wire joins have the same net, and the two pins of the resistor have different nets
 
 ### Requirement: Simulation query
-The session SHALL return the state, the speed as a percentage of real time, the last error, the position of every switch and the brightness of every light.
+The session SHALL return the state, the speed as a percentage of real time, the last error, the position of every switch and push button, the position of every wiper and the brightness of every light.
 
 #### Scenario: Paused
 - **WHEN** a simulation with its LED lit is paused
@@ -109,6 +109,10 @@ The session SHALL return the state, the speed as a percentage of real time, the 
 #### Scenario: Not simulating
 - **WHEN** the simulation is stopped or failed
 - **THEN** the speed and every brightness are 0
+
+#### Scenario: New potentiometer
+- **WHEN** a potentiometer is placed and the simulation is queried
+- **THEN** its wiper is at 0.5
 
 ### Requirement: Failure of the simulator
 When the simulator fails, the session SHALL move to the failed state with a readable error and keep the circuit.
@@ -122,7 +126,7 @@ When the simulator fails, the session SHALL move to the failed state with a read
 - **THEN** the command is accepted, the state is failed and one event reports the change of state
 
 ### Requirement: Events
-The session SHALL notify its subscribers when the circuit, the simulation state or a switch changes. Events SHALL be delivered on the thread that calls the session, after the change is visible to queries.
+The session SHALL notify its subscribers when the circuit, the simulation state, a switch or a wiper changes. Events SHALL be delivered on the thread that calls the session, after the change is visible to queries.
 
 #### Scenario: State queried from an event
 - **WHEN** a subscriber queries the session while it handles the event of a started simulation
@@ -220,3 +224,26 @@ The session SHALL return the recent samples of the voltage of a net, in volts ag
 #### Scenario: Unknown signal
 - **WHEN** the query names a net or a component that the circuit does not have, the net of the ground, or a component that measures no current
 - **THEN** the query reports that the signal does not exist, in any simulation state
+
+### Requirement: Wiper operation
+A command SHALL move the wiper of a potentiometer to a position from 0 to 1 in any simulation state. The position SHALL be kept between runs.
+
+#### Scenario: Moved during a run
+- **WHEN** a potentiometer joins 5 V to ground and its wiper goes from 0.5 to 0.25 while running
+- **THEN** the wiper goes from 2.5 V to 3.75 V, within 1 %, without restarting the simulation
+
+#### Scenario: Moved before the run
+- **WHEN** the wiper is moved to 0.25 while the simulation is stopped, and the simulation is then started
+- **THEN** the wiper has 3.75 V, within 1 %
+
+#### Scenario: Position out of range
+- **WHEN** the command has the position -0.1 or 1.1
+- **THEN** it is rejected with the code `invalid_position`
+
+#### Scenario: Not a potentiometer
+- **WHEN** the command names a component without a wiper
+- **THEN** it is rejected with the code `not_a_potentiometer`
+
+#### Scenario: Unknown component
+- **WHEN** the command names a component that the circuit does not have
+- **THEN** it is rejected with the code `unknown_component`

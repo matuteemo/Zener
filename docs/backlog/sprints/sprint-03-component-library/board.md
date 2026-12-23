@@ -2,9 +2,9 @@
 sprint: sprint-03-component-library
 title: "MVP Sprint 03 — Component Library"
 phase: mvp
-status: active
+status: done
 start_date: 2026-12-23
-end_date: null
+end_date: 2026-12-23
 updated: 2026-12-23
 signed_by: "@claude"
 ---
@@ -29,17 +29,19 @@ Complete the component library of the MVP, so that the user can test real circui
 * *(empty)*
 
 ### Audit
-* [TASK-024](../../tasks/sprint-03-component-library/TASK-024-complete-base-library.md) — Complete the base component library | owner: `claude` | auditor: `antigravity` | status: `audit` (2026-12-23, @claude)
+* *(empty)*
 
 ### Blocked
 * *(empty)*
 
 ### Done
-* *(empty)*
+* [TASK-024](../../tasks/sprint-03-component-library/TASK-024-complete-base-library.md) — Complete the base component library | owner: `claude` | auditor: `antigravity` | status: `done` (2026-12-23, @claude)
 
 ## Exit Criteria
-* [ ] All sprint tasks are `done` with passing tests and cross-agent audit
-* [ ] Developer approval recorded
+* [x] All sprint tasks are `done` with passing tests and cross-agent audit
+* [x] Developer approval recorded
 
 ## Status Log
 * 2026-12-23 | active | @claude — Sprint created on @developer approval of `complete-base-library`
+* 2026-12-23 | active | @claude — `TASK-024` done: audited by `@antigravity`, tried on a real display and approved by `@developer`
+* 2026-12-23 | done | @claude — Sprint closed on @developer order, with its audit resolved (`docs/sync/025`), `complete-base-library` archived and PR #41 and PR #43 merged. On the code of `develop`, `debug` (1235 tests) and `headless` (772 tests, without Qt) pass

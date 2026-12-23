@@ -124,7 +124,7 @@ The canvas SHALL draw a dot on a pin or a point of a wire when the number of dir
 - **THEN** there is no dot
 
 ### Requirement: Selection
-A click on the body of a component SHALL select only that component, except that a plain click on a switch while running or paused operates it instead. `Ctrl` + click on a component or wire SHALL toggle its selection. Dragging from an empty place SHALL select the elements completely inside the box (adding with `Ctrl`). Selected elements SHALL look different, and selection SHALL emit no command.
+A click on the body of a component SHALL select only that component, except that a plain click on a switch, a push button or a potentiometer while running or paused operates it instead. `Ctrl` + click on a component or wire SHALL toggle its selection. Dragging from an empty place SHALL select the elements completely inside the box (adding with `Ctrl`). Selected elements SHALL look different, and selection SHALL emit no command.
 
 #### Scenario: Click on a component
 - **WHEN** `R1` is selected and the user clicks the body of `R2`
@@ -233,7 +233,7 @@ The canvas SHALL draw an LED unlit when its brightness is 0 and visibly lit with
 - **THEN** the rendered LED differs across all three levels
 
 ### Requirement: Signal graph
-The signal graph SHALL plot one selected signal against time over a trailing 5-second window, showing SI engineering units (`n`, `µ`, `m`, base `V` or `A`) and mapping known samples proportionally inside the plot area. Signals whose total variation is at most `max(1e-6 * |v|, 1e-12)` SHALL be treated as constant and centered vertically without amplifying solver noise, and empty input SHALL render cleanly.
+The signal graph SHALL plot one selected signal, and optionally a second one to compare it with, against time over a trailing 5-second window, showing SI engineering units (`n`, `µ`, `m`, base `V` or `A`) and mapping known samples proportionally inside the plot area. Signals whose total variation is at most `max(1e-6 * |v|, 1e-12)` SHALL be treated as constant and centered vertically without amplifying solver noise, and empty input SHALL render cleanly.
 
 #### Scenario: Known samples
 - **WHEN** the graph receives samples rising from 0 to 12.75 mA between 0 s and 4 s
@@ -250,6 +250,26 @@ The signal graph SHALL plot one selected signal against time over a trailing 5-s
 #### Scenario: No samples
 - **WHEN** the graph receives no samples
 - **THEN** it renders an empty state without error
+
+#### Scenario: Two signals with the same unit
+- **WHEN** the graph shows an input of 1 V and an output of 4 V
+- **THEN** both use the same time axis and the same scale, and each trace has its own color and its latest value
+
+#### Scenario: Overlapping signals
+- **WHEN** both traces have the same shape and place
+- **THEN** the second one is dashed, so both are visible
+
+#### Scenario: Long name
+- **WHEN** the name of a signal does not fit beside its latest value
+- **THEN** the name is shortened and the value stays readable
+
+#### Scenario: Two signals with different units
+- **WHEN** the graph shows a voltage and a current
+- **THEN** each one uses its own scale, with the axis of the second one on the right
+
+#### Scenario: Comparison removed
+- **WHEN** the second signal is removed
+- **THEN** the graph is the same as before it was added
 
 ### Requirement: Simulation window
 The main window SHALL drive every circuit edit, clear action, switch toggle and simulation control (*Play*, *Pause*, *Stop*) strictly through the session interface. It SHALL advance the session periodically while active, show simulation state, speed and errors, list non-ground connected net voltages and non-ground component currents in the signal selector, and plot the selected signal frozen on pause and cleared on stop or restart.
@@ -297,3 +317,99 @@ The main window SHALL drive every circuit edit, clear action, switch toggle and 
 #### Scenario: Missing startup files reported
 - **WHEN** the library directory, sample circuit file or worker executable is missing at startup
 - **THEN** the application reports a readable error naming the failure instead of failing silently
+
+### Requirement: Comparison selector
+The main window SHALL offer in *Compare with* the same signals as the signal selector, and plot the chosen one together with the main signal. It SHALL be disabled while no main signal is chosen. A compared signal SHALL follow the rules of the main one on pause, on stop and when the circuit changes.
+
+#### Scenario: Input and output of an amplifier
+- **WHEN** the user chooses the input as the signal and the output in *Compare with* during a run
+- **THEN** the graph shows both signals
+
+#### Scenario: No main signal
+- **WHEN** the user chooses `None` as the main signal
+- **THEN** *Compare with* is disabled and changes to `None`, and the graph shows no signal
+
+#### Scenario: Stop
+- **WHEN** a run with two chosen signals is stopped
+- **THEN** the graph is empty and both signals stay chosen
+
+### Requirement: Component symbols
+Every shipped component SHALL have its own symbol. Its leads SHALL end at the pins that its descriptor gives, in every rotation, and a preview SHALL match the placed component.
+
+#### Scenario: Leads of every component
+- **WHEN** each shipped component is drawn in its four rotations
+- **THEN** a lead ends at the position of each of its pins
+
+#### Scenario: Different symbols
+- **WHEN** two different shipped components are drawn
+- **THEN** their symbols are different
+
+#### Scenario: Reference of a new component
+- **WHEN** a capacitor, an inductor, a diode, a transistor, a push button, a potentiometer and an operational amplifier are placed in an empty circuit
+- **THEN** their references start with `C`, `L`, `D`, `Q`, `S`, `RV` and `U`
+
+### Requirement: Component menus
+The window SHALL offer every shipped component in the menus *Sources*, *Passives*, *Switches* and *Semiconductors*. They SHALL be disabled while the simulation is running or paused.
+
+#### Scenario: Every component offered
+- **WHEN** the user opens the menus
+- **THEN** each of the seventeen shipped components is in exactly one of them and choosing it starts its placement
+
+### Requirement: Push button operation
+While the simulation is running or paused, a push button SHALL be closed only while the user holds the left mouse button on its body. A selected push button SHALL also be closed while `Space` is held. A button held with both SHALL open with the last release.
+
+#### Scenario: Press and release
+- **WHEN** the user presses the mouse button on a push button and releases it, inside or outside its body
+- **THEN** one `set_switch` command closes it and another one opens it
+
+#### Scenario: Key held
+- **WHEN** the user holds `Space` with a push button selected and the keyboard repeats the key
+- **THEN** only one command closes it, and releasing the key opens it
+
+#### Scenario: Focus lost
+- **WHEN** the canvas loses the focus while a push button is held
+- **THEN** a command opens it
+
+### Requirement: Potentiometer operation
+The canvas SHALL show the position of each wiper. While the simulation is running or paused, dragging a potentiometer along its body SHALL emit `set_wiper` commands that follow the mouse. The arrow keys SHALL move every selected potentiometer by 0.05 in any simulation state. The position SHALL stay between 0 and 1.
+
+#### Scenario: Drag
+- **WHEN** the user drags the wiper of a potentiometer from its center to its last pin during a run, in any rotation
+- **THEN** the last command has the position 1 and the component does not move
+
+#### Scenario: Keys
+- **WHEN** a potentiometer at 0.5 is selected and the user presses the up arrow and then the down arrow twice
+- **THEN** the commands have the positions 0.55, 0.5 and 0.45
+
+#### Scenario: End of the travel
+- **WHEN** a potentiometer at 1 is selected and the user presses the up arrow
+- **THEN** no command is emitted
+
+### Requirement: Labels of the values
+The parameter dialog SHALL show a readable name for every parameter of the shipped components, with its unit when it has one.
+
+#### Scenario: Every parameter labelled
+- **WHEN** each shipped component with parameters is edited
+- **THEN** no field shows the internal name of its parameter
+
+### Requirement: Reference text
+The user SHALL move the reference text of a component by dragging it, without moving the component. The text SHALL keep its place relative to the component when the component moves. A click on the text SHALL select its component, also over a wire or another component, but not over a pin, where it starts a wire. A double click on the text SHALL request the edition of its component.
+
+#### Scenario: Text moved
+- **WHEN** the simulation is stopped and the user drags the text `R1`
+- **THEN** one `set_parameters` command gives its new `reference_offset`, and the component stays where it was
+
+#### Scenario: Component with a moved text
+- **WHEN** a component whose text was moved is dragged
+- **THEN** its text moves with it
+
+### Requirement: Reference edition
+The parameter dialog SHALL let the user edit the reference of the component. It SHALL NOT accept a reference that is not a letter followed by letters or digits.
+
+#### Scenario: New reference
+- **WHEN** the user changes `R1` to `Rload` and accepts
+- **THEN** the command has the reference `Rload`
+
+#### Scenario: Repeated reference
+- **WHEN** the user accepts a reference that another component has
+- **THEN** the component keeps its reference and the window shows the error
