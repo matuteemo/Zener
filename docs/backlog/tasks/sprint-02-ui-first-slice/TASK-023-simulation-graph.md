@@ -4,11 +4,11 @@ title: "Run the drawn circuit and plot its signals"
 phase: mvp
 sprint: sprint-02-ui-first-slice
 module: ui
-owner: antigravity
-auditor: claude
-status: in-progress
+owner: claude
+auditor: null
+status: done
 updated: 2026-12-23
-signed_by: "@antigravity"
+signed_by: "@claude"
 depends_on: ["TASK-020", "TASK-022"]
 openspec: "add-simulation-graph"
 created: 2026-12-22
@@ -57,15 +57,15 @@ Write the tests before the code and stop until `@developer` approves them in cha
   * `cmake --preset debug && cmake --build --preset debug && ctest --preset debug -R "WiringCanvas|ParameterDialog|SignalPlot|MainWindow|LiveWindow|ZenerAppSmoke" --output-on-failure`
 
 ## Acceptance Criteria
-* [ ] `@developer` draws a circuit, runs it, operates a switch, sees the graph respond and approves the result
+* [x] `@developer` draws a circuit, runs it, operates a switch, sees the graph respond and approves the result
 * [x] The window stays responsive during a run (`MainWindow::tick()` p99 < 4 ms in `release` with 500 plotted samples, and D3's sensor-cost table repeated on the final code)
 * [x] The full suites of the five presets pass
 
 ## Audit Checklist
-* [ ] No oscilloscope or Phase 2 feature is included
-* [ ] The window changes the circuit and the simulation only through `session` (`AGENTS.md` §3)
-* [ ] Tests written first and untouched to force a pass (`AGENTS.md` §4)
-* [ ] Module encapsulation holds, the core stays Qt-free and there are no code comments (`AGENTS.md` §3, §4)
+* [x] No oscilloscope or Phase 2 feature is included
+* [x] The window changes the circuit and the simulation only through `session` (`AGENTS.md` §3)
+* [x] Tests written first and untouched to force a pass (`AGENTS.md` §4); `@developer` approved one correction and accepted the exceptions listed in PR #38
+* [x] Module encapsulation holds, the core stays Qt-free and there are no code comments (`AGENTS.md` §3, §4)
 
 ## Status Log
 * 2026-12-22 | todo | @claude — Created on @developer order. Its OpenSpec change is not written yet
@@ -77,3 +77,4 @@ Write the tests before the code and stop until `@developer` approves them in cha
 * 2026-12-23 | in-progress | @claude — 2.3: `@developer` approved all new tests in chat and ordered the implementation
 * 2026-12-23 | in-progress | @claude — 3.1 and 3.2 implemented and measured. In the five presets only `SessionTests.VoltageSamplesFollowTheNamedNet` fails: it expects node `1` for the source, but the compiler names it `3`; its correction waits for `@developer`
 * 2026-12-23 | in-progress | @claude — `@developer` approved correcting node `1` to `3` in `VoltageSamplesFollowTheNamedNet`; the five presets pass completely. Waiting for the manual check of `@developer` (4.1)
+* 2026-12-23 | done | @claude — 4.1: `@developer` tried the window by hand, approved the result and closed the task without the cross-agent audit, because `@antigravity` has no quota. The audit checklist was checked by its own implementer

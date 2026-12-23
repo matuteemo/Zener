@@ -19,8 +19,8 @@ All tasks belong to `TASK-023`, started by `@antigravity` and continued by `@cla
 
 ## 4. Verification and Audit
 
-- [ ] 4.1 `@developer` runs `apps/zener`, draws or edits a circuit, starts the simulation, operates a switch, verifies LED brightness and the live signal graph (including *Pause* and *Stop*), and approves the result; `@claude` completes the cross-agent audit of `TASK-023`
+- [x] 4.1 `@developer` runs `apps/zener`, draws or edits a circuit, starts the simulation, operates a switch, verifies LED brightness and the live signal graph (including *Pause* and *Stop*), and approves the result; the cross-agent audit was waived by `@developer` on 2026-12-23
 
 ## Workflow follow-up
 
-- Archive `add-simulation-graph` after `TASK-023` passes cross-agent audit and `@developer` approval.
+- Archive `add-simulation-graph` after the approval of `@developer`.
