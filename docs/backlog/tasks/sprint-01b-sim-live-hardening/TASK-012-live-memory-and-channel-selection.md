@@ -6,8 +6,8 @@ sprint: sprint-01b-sim-live-hardening
 module: sim
 owner: claude
 auditor: antigravity
-status: audit
-updated: 2026-12-22
+status: done
+updated: 2026-12-23
 signed_by: "@claude"
 depends_on: ["TASK-008"]
 openspec: "define-sim-module-spec"
@@ -67,12 +67,13 @@ Write the tests before the code and stop until `@developer` approves them in cha
 * [x] Passes under `headless` and `asan`; protocol tests also under `tsan`
 
 ## Audit Checklist
-* [ ] Covers `Bounded live memory`, `Channel selection` and `Protocol version` of the `sim` spec, and the protocol part of `Execution modes`
-* [ ] Existing `WallClock` suites still pass; any edit to them was approved by `@developer`
-* [ ] Tests written first and untouched to force a pass (`AGENTS.md` §4)
-* [ ] `libngspice` stays isolated in `sim_worker`, the core stays Qt-free and there are no code comments (`AGENTS.md` §3, §4)
+* [x] Covers `Bounded live memory`, `Channel selection` and `Protocol version` of the `sim` spec, and the protocol part of `Execution modes`
+* [x] Existing `WallClock` suites still pass; any edit to them was approved by `@developer`
+* [x] Tests written first and untouched to force a pass (`AGENTS.md` §4)
+* [x] `libngspice` stays isolated in `sim_worker`, the core stays Qt-free and there are no code comments (`AGENTS.md` §3, §4)
 
 ## Status Log
 * 2026-12-21 | todo | @claude — Created from group 3 of `openspec/changes/define-sim-module-spec/tasks.md`, on @developer order
 * 2026-12-22 | in-progress | @claude — `@developer` approved in chat the change `define-sim-module-spec`, its tests and the edits of existing tests, and ordered the implementation in one pull request with one commit for each task
 * 2026-12-22 | audit | @claude — Implemented on `feat/sim-live-hardening`: memory at 11.8 MB from 10 s to 60 s; protocol version 2; `@developer` authorized the edits of `ControlProtocolTests` and `WallClockMeasurementTests`
+* 2026-12-23 | done | @claude — @developer approved the task in chat, after the @antigravity audit (`docs/sync/024`) passed its checklist.

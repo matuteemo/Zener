@@ -6,8 +6,8 @@ sprint: sprint-01b-sim-live-hardening
 module: sim
 owner: claude
 auditor: antigravity
-status: audit
-updated: 2026-12-22
+status: done
+updated: 2026-12-23
 signed_by: "@claude"
 depends_on: ["TASK-008"]
 openspec: "define-sim-module-spec"
@@ -47,11 +47,12 @@ Write the tests before the code and stop until `@developer` approves them in cha
 * [x] Passes under `headless` and `asan`
 
 ## Audit Checklist
-* [ ] Covers `Resolved input transitions` of the `sim` spec in *Accurate* mode
-* [ ] Tests written first and untouched to force a pass (`AGENTS.md` §4)
-* [ ] `libngspice` stays isolated in `sim_worker`, the core stays Qt-free and there are no code comments (`AGENTS.md` §3, §4)
+* [x] Covers `Resolved input transitions` of the `sim` spec in *Accurate* mode
+* [x] Tests written first and untouched to force a pass (`AGENTS.md` §4)
+* [x] `libngspice` stays isolated in `sim_worker`, the core stays Qt-free and there are no code comments (`AGENTS.md` §3, §4)
 
 ## Status Log
 * 2026-12-21 | todo | @claude — Created from group 4 of `openspec/changes/define-sim-module-spec/tasks.md`, on @developer order
 * 2026-12-22 | in-progress | @claude — `@developer` approved in chat the change `define-sim-module-spec`, its tests and the edits of existing tests, and ordered the implementation in one pull request with one commit for each task
 * 2026-12-22 | audit | @claude — Implemented on `feat/sim-live-hardening`: steps of at most 2 us in a ramp; RC error from 4.8 % to 0.1 %
+* 2026-12-23 | done | @claude — @developer approved the task in chat, after the @antigravity audit (`docs/sync/024`) passed its checklist.
