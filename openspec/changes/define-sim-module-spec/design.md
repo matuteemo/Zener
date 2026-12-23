@@ -47,8 +47,9 @@ Each task fills the last column with the same test that gave the baseline. Basel
 | `TASK-011` | Directory of a live worker | `LiveWorkerIsolationTests` | still on disk | deleted; 0 directories left by 400 runs stopped during their first 10 ms |
 | `TASK-012` | Resident memory at 10 s and 60 s, no `.save` lines | `WallClockMeasurementTests` | 35.5 MB, 152.7 MB | 11.8 MB, 11.8 MB |
 | `TASK-012` | Same, three signals in `.save` | `WallClockMeasurementTests` | 27.7 MB, 105.8 MB | 11.8 MB, 11.8 MB |
-| `TASK-013` | Longest step across a ramp, limit 2 us | `InputTransitionTests` | 100 us, no point inside | pending |
-| `TASK-013` | Worst RC error, *Accurate*, limit 2 % | `InputTransitionTests` | 4.8 % | pending |
+| `TASK-013` | Longest step across a ramp, limit 2 us | `InputTransitionTests` | 100 us, no point inside | at most 2 us |
+| `TASK-013` | Worst RC error, *Accurate*, limit 2 % | `InputTransitionTests` | 4.8 % | 0.1 % |
+| `TASK-013` | Speed of 200 sections, still and with an input switched every 50 ms | one-off program | not measured | 39.7 %, 39.6 % |
 | `TASK-014` | Worst RC error with a 100 us step, limit 2 % | `RealTimeModeTests` | 28.0 % | pending |
 | `TASK-014` | Speed in *Accurate* mode, 200 and 300 sections | `RealTimeMeasurementTests` | 37 %, 27 % | pending |
 | `TASK-014` | Speed in *Real-time* mode, 200 and 300 sections | `RealTimeMeasurementTests` | no such mode | pending |

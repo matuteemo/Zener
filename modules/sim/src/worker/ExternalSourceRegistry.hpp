@@ -27,6 +27,8 @@ struct Ramp {
         }
         return from + (to - from) * (time - start) / rampSeconds;
     }
+
+    bool changesAfter(double time) const { return from != to && time < start + rampSeconds; }
 };
 
 class ExternalSourceRegistry {

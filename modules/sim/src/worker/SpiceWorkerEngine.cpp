@@ -85,6 +85,19 @@ struct LivePlayback {
     std::map<std::string, std::uint32_t, std::less<>> channelIds;
 };
 
+constexpr double rampStepSeconds = 2e-6;
+
+int onLiveStep(double time, double* step, double, int, int, int location, void* userData)
+{
+    const auto& inputs = static_cast<LivePlayback*>(userData)->inputs;
+    const bool ramping =
+        std::ranges::any_of(inputs, [time](const auto& input) { return input.second.changesAfter(time); });
+    if (location == 0 && ramping) {
+        *step = std::min(*step, rampStepSeconds);
+    }
+    return 0;
+}
+
 int onLiveSource(double* value, double time, char* name, int, void* userData)
 {
     auto& inputs = static_cast<LivePlayback*>(userData)->inputs;
@@ -293,7 +306,7 @@ void simulateLive(LiveSession& live)
     LivePlayback playback{live, {}, {}, {}};
     int identifier = 0;
     initialize(onLiveData, onLiveChannels, &playback);
-    ngSpice_Init_Sync(onLiveSource, onLiveSource, nullptr, &identifier, &playback);
+    ngSpice_Init_Sync(onLiveSource, onLiveSource, onLiveStep, &identifier, &playback);
     auto request = live.start();
     if (request.mode == sim::ipc::Mode::RealTime) {
         live.fail("the real_time mode is not available");

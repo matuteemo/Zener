@@ -26,8 +26,8 @@ Scope, acceptance criteria and audit checklists live in the backlog cards `TASK-
 
 ## 5. TASK-013: step limit after an input change
 
-- [ ] 5.1 Register `GetSyncData` in live mode and apply the ramp limit (D5). Verify `InputTransitionTests` and `SimIpcIntegrationTests` pass under `headless` and `asan`
-- [ ] 5.2 Measure the RC error and the speed cost of a switched input, record the results in `design.md` and commit the task
+- [x] 5.1 Register `GetSyncData` in live mode and apply the ramp limit (D5). Verify `InputTransitionTests` and `SimIpcIntegrationTests` pass under `headless` and `asan`
+- [x] 5.2 Measure the RC error and the speed cost of a switched input, record the results in `design.md` and commit the task
 
 ## 6. TASK-014: Real-time mode
 

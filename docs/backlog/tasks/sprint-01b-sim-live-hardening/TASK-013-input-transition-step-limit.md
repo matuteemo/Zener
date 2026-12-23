@@ -29,6 +29,8 @@ Keep ngspice from crossing the 10 us ramp of a `set_input` in one step, by limit
 
 ## Target Files
 * `modules/sim/src/worker/SpiceWorkerEngine.cpp`
+* `modules/sim/src/worker/ExternalSourceRegistry.hpp`
+* `modules/sim/tests/InputTransition.hpp`
 * `modules/sim/tests/InputTransitionTests.cpp`
 * `modules/sim/CMakeLists.txt`
 
