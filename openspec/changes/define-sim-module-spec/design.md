@@ -50,10 +50,11 @@ Each task fills the last column with the same test that gave the baseline. Basel
 | `TASK-013` | Longest step across a ramp, limit 2 us | `InputTransitionTests` | 100 us, no point inside | at most 2 us |
 | `TASK-013` | Worst RC error, *Accurate*, limit 2 % | `InputTransitionTests` | 4.8 % | 0.1 % |
 | `TASK-013` | Speed of 200 sections, still and with an input switched every 50 ms | one-off program | not measured | 39.7 %, 39.6 % |
-| `TASK-014` | Worst RC error with a 100 us step, limit 2 % | `RealTimeModeTests` | 28.0 % | pending |
-| `TASK-014` | Speed in *Accurate* mode, 200 and 300 sections | `RealTimeMeasurementTests` | 37 %, 27 % | pending |
-| `TASK-014` | Speed in *Real-time* mode, 200 and 300 sections | `RealTimeMeasurementTests` | no such mode | pending |
-| `TASK-014` | Same, with an input switched every 50 ms | `RealTimeMeasurementTests` | no such mode | pending |
+| `TASK-014` | Worst RC error with a 100 us step, limit 2 % | `RealTimeModeTests` | 28.0 % | 0.1 % |
+| `TASK-014` | Speed in *Accurate* mode, 200 and 300 sections | `RealTimeMeasurementTests` | 37 %, 27 % | 38 %, 25 % (unchanged) |
+| `TASK-014` | Speed in *Real-time* mode, 200 and 300 sections | `RealTimeMeasurementTests` | no such mode | 99.6 %, 89-96 %; amplitude error 0.9 % and 2.5 % at `t3`, below 0.1 % at `out` |
+| `TASK-014` | Same, with an input switched every 50 ms | `RealTimeMeasurementTests` | no such mode | 99.6 %, 93.6 %; amplitude error 1.0 % and 2.8 % at `t3` |
+| `TASK-014` | Mean step with 200, 300 and 1000 sections | one-off program | no such mode | 60, 98 and 100 us; 1000 sections run at 25 % |
 
 ## Goals / Non-Goals
 
@@ -91,7 +92,7 @@ Each task fills the last column with the same test that gave the baseline. Basel
 * The batch input schedule keeps its behavior.
 
 **D6. *Real-time* mode.** The same callback applies an adaptive limit that starts at 20 us, grows with the lag up to 100 us and returns to 20 us when the run keeps up. The worker also inserts `.options reltol=1e-2` after the title line. The last option wins in ngspice, so an explicit `reltol` in the netlist prevails.
-* The lag comes from `WallClockPacer`, which already compares both clocks. The limit is a function of the lag, so a steady load settles at a constant step: 20 us up to 1 ms of lag, then linear up to 100 us at 10 ms. When the pacer gives up a lag longer than 50 ms, the limit holds 100 us until the run is ahead of the clock again; otherwise it would fall to 20 us every time the pacer resets. `TASK-014` confirms or tunes the 1 ms and 10 ms constants.
+* The lag comes from `WallClockPacer`, which already compares both clocks. The limit is a function of the lag, so a steady load settles at a constant step: 20 us up to 1 ms of lag, then linear up to 100 us at 10 ms. When the pacer gives up a lag longer than 50 ms, the limit holds 100 us until the run is ahead of the clock again; otherwise it would fall to 20 us every time the pacer resets. The measurements of `TASK-014` confirmed the 1 ms and 10 ms constants.
 * Accuracy is checked at the op-amp output and at ladder node `t3`. The output alone proves little, because an ideal source drives it. Deeper nodes carry too little signal: at `t5` the error already reaches 4.4 % of a 54 mV amplitude.
 * The ramp limit of D5 takes precedence.
 * Alternatives rejected: a fixed 60 us step did not hold 95 % in every run, and a fixed 100 us step loses accuracy on circuits that do not need it. Relaxing `reltol` alone barely helps. Forcing the step gives almost the same speed (92 % on 300 sections) and overrides the error control of ngspice.
@@ -100,7 +101,7 @@ Each task fills the last column with the same test that gave the baseline. Basel
 
 **D8. `sim_ipc` stays free of Zener dependencies.** `docs/Proposal.md` §4.3 makes it depend on `contracts`; it will link it when the `SimStream` IR is generated from its schema. The `ISimulator` port and its adapter `SpiceSimulator` already exist (`TASK-016`, `TASK-019`) and this change does not alter them. The control protocol is internal to the module, so it has no JSON Schema.
 
-**D9. Protocol version 2.** `start` becomes `{type, version, netlist, channels, mode}` with every field required, and `mode` is `accurate` or `real_time`. `TASK-012` adds both fields at once, so the schema and the approved literals of `ControlProtocolTests` change only once. Until `TASK-014` implements *Real-time* mode, the worker ends a `real_time` run with an error instead of silently running it as *Accurate*. The ring header shares the version constant. The version is checked before the other fields, so a peer of version 1 gets a protocol mismatch and not a malformed message.
+**D9. Protocol version 2.** `start` becomes `{type, version, netlist, channels, mode}` with every field required, and `mode` is `accurate` or `real_time`. `TASK-012` adds both fields at once, so the schema and the approved literals of `ControlProtocolTests` change only once. Between the commits of `TASK-012` and `TASK-014` the worker ends a `real_time` run with an error instead of silently running it as *Accurate*. The ring header shares the version constant. The version is checked before the other fields, so a peer of version 1 gets a protocol mismatch and not a malformed message.
 
 ## Traceability
 
@@ -137,7 +138,6 @@ Every suite lives in `modules/sim/tests/`.
 
 ## Risks / Trade-offs
 
-* [*Real-time* mode has never been measured with `set_input` under a heavy load] → `TASK-014` covers it; if the 2 % limit fails, the change returns to `@developer` before the spec is frozen.
 * [The adaptive limit could oscillate around the point where the circuit keeps up] → `TASK-014` tests the limit logic without ngspice, with a simulated clock.
 * [`.save none` streams all 205 vectors of the ladder in tests that relied on its `.save` line, which slows them] → `TASK-012` checks the `WallClock` suites. If they need a channel selection, the edit is already authorized and is reported with its reason.
 * [A client can still overflow the ring by selecting nothing on a large circuit] → Drops are counted and visible. The caller selects channels or raises the ring capacity.

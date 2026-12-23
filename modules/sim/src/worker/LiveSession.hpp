@@ -1,5 +1,6 @@
 #pragma once
 
+#include "StepLimiter.hpp"
 #include "WallClockPacer.hpp"
 
 #include <zener/sim/ipc/ControlChannel.hpp>
@@ -24,6 +25,7 @@ public:
     void publishChannels(const sim::ipc::ChannelTable& table);
     void publishSample(const sim::ipc::StreamSample& sample) noexcept;
     std::vector<sim::ipc::SetInput> awaitInputs(double simTimeSeconds);
+    double stepLimitSeconds() const noexcept { return limiter.limitSeconds(); }
     void reportError(const std::string& reason);
 
     [[noreturn]] void finish();
@@ -47,6 +49,7 @@ private:
     std::condition_variable resumed;
     std::vector<sim::ipc::SetInput> pendingInputs;
     WallClockPacer pacer;
+    StepLimiter limiter;
     bool pacing{false};
     bool paused{false};
     bool failed{false};

@@ -77,6 +77,7 @@ void LiveSession::pace(double simTimeSeconds, std::unique_lock<std::mutex>& lock
         pacer.restart(simTimeSeconds, now);
     }
     const auto due = pacer.advance(simTimeSeconds, now);
+    limiter.update(pacer.lag());
     publishState(RunState::Running, pacer.percentRealTime());
     if (due - now >= shortestWait) {
         resumed.wait_until(lock, due, [this] { return paused; });

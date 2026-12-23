@@ -224,6 +224,18 @@ TEST(SimIpcIntegrationTests, KilledWorkerLeavesTheClientInError)
     EXPECT_FALSE(client.lastError().empty());
 }
 
+TEST(SimIpcIntegrationTests, KilledWorkerReportsZeroSpeed)
+{
+    SimClient client(ZENER_SPICE_WORKER_PATH, longNetlist());
+    ASSERT_TRUE(pollUntil(client, [&](const auto&) { return client.percentRealTime() > 0.0; }))
+        << client.lastError();
+
+    kill(client.workerPid(), SIGKILL);
+
+    EXPECT_TRUE(awaitState(client, RunState::Error));
+    EXPECT_DOUBLE_EQ(client.percentRealTime(), 0.0);
+}
+
 TEST(SimIpcIntegrationTests, CommandsToAKilledWorkerAreHarmless)
 {
     SimClient client(ZENER_SPICE_WORKER_PATH, longNetlist());

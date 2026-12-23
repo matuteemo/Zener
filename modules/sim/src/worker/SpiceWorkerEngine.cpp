@@ -80,6 +80,7 @@ int onExternalSource(double* value, double time, char* name, int, void* userData
 
 struct LivePlayback {
     LiveSession& live;
+    bool adaptsStep{false};
     std::set<std::string, std::less<>> selection;
     std::map<std::string, Ramp, std::less<>> inputs;
     std::map<std::string, std::uint32_t, std::less<>> channelIds;
@@ -89,10 +90,17 @@ constexpr double rampStepSeconds = 2e-6;
 
 int onLiveStep(double time, double* step, double, int, int, int location, void* userData)
 {
-    const auto& inputs = static_cast<LivePlayback*>(userData)->inputs;
+    const auto& playback = *static_cast<LivePlayback*>(userData);
+    const auto& inputs = playback.inputs;
     const bool ramping =
         std::ranges::any_of(inputs, [time](const auto& input) { return input.second.changesAfter(time); });
-    if (location == 0 && ramping) {
+    if (location != 0) {
+        return 0;
+    }
+    if (playback.adaptsStep) {
+        *step = std::min(*step, playback.live.stepLimitSeconds());
+    }
+    if (ramping) {
         *step = std::min(*step, rampStepSeconds);
     }
     return 0;
@@ -303,18 +311,19 @@ std::optional<std::vector<SignalVector>> simulate(std::vector<std::string> netli
 
 void simulateLive(LiveSession& live)
 {
-    LivePlayback playback{live, {}, {}, {}};
+    LivePlayback playback{live, false, {}, {}, {}};
     int identifier = 0;
     initialize(onLiveData, onLiveChannels, &playback);
     ngSpice_Init_Sync(onLiveSource, onLiveSource, onLiveStep, &identifier, &playback);
     auto request = live.start();
-    if (request.mode == sim::ipc::Mode::RealTime) {
-        live.fail("the real_time mode is not available");
-    }
+    playback.adaptsStep = request.mode == sim::ipc::Mode::RealTime;
     for (const auto& channel : request.channels) {
         playback.selection.insert(lowercase(channel));
     }
     request.netlist.insert(request.netlist.begin() + 1, ".save none");
+    if (playback.adaptsStep) {
+        request.netlist.insert(request.netlist.begin() + 1, ".options reltol=1e-2");
+    }
     if (!runNetlist(request.netlist)) {
         live.fail("the simulation failed: " + session.firstFatalLine);
     }

@@ -70,6 +70,28 @@ TEST(WallClockPacerTests, AdvanceAfterALongLagDoesNotRecoverIt)
     EXPECT_NEAR(secondsBetween(start, due), 1.02, timeTolerance);
 }
 
+TEST(WallClockPacerTests, LagIsNegativeAheadOfTheClock)
+{
+    const TimePoint start{};
+    WallClockPacer pacer;
+    pacer.restart(0.0, start);
+
+    pacer.advance(0.02, start + 5ms);
+
+    EXPECT_NEAR(std::chrono::duration<double>(pacer.lag()).count(), -0.015, timeTolerance);
+}
+
+TEST(WallClockPacerTests, LagKeepsTheDelayThatIsNotRecovered)
+{
+    const TimePoint start{};
+    WallClockPacer pacer;
+    pacer.restart(0.0, start);
+
+    pacer.advance(0.02, start + 1s);
+
+    EXPECT_NEAR(std::chrono::duration<double>(pacer.lag()).count(), 0.98, timeTolerance);
+}
+
 TEST(WallClockPacerTests, RestartMovesTheScheduleToTheNewOrigin)
 {
     const TimePoint start{};

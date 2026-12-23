@@ -31,9 +31,9 @@ Scope, acceptance criteria and audit checklists live in the backlog cards `TASK-
 
 ## 6. TASK-014: Real-time mode
 
-- [ ] 6.1 Implement the adaptive limit and the relaxed tolerance (D6). Verify `StepLimiterTests` under `headless` and `tsan`, and `RealTimeModeTests` under `headless` and `asan`
-- [ ] 6.2 Verify that `ToleranceOfTheNetlistPrevails` fails when the worker inserts its option at the end of the netlist
-- [ ] 6.3 Measure 200 and 300 sections, with and without `set_input`, record speed and amplitude errors at `out` and `t3` in `design.md` and commit the task
+- [x] 6.1 Implement the adaptive limit and the relaxed tolerance (D6). Verify `StepLimiterTests` under `headless` and `tsan`, and `RealTimeModeTests` under `headless` and `asan`
+- [x] 6.2 Verify that `ToleranceOfTheNetlistPrevails` fails when the worker inserts its option at the end of the netlist
+- [x] 6.3 Measure 200 and 300 sections, with and without `set_input`, record speed and amplitude errors at `out` and `t3` in `design.md` and commit the task
 
 ## 7. Integration checks
 

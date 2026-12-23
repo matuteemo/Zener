@@ -87,6 +87,10 @@ zener_add_gtest(WallClockPacerTests
     LIBRARIES sim_ipc)
 target_include_directories(WallClockPacerTests PRIVATE src/worker)
 
+zener_add_gtest(StepLimiterTests
+    SOURCES tests/StepLimiterTests.cpp)
+target_include_directories(StepLimiterTests PRIVATE src/worker)
+
 function(zener_add_wall_clock_test target)
     zener_add_gtest(${target}
         SOURCES tests/${target}.cpp
@@ -104,6 +108,7 @@ zener_add_wall_clock_test(WallClockMeasurementTests measurement)
 zener_add_wall_clock_test(LiveChannelTests)
 zener_add_wall_clock_test(LiveMemoryTests timing)
 zener_add_wall_clock_test(InputTransitionTests)
+zener_add_wall_clock_test(RealTimeModeTests)
 zener_add_wall_clock_test(WorkerIsolationTests)
 
 add_library(password_home_override MODULE tests/PasswordHomeOverride.cpp)
