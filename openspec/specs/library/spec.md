@@ -228,7 +228,7 @@ The push button SHALL have the same electrical behavior as the switch. The resis
 - **THEN** the simulation continues
 
 ### Requirement: Operational amplifier
-The operational amplifier SHALL have two inputs, one output and two supply pins. Its output SHALL stay between its supplies. Its open-loop gain, its gain-bandwidth product, its slew rate, its input offset voltage and its input and output resistances SHALL be independent parameters.
+The operational amplifier SHALL have two inputs, one output and two supply pins. Its output SHALL stay between its supplies. Its open-loop gain, its gain-bandwidth product, its slew rate, its input offset voltage and its input and output resistances SHALL be independent parameters. The current that its output delivers SHALL come from its positive supply, and the current that its output takes SHALL go to its negative supply.
 
 #### Scenario: Inverting amplifier
 - **WHEN** it amplifies a sine of 0.1 V and 100 Hz by -10 with supplies of 9 V and -9 V
@@ -253,6 +253,18 @@ The operational amplifier SHALL have two inputs, one output and two supply pins.
 #### Scenario: Ideal amplifier
 - **WHEN** the gain, the bandwidth and the slew rate are 1e9, the offset is 0 and the output resistance is 1 mOhm, in an inverting amplifier of -10 at 1 kHz
 - **THEN** the simulation runs and its gain is -10, within 0.1 %
+
+#### Scenario: Output that delivers current
+- **WHEN** a follower with supplies of 9 V and -9 V and a load of 1 kOhm receives 5 V
+- **THEN** the positive supply delivers 5 mA and the negative one 0 mA, within 50 uA
+
+#### Scenario: Output that takes current
+- **WHEN** that follower receives -5 V
+- **THEN** the negative supply carries 5 mA and the positive one 0 mA, within 50 uA
+
+#### Scenario: Supply with internal resistance
+- **WHEN** that follower receives 5 V and its positive supply has an internal resistance of 100 ohm
+- **THEN** the positive supply pin has 8.5 V, within 10 mV, and the output has 5 V, within 1 %
 
 #### Scenario: Relaxation oscillator
 - **WHEN** it forms a relaxation oscillator with 10 kOhm, 1 uF and a feedback divider of two equal resistors

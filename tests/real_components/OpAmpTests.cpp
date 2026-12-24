@@ -18,6 +18,7 @@ using zener::real_components::Node;
 using zener::real_components::Parameters;
 using zener::real_components::Part;
 using zener::real_components::risesThrough;
+using zener::real_components::valueAt;
 
 constexpr Node ground = 0;
 constexpr Node input = 1;
@@ -134,6 +135,50 @@ TEST_F(OpAmpTests, FollowerLosesThreeDecibelsAtItsBandwidth)
     ASSERT_NO_FATAL_FAILURE(run(parts, 0.05));
 
     EXPECT_NEAR(amplitudeAfter(voltage(output), 0.03) / amplitude, 0.7071, 0.0106);
+}
+
+struct LoadCase {
+    std::string name;
+    double inputVoltage;
+    double positiveSupplyCurrent;
+    double negativeSupplyCurrent;
+};
+
+void PrintTo(const LoadCase& tested, std::ostream* stream)
+{
+    *stream << tested.name;
+}
+
+class OpAmpSupplyTests : public CircuitRun, public ::testing::WithParamInterface<LoadCase> {};
+
+TEST_P(OpAmpSupplyTests, OutputCurrentComesFromTheSupplyThatDrivesIt)
+{
+    const auto parts = supplied({{"V1", "dc_source", {input, ground}, {{"voltage", GetParam().inputVoltage}}},
+                                 resistor("R1", output, ground, 1e3), amplifier(input, output, output)});
+
+    ASSERT_NO_FATAL_FAILURE(run(parts, 0.02));
+
+    EXPECT_NEAR(-valueAt(current("V9"), 0.01), GetParam().positiveSupplyCurrent, 5e-5);
+    EXPECT_NEAR(-valueAt(current("V8"), 0.01), GetParam().negativeSupplyCurrent, 5e-5);
+}
+
+INSTANTIATE_TEST_SUITE_P(FollowerWithOneKiloohm, OpAmpSupplyTests,
+                         ::testing::Values(LoadCase{"DeliversCurrent", 5.0, 5e-3, 0.0},
+                                           LoadCase{"TakesCurrent", -5.0, 0.0, 5e-3}),
+                         [](const auto& tested) { return tested.param.name; });
+
+TEST_F(OpAmpTests, LoadLowersASupplyWithInternalResistance)
+{
+    const std::vector<Part> parts{{"V1", "dc_source", {input, ground}, {{"voltage", 5.0}}},
+                                  {"V8", "dc_source", {ground, negativeSupply}, {{"voltage", 9.0}}},
+                                  {"V9", "dc_source", {positiveSupply, ground},
+                                   {{"voltage", 9.0}, {"internal_resistance", 100.0}}},
+                                  resistor("R1", output, ground, 1e3), amplifier(input, output, output)};
+
+    ASSERT_NO_FATAL_FAILURE(run(parts, 0.02));
+
+    EXPECT_NEAR(valueAt(voltage(positiveSupply), 0.01), 8.5, 0.01);
+    EXPECT_NEAR(valueAt(voltage(output), 0.01), 5.0, 0.05);
 }
 
 TEST_F(OpAmpTests, OutputRisesAtTheSlewRate)
