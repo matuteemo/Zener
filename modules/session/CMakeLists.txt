@@ -1,19 +1,27 @@
-add_library(session STATIC src/Session.cpp src/SessionContent.cpp)
+add_library(session STATIC
+    src/CircuitSignals.cpp
+    src/ComponentNames.cpp
+    src/InstrumentBench.cpp
+    src/Session.cpp
+    src/SessionContent.cpp
+    src/SpectrumWorker.cpp)
 target_include_directories(session PUBLIC include)
 target_compile_features(session PUBLIC cxx_std_20)
-target_link_libraries(session PUBLIC contracts PRIVATE zener_options schematic library sim)
+target_link_libraries(session PUBLIC contracts calc instruments PRIVATE zener_options schematic library sim)
 
 zener_add_gtest(SessionTests
     SOURCES
         tests/SessionCircuitTests.cpp
         tests/SessionEventTests.cpp
+        tests/SessionInstrumentTests.cpp
         tests/SessionSignalSamplesTests.cpp
         tests/SessionSimulationTests.cpp
+        tests/SessionSpectrumTests.cpp
         tests/SessionWiperTests.cpp
     LIBRARIES session GTest::gmock)
 
 zener_add_gtest(LiveCircuitTests
-    SOURCES tests/LiveCircuitTests.cpp tests/LiveWiperTests.cpp
+    SOURCES tests/LiveCircuitTests.cpp tests/LiveInstrumentTests.cpp tests/LiveWiperTests.cpp
     LABELS ngspice
     LIBRARIES session library sim)
 add_dependencies(LiveCircuitTests zener-spice-worker)

@@ -27,7 +27,9 @@ public:
     void resume() override;
     void stop() override;
     void setInput(std::string_view source, double value) override;
+    void setFullSignals(const std::vector<contracts::FullSignal>& chosen) override;
     void advance() override;
+    contracts::FullStream takeFullStream() override;
 
     contracts::SimulationState state() const override;
     double percentRealTime() const override;
@@ -42,11 +44,15 @@ public:
 private:
     using History = std::deque<contracts::Sample>;
 
+    std::unordered_map<std::uint32_t, contracts::FullSignal> fullSignalsById() const;
     const History* historyOf(std::string_view channel) const;
 
     std::filesystem::path workerPath;
     std::unique_ptr<SimClient> client;
     std::unordered_map<std::uint32_t, History> histories;
+    std::vector<contracts::FullSignal> fullSignals;
+    contracts::FullStream stream;
+    std::uint64_t knownDrops{0};
     bool pauseRequested{false};
 };
 

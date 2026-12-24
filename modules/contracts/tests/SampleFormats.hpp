@@ -32,6 +32,29 @@ inline MoveElements moveElements()
     return {.element_ids = {componentId, wireId}, .offset = {.x = -2540000, .y = 5080000}};
 }
 
+inline OscilloscopeSettings oscilloscopeSettings()
+{
+    return {.channel_1 = {.volts_per_division = 0.5,
+                          .position = -1.5,
+                          .bandwidth = 1000.0,
+                          .source = ChannelSource{.component_id = componentId, .pin = "1"}},
+            .channel_2 = {.volts_per_division = 2.0, .position = 0.0},
+            .trigger = {.channel = 2, .slope = "falling", .level = 0.25, .mode = "normal"},
+            .spectrum = {.enabled = true, .points = 131072},
+            .seconds_per_division = 1e-3,
+            .delay = -2e-3,
+            .vertical_divisions = 10,
+            .sample_rate = 200e3};
+}
+
+inline MultimeterSettings multimeterSettings()
+{
+    return {.function = "current",
+            .sample_rate = 10e3,
+            .bandwidth = 500.0,
+            .source = ChannelSource{.component_id = componentId}};
+}
+
 struct NamedCommand {
     std::string name;
     Command command;
@@ -44,7 +67,7 @@ inline std::ostream& operator<<(std::ostream& stream, const NamedCommand& sample
 
 inline std::vector<NamedCommand> everyCommand()
 {
-    static_assert(std::variant_size_v<Command> == 11);
+    static_assert(std::variant_size_v<Command> == 13);
     return {{"PlaceComponent", placeComponent()},
             {"AddWire", addWire()},
             {"MoveElements", moveElements()},
@@ -55,7 +78,11 @@ inline std::vector<NamedCommand> everyCommand()
             {"ResumeSimulation", ResumeSimulation{}},
             {"StopSimulation", StopSimulation{}},
             {"SetSwitch", SetSwitch{.component_id = componentId, .closed = true}},
-            {"SetWiper", SetWiper{.component_id = componentId, .position = 0.25}}};
+            {"SetWiper", SetWiper{.component_id = componentId, .position = 0.25}},
+            {"ConfigureOscilloscope",
+             ConfigureOscilloscope{.component_id = componentId, .settings = oscilloscopeSettings()}},
+            {"ConfigureMultimeter",
+             ConfigureMultimeter{.component_id = componentId, .settings = multimeterSettings()}}};
 }
 
 inline Circuit circuit()
@@ -69,6 +96,15 @@ inline Circuit circuit()
                             .pins = {{.name = "1", .position = {.x = 7620000, .y = 0}},
                                      {.name = "2", .position = {.x = -2540000, .y = 0}}}}},
             .wires = {{.id = wireId, .points = {{.x = 7620000, .y = 0}, {.x = 7620000, .y = 2540000}}}}};
+}
+
+inline Circuit circuitWithInstruments()
+{
+    auto result = circuit();
+    result.components.push_back(result.components.front());
+    result.components.front().oscilloscope = oscilloscopeSettings();
+    result.components.back().multimeter = multimeterSettings();
+    return result;
 }
 
 inline ComponentDescriptor plainDescriptor()
@@ -88,6 +124,12 @@ inline ComponentDescriptor descriptorWithEveryField()
     descriptor.wiper = "V{ref}_wiper";
     descriptor.current = "V{ref}_sense";
     descriptor.light = Light{.source = "V{ref}_sense", .nominal_current = 0.02};
+    descriptor.open_pins = {{"1"}};
+    descriptor.grounded_pins = {{"2"}};
+    descriptor.instrument = Instrument{.kind = "multimeter",
+                                       .voltages = {"{ref}_v"},
+                                       .currents = {"V{ref}_shunt", "V{ref}_test"},
+                                       .test_source = "V{ref}_control"};
     return descriptor;
 }
 

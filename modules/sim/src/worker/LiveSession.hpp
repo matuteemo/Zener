@@ -9,6 +9,7 @@
 #include <condition_variable>
 #include <functional>
 #include <mutex>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -26,6 +27,7 @@ public:
     void publishChannels(const sim::ipc::ChannelTable& table);
     void publishSample(const sim::ipc::StreamSample& sample) noexcept;
     std::vector<sim::ipc::SetInput> awaitInputs(double simTimeSeconds);
+    std::optional<sim::ipc::SetFullChannels> takeFullChannels();
     double stepLimitSeconds() const noexcept { return limiter.limitSeconds(); }
     void reportError(const std::string& reason);
 
@@ -50,6 +52,7 @@ private:
     std::mutex publishing;
     std::condition_variable resumed;
     std::vector<sim::ipc::SetInput> pendingInputs;
+    std::optional<sim::ipc::SetFullChannels> pendingFullChannels;
     WallClockPacer pacer;
     StepLimiter limiter;
     bool pacing{false};

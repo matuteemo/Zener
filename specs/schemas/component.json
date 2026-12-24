@@ -37,7 +37,18 @@
       "description": "Voltage source that measures the current from the first pin to the second as a positive value.",
       "type": "string"
     },
-    "light": { "$ref": "#/definitions/Light" }
+    "light": { "$ref": "#/definitions/Light" },
+    "open_pins": {
+      "description": "Pins that can stay unconnected, each on a node of its own.",
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "grounded_pins": {
+      "description": "Pins that join the ground when they are not connected.",
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "instrument": { "$ref": "#/definitions/Instrument" }
   },
   "required": ["id", "pins", "parameters", "model"],
   "additionalProperties": false,
@@ -59,6 +70,29 @@
         "position": { "$ref": "#/definitions/Point" }
       },
       "required": ["name", "position"],
+      "additionalProperties": false
+    },
+    "Instrument": {
+      "description": "What an instrument measures inside its own model.",
+      "type": "object",
+      "properties": {
+        "kind": { "type": "string", "enum": ["oscilloscope", "multimeter"] },
+        "voltages": {
+          "description": "Nodes whose voltage against the ground is the one of each input.",
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "currents": {
+          "description": "Voltage sources that measure currents: for a multimeter, its current input and its test current.",
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "test_source": {
+          "description": "External voltage source that switches the test current on with 1 V and off with 0 V.",
+          "type": "string"
+        }
+      },
+      "required": ["kind", "voltages", "currents"],
       "additionalProperties": false
     },
     "Light": {

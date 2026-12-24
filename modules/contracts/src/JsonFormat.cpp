@@ -125,6 +125,15 @@ std::string readString(const json& source, const std::string& field)
     return source.get<std::string>();
 }
 
+std::string readTextChoice(const json& source, const std::string& field, std::initializer_list<const char*> choices)
+{
+    auto text = readString(source, field);
+    if (!contains(choices, text)) {
+        reject(field, "does not accept the value '" + text + "'");
+    }
+    return text;
+}
+
 std::string readUuid(const json& source, const std::string& field)
 {
     auto text = readString(source, field);

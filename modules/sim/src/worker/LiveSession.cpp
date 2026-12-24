@@ -75,6 +75,12 @@ std::vector<SetInput> LiveSession::awaitInputs(double simTimeSeconds)
     return std::exchange(pendingInputs, {});
 }
 
+std::optional<SetFullChannels> LiveSession::takeFullChannels()
+{
+    const std::lock_guard lock(commands);
+    return std::exchange(pendingFullChannels, std::nullopt);
+}
+
 void LiveSession::pace(double simTimeSeconds, std::unique_lock<std::mutex>& lock)
 {
     const auto now = WallClockPacer::Clock::now();
@@ -136,6 +142,9 @@ void LiveSession::handle(const ControlMessage& message)
     } else if (const auto* input = std::get_if<SetInput>(&message)) {
         const std::lock_guard lock(commands);
         pendingInputs.push_back(*input);
+    } else if (const auto* full = std::get_if<SetFullChannels>(&message)) {
+        const std::lock_guard lock(commands);
+        pendingFullChannels = *full;
     } else {
         fail("unexpected control message");
     }

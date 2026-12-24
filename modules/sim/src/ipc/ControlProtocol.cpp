@@ -52,7 +52,9 @@ json toJson(const Start& message)
             {"version", protocolVersion},
             {"netlist", message.netlist},
             {"channels", message.channels},
-            {"mode", nameOf(message.mode)}};
+            {"mode", nameOf(message.mode)},
+            {"reduced_interval", message.reducedInterval},
+            {"full_channels", message.fullChannels}};
 }
 
 json toJson(const Pause&)
@@ -69,6 +71,12 @@ json toJson(const SetInput& message)
 {
     validate(message);
     return {{"type", "set_input"}, {"source", message.source}, {"value", message.value}};
+}
+
+json toJson(const SetFullChannels& message)
+{
+    validate(message);
+    return {{"type", "set_full_channels"}, {"channels", message.channels}};
 }
 
 json toJson(const Stop&)
@@ -112,6 +120,15 @@ std::string textField(const json& object, const char* field)
     return value.get<std::string>();
 }
 
+double numberField(const json& object, const char* field)
+{
+    const auto& value = object.at(field);
+    if (!value.is_number()) {
+        throw InvalidMessage(std::string("'") + field + "' must be a number");
+    }
+    return value.get<double>();
+}
+
 void checkVersion(const json& version)
 {
     if (!version.is_number_integer()) {
@@ -143,9 +160,10 @@ ControlMessage decodeStart(const json& object)
     if (object.contains("version")) {
         checkVersion(object.at("version"));
     }
-    requireFields(object, {"type", "version", "netlist", "channels", "mode"});
+    requireFields(object, {"type", "version", "netlist", "channels", "mode", "reduced_interval", "full_channels"});
     const Start message{textListField(object, "netlist"), textListField(object, "channels"),
-                        modeNamed(textField(object, "mode"))};
+                        modeNamed(textField(object, "mode")), numberField(object, "reduced_interval"),
+                        textListField(object, "full_channels")};
     validate(message);
     return message;
 }
@@ -165,11 +183,15 @@ ControlMessage decodeResume(const json& object)
 ControlMessage decodeSetInput(const json& object)
 {
     requireFields(object, {"type", "source", "value"});
-    const auto& value = object.at("value");
-    if (!value.is_number()) {
-        throw InvalidMessage("'value' must be a number");
-    }
-    SetInput message{textField(object, "source"), value.get<double>()};
+    const SetInput message{textField(object, "source"), numberField(object, "value")};
+    validate(message);
+    return message;
+}
+
+ControlMessage decodeSetFullChannels(const json& object)
+{
+    requireFields(object, {"type", "channels"});
+    const SetFullChannels message{textListField(object, "channels")};
     validate(message);
     return message;
 }
@@ -216,11 +238,12 @@ ControlMessage decodeChannelTable(const json& object)
 
 using Decoder = ControlMessage (*)(const json&);
 
-constexpr std::array<std::pair<std::string_view, Decoder>, 7> decoders{{
+constexpr std::array<std::pair<std::string_view, Decoder>, 8> decoders{{
     {"start", decodeStart},
     {"pause", decodePause},
     {"resume", decodeResume},
     {"set_input", decodeSetInput},
+    {"set_full_channels", decodeSetFullChannels},
     {"stop", decodeStop},
     {"error", decodeError},
     {"channels", decodeChannelTable},

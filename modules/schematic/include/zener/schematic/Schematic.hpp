@@ -14,6 +14,8 @@ public:
     void move(const contracts::MoveElements& movement);
     void remove(const contracts::DeleteElements& deletion);
     void change(const contracts::SetParameters& edition);
+    void configure(const contracts::ConfigureOscilloscope& configuration);
+    void configure(const contracts::ConfigureMultimeter& configuration);
 
     const contracts::Circuit& circuit() const;
 

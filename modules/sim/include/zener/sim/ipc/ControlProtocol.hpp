@@ -17,6 +17,8 @@ struct Start {
     std::vector<std::string> netlist;
     std::vector<std::string> channels{};
     Mode mode{Mode::Accurate};
+    double reducedInterval{0.0};
+    std::vector<std::string> fullChannels{};
 
     bool operator==(const Start&) const = default;
 };
@@ -32,6 +34,12 @@ struct Resume {
 struct SetInput {
     std::string source;
     double value{0.0};
+};
+
+struct SetFullChannels {
+    std::vector<std::string> channels;
+
+    bool operator==(const SetFullChannels&) const = default;
 };
 
 struct Stop {
@@ -57,7 +65,7 @@ struct ChannelTable {
     bool operator==(const ChannelTable&) const = default;
 };
 
-using ControlMessage = std::variant<Start, Pause, Resume, SetInput, Stop, Error, ChannelTable>;
+using ControlMessage = std::variant<Start, Pause, Resume, SetInput, SetFullChannels, Stop, Error, ChannelTable>;
 
 class InvalidMessage : public std::runtime_error {
 public:

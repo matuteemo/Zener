@@ -238,4 +238,41 @@ TEST_F(DefaultsOfShippedComponentLibraryTests, OpAmpHasTwoMillivoltsOfOffset)
     EXPECT_DOUBLE_EQ(amplifier->parameters.at("input_offset_voltage"), 2e-3);
 }
 
+INSTANTIATE_TEST_SUITE_P(
+    Instruments, ShippedComponentLibraryTests,
+    ::testing::Values(ShippedComponent{"oscilloscope",
+                                       {{"channel_1", {-7620000, -2540000}},
+                                        {"channel_2", {-7620000, 2540000}},
+                                        {"reference", {0, 7620000}}}},
+                      ShippedComponent{"multimeter",
+                                       {{"ampere", {-5080000, 7620000}},
+                                        {"common", {0, 7620000}},
+                                        {"volt_ohm", {5080000, 7620000}}}}),
+    [](const auto& tested) { return tested.param.id; });
+
+INSTANTIATE_TEST_SUITE_P(Instruments, PositiveParameterOfShippedLibraryTests,
+                         ::testing::Values(ShippedParameter{"oscilloscope", "input_resistance", 1e7},
+                                           ShippedParameter{"multimeter", "input_resistance", 1e7},
+                                           ShippedParameter{"multimeter", "shunt_resistance", 0.01}),
+                         [](const auto& tested) {
+                             auto name = tested.param.component + tested.param.name;
+                             std::erase(name, '_');
+                             return name;
+                         });
+
+TEST_F(DefaultsOfShippedComponentLibraryTests, InstrumentsDeclareTheirSignals)
+{
+    const auto oscilloscope = library.resolve("oscilloscope");
+    const auto multimeter = library.resolve("multimeter");
+
+    ASSERT_TRUE(oscilloscope && oscilloscope->instrument);
+    ASSERT_TRUE(multimeter && multimeter->instrument);
+    EXPECT_EQ(oscilloscope->instrument->kind, "oscilloscope");
+    EXPECT_EQ(oscilloscope->instrument->voltages.size(), 2U);
+    EXPECT_EQ(multimeter->instrument->kind, "multimeter");
+    EXPECT_EQ(multimeter->instrument->voltages.size(), 1U);
+    EXPECT_EQ(multimeter->instrument->currents.size(), 2U);
+    EXPECT_TRUE(multimeter->instrument->test_source.has_value());
+}
+
 }

@@ -3,6 +3,7 @@
 #include <zener/contracts/InvalidFormat.hpp>
 #include <zener/contracts/Placeholders.hpp>
 
+#include <algorithm>
 #include <functional>
 #include <optional>
 #include <set>
@@ -38,6 +39,16 @@ void validatePins(const ComponentDescriptor& descriptor)
     for (const auto& pin : descriptor.pins) {
         if (!names.insert(pin.name).second) {
             throw InvalidFormat("pin '" + pin.name + "' is repeated");
+        }
+    }
+}
+
+void validateListedPins(const ComponentDescriptor& descriptor, const std::string& list,
+                        const std::optional<std::vector<std::string>>& listed)
+{
+    for (const auto& name : listed.value_or(std::vector<std::string>{})) {
+        if (std::ranges::find(descriptor.pins, name, &contracts::Pin::name) == descriptor.pins.end()) {
+            throw InvalidFormat("'" + list + "' lists the unknown pin '" + name + "'");
         }
     }
 }
@@ -78,6 +89,11 @@ void validatePlaceholders(const ComponentDescriptor& descriptor)
     if (descriptor.light) {
         check(descriptor.light->source);
     }
+    if (descriptor.instrument) {
+        std::ranges::for_each(descriptor.instrument->voltages, check);
+        std::ranges::for_each(descriptor.instrument->currents, check);
+        check(descriptor.instrument->test_source.value_or(""));
+    }
 }
 
 }
@@ -85,6 +101,8 @@ void validatePlaceholders(const ComponentDescriptor& descriptor)
 void validate(const ComponentDescriptor& descriptor)
 {
     validatePins(descriptor);
+    validateListedPins(descriptor, "open_pins", descriptor.open_pins);
+    validateListedPins(descriptor, "grounded_pins", descriptor.grounded_pins);
     validatePositiveParameters(descriptor);
     validatePlaceholders(descriptor);
     if (descriptor.light && descriptor.light->nominal_current <= 0.0) {

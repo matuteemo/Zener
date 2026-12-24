@@ -123,7 +123,31 @@ private:
                    {.name = "wiper", .position = at(0, -2)},
                    {.name = "2", .position = at(2, 0)}},
           .model = {"V{ref}_control {ref}_control 0 dc 0 external"},
-          .wiper = "V{ref}_control"}}};
+          .wiper = "V{ref}_control"}},
+        {"oscilloscope",
+         {.id = "oscilloscope",
+          .pins = {{.name = "channel_1", .position = at(-3, -1)},
+                   {.name = "channel_2", .position = at(-3, 1)},
+                   {.name = "reference", .position = at(0, 3)}},
+          .parameters = {{"input_resistance", 1e7}},
+          .model = {"E{ref}_1 {ref}_1 0 {pin.channel_1} {pin.reference} 1",
+                    "E{ref}_2 {ref}_2 0 {pin.channel_2} {pin.reference} 1"},
+          .open_pins = {{"channel_1", "channel_2"}},
+          .grounded_pins = {{"reference"}},
+          .instrument = {{.kind = "oscilloscope", .voltages = {"{ref}_1", "{ref}_2"}, .currents = {}}}}},
+        {"multimeter",
+         {.id = "multimeter",
+          .pins = {{.name = "ampere", .position = at(-2, 3)},
+                   {.name = "common", .position = at(0, 3)},
+                   {.name = "volt_ohm", .position = at(2, 3)}},
+          .parameters = {{"input_resistance", 1e7}},
+          .model = {"E{ref}_v {ref}_v 0 {pin.volt_ohm} {pin.common} 1"},
+          .open_pins = {{"ampere", "volt_ohm"}},
+          .grounded_pins = {{"common"}},
+          .instrument = {{.kind = "multimeter",
+                          .voltages = {"{ref}_v"},
+                          .currents = {"V{ref}_shunt", "V{ref}_test"},
+                          .test_source = "V{ref}_control"}}}}};
 };
 
 class FakeSimulator final : public contracts::ISimulator {
@@ -161,7 +185,9 @@ public:
         }
     }
 
+    void setFullSignals(const std::vector<contracts::FullSignal>& signals) override { fullSignals = signals; }
     void advance() override { changeTo(current); }
+    contracts::FullStream takeFullStream() override { return std::exchange(stream, {}); }
 
     SimulationState state() const override { return current; }
     double percentRealTime() const override { return current == SimulationState::Running ? 100.0 : 0.0; }
@@ -184,6 +210,8 @@ public:
         return lookupHistory(currentSamples, branch);
     }
 
+    std::vector<contracts::FullSignal> fullSignals{};
+    contracts::FullStream stream{};
     bool isMissing{false};
     std::optional<SimulationState> outcomeOfNextCall{};
     std::vector<std::vector<std::string>> netlists{};

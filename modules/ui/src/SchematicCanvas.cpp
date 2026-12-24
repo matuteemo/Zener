@@ -255,7 +255,14 @@ void SchematicCanvas::mouseReleaseEvent(QMouseEvent* event)
 
 void SchematicCanvas::mouseDoubleClickEvent(QMouseEvent* event)
 {
-    if (startOperation(*event) || event->button() != Qt::LeftButton || isSimulating()) {
+    if (startOperation(*event) || event->button() != Qt::LeftButton) {
+        return;
+    }
+    if (isSimulating()) {
+        if (const auto id = componentAt(sceneAt(event->position()), shownCircuit);
+            id && (isOfType(*id, "oscilloscope") || isOfType(*id, "multimeter"))) {
+            emit editRequested(*id);
+        }
         return;
     }
     if (isIdle()) {

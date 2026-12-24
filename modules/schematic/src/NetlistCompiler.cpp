@@ -55,7 +55,12 @@ std::vector<ConnectedComponent> connectInReferenceOrder(const contracts::Circuit
     return connected;
 }
 
-void requireConnectedPins(const std::vector<ConnectedComponent>& components)
+bool lists(const std::optional<std::vector<std::string>>& names, const std::string& name)
+{
+    return names && std::ranges::find(*names, name) != names->end();
+}
+
+std::map<std::size_t, std::size_t> countPins(const std::vector<ConnectedComponent>& components)
 {
     std::map<std::size_t, std::size_t> pinsOfNet;
     for (const auto& [component, nets] : components) {
@@ -63,11 +68,37 @@ void requireConnectedPins(const std::vector<ConnectedComponent>& components)
             ++pinsOfNet[net];
         }
     }
+    return pinsOfNet;
+}
+
+std::set<std::size_t> groundUnconnectedPins(const std::vector<ConnectedComponent>& components,
+                                            const contracts::IComponentResolver& resolver)
+{
+    const auto pinsOfNet = countPins(components);
+    std::set<std::size_t> grounded;
     for (const auto& [component, nets] : components) {
+        const auto descriptor = resolver.resolve(component.library_id);
         for (std::size_t pin = 0; pin < nets.size(); ++pin) {
-            if (pinsOfNet[nets[pin]] == 1) {
-                throw InvalidCircuit("the pin '" + component.pins[pin].name + "' of " + component.reference +
-                                     " is not connected");
+            if (descriptor && pinsOfNet.at(nets[pin]) == 1 && lists(descriptor->grounded_pins, component.pins[pin].name)) {
+                grounded.insert(nets[pin]);
+            }
+        }
+    }
+    return grounded;
+}
+
+void requireConnectedPins(const std::vector<ConnectedComponent>& components,
+                          const contracts::IComponentResolver& resolver)
+{
+    const auto pinsOfNet = countPins(components);
+    for (const auto& [component, nets] : components) {
+        const auto descriptor = resolver.resolve(component.library_id);
+        for (std::size_t pin = 0; pin < nets.size(); ++pin) {
+            const auto& name = component.pins[pin].name;
+            const bool canStayOpen =
+                descriptor && (lists(descriptor->open_pins, name) || lists(descriptor->grounded_pins, name));
+            if (pinsOfNet.at(nets[pin]) == 1 && !canStayOpen) {
+                throw InvalidCircuit("the pin '" + name + "' of " + component.reference + " is not connected");
             }
         }
     }
@@ -134,19 +165,28 @@ std::map<std::size_t, std::string> nameNets(const contracts::Circuit& circuit)
     return nameNodes(connectInReferenceOrder(circuit));
 }
 
+std::set<std::size_t> findGroundedNets(const contracts::Circuit& circuit, const contracts::IComponentResolver& resolver)
+{
+    return groundUnconnectedPins(connectInReferenceOrder(circuit), resolver);
+}
+
 std::vector<std::string> compileNetlist(const contracts::Circuit& circuit,
-                                        const contracts::IComponentResolver& resolver)
+                                        const contracts::IComponentResolver& resolver, double maximumStep)
 {
     requireSomethingToSimulate(circuit);
     const auto components = connectInReferenceOrder(circuit);
-    requireConnectedPins(components);
-    const auto nodes = nameNodes(components);
+    requireConnectedPins(components, resolver);
+    auto nodes = nameNodes(components);
+    for (const auto net : groundUnconnectedPins(components, resolver)) {
+        nodes[net] = "0";
+    }
     std::vector<std::string> netlist{"Zener", ".save none", ".options method=gear"};
     for (const auto& component : components) {
         const auto lines = writeModel(component, nodes, resolver);
         netlist.insert(netlist.end(), lines.begin(), lines.end());
     }
-    netlist.insert(netlist.end(), {".tran 20u 1e6 0 20u", ".end"});
+    const auto step = maximumStep < longestStep ? writeNumber(maximumStep) : std::string{"20u"};
+    netlist.insert(netlist.end(), {".tran " + step + " 1e6 0 " + step, ".end"});
     return netlist;
 }
 

@@ -254,4 +254,69 @@ TEST(ContractsJsonTests, InvalidRotationIsNotWritten)
     EXPECT_THAT(message, HasSubstr("'rotation'"));
 }
 
+TEST(ContractsJsonTests, CircuitWithInstrumentsReadsBackAsAnEqualValue)
+{
+    const auto circuit = samples::circuitWithInstruments();
+
+    const auto readBack = readCircuit(toJson(circuit));
+
+    EXPECT_EQ(readBack, circuit);
+    EXPECT_FALSE(readBack.components.front().multimeter.has_value());
+}
+
+TEST(ContractsJsonTests, DescriptorWithoutAnInstrumentReadsBackWithoutIt)
+{
+    const auto readBack = readComponentDescriptor(toJson(samples::plainDescriptor()));
+
+    EXPECT_FALSE(readBack.instrument.has_value());
+    EXPECT_FALSE(readBack.open_pins.has_value());
+    EXPECT_FALSE(readBack.grounded_pins.has_value());
+}
+
+struct InvalidChoice {
+    std::string name;
+    std::function<std::string()> write;
+    std::string culprit;
+};
+
+std::ostream& operator<<(std::ostream& stream, const InvalidChoice& invalid)
+{
+    return stream << invalid.name;
+}
+
+std::string writeOscilloscope(const std::function<void(zener::contracts::Trigger&)>& change)
+{
+    auto settings = samples::oscilloscopeSettings();
+    change(settings.trigger);
+    return toJson(zener::contracts::ConfigureOscilloscope{.component_id = samples::componentId, .settings = settings});
+}
+
+std::string writeMultimeter(const std::string& function)
+{
+    auto settings = samples::multimeterSettings();
+    settings.function = function;
+    return toJson(zener::contracts::ConfigureMultimeter{.component_id = samples::componentId, .settings = settings});
+}
+
+class ContractsChoiceTests : public ::testing::TestWithParam<InvalidChoice> {};
+
+TEST_P(ContractsChoiceTests, UnknownChoiceIsRejectedNamingItsField)
+{
+    const auto message = rejectionOf([] { GetParam().write(); });
+
+    EXPECT_THAT(message, HasSubstr(GetParam().culprit));
+}
+
+INSTANTIATE_TEST_SUITE_P(
+    EveryChoice, ContractsChoiceTests,
+    ::testing::Values(
+        InvalidChoice{"Slope", [] { return writeOscilloscope([](auto& trigger) { trigger.slope = "sideways"; }); },
+                      "'slope'"},
+        InvalidChoice{"Mode", [] { return writeOscilloscope([](auto& trigger) { trigger.mode = "single"; }); },
+                      "'mode'"},
+        InvalidChoice{"Channel", [] { return writeOscilloscope([](auto& trigger) { trigger.channel = 3; }); },
+                      "'channel'"},
+        InvalidChoice{"Function", [] { return writeMultimeter("capacitance"); }, "'function'"}),
+    [](const auto& test) { return test.param.name; });
+
 }

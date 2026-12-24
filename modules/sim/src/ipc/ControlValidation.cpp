@@ -16,6 +16,17 @@ void validate(const Start& message)
     if (std::ranges::any_of(message.channels, &std::string::empty)) {
         throw InvalidMessage("a selected channel needs a name");
     }
+    if (!std::isfinite(message.reducedInterval) || message.reducedInterval < 0.0) {
+        throw InvalidMessage("the reduced interval must be zero or above");
+    }
+    validate(SetFullChannels{message.fullChannels});
+}
+
+void validate(const SetFullChannels& message)
+{
+    if (std::ranges::any_of(message.channels, &std::string::empty)) {
+        throw InvalidMessage("a full-rate channel needs a name");
+    }
 }
 
 void validate(const SetInput& message)

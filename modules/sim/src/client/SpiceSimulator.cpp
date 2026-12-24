@@ -6,6 +6,8 @@
 #include <chrono>
 #include <cmath>
 #include <cstddef>
+#include <iterator>
+#include <string_view>
 #include <utility>
 
 namespace zener::sim {
@@ -19,10 +21,32 @@ constexpr std::string_view currentSuffix{"#branch"};
 constexpr double bucketSeconds = 0.01;
 constexpr double historySeconds = 5.0;
 constexpr std::size_t historyLimit = 500;
+constexpr double longestFullGap = bucketSeconds / 2.0;
 
 std::string branchOf(std::string_view source)
 {
     return std::string(source).append(currentSuffix);
+}
+
+std::string numericNodeOf(std::string_view name)
+{
+    return "V(" + std::string(name) + ")";
+}
+
+std::string channelOf(const contracts::FullSignal& signal)
+{
+    if (signal.isCurrent) {
+        return branchOf(signal.name);
+    }
+    const bool isNumeric = signal.name.find_first_not_of("0123456789") == std::string::npos;
+    return isNumeric ? numericNodeOf(signal.name) : signal.name;
+}
+
+std::vector<std::string> channelsOf(const std::vector<contracts::FullSignal>& signals)
+{
+    std::vector<std::string> channels;
+    std::ranges::transform(signals, std::back_inserter(channels), channelOf);
+    return channels;
 }
 
 double bucketOf(double time)
@@ -53,7 +77,9 @@ SpiceSimulator::~SpiceSimulator()
 
 void SpiceSimulator::start(const std::vector<std::string>& netlist)
 {
-    auto launched = std::make_unique<SimClient>(workerPath, netlist);
+    auto launched = std::make_unique<SimClient>(
+        workerPath, netlist, defaultRingCapacity, std::vector<std::string>{}, ipc::Mode::Accurate,
+        Streaming{.reducedInterval = bucketSeconds, .fullChannels = channelsOf(fullSignals)});
     stop();
     client = std::move(launched);
     pauseRequested = false;
@@ -81,6 +107,8 @@ void SpiceSimulator::stop()
         client->stop(stopPatience);
         client.reset();
         histories.clear();
+        stream = {};
+        knownDrops = 0;
     }
 }
 
@@ -91,12 +119,37 @@ void SpiceSimulator::setInput(std::string_view source, double value)
     }
 }
 
+void SpiceSimulator::setFullSignals(const std::vector<contracts::FullSignal>& chosen)
+{
+    if (chosen == fullSignals) {
+        return;
+    }
+    fullSignals = chosen;
+    if (client) {
+        client->setFullChannels(channelsOf(fullSignals));
+    }
+}
+
+contracts::FullStream SpiceSimulator::takeFullStream()
+{
+    return std::exchange(stream, {});
+}
+
 void SpiceSimulator::advance()
 {
     if (client) {
-        for (const auto& sample : client->poll()) {
-            record({.time = sample.simTimeSeconds, .value = sample.value}, histories[sample.channelId]);
+        const auto samples = client->poll();
+        const auto chosen = fullSignalsById();
+        for (const auto& received : samples) {
+            const contracts::Sample sample{.time = received.simTimeSeconds, .value = received.value};
+            auto& history = histories[received.channelId];
+            const bool isReduced = !history.empty() && sample.time - history.back().time > longestFullGap;
+            record(sample, history);
+            if (const auto signal = chosen.find(received.channelId); signal != chosen.end() && !isReduced) {
+                stream.samples[signal->second].push_back(sample);
+            }
         }
+        stream.isIncomplete |= std::exchange(knownDrops, client->droppedCount()) != client->droppedCount();
     }
 }
 
@@ -148,13 +201,28 @@ std::optional<pid_t> SpiceSimulator::workerPid() const
     return client ? std::optional(client->workerPid()) : std::nullopt;
 }
 
+std::unordered_map<std::uint32_t, contracts::FullSignal> SpiceSimulator::fullSignalsById() const
+{
+    std::unordered_map<std::uint32_t, contracts::FullSignal> signals;
+    for (const auto& signal : fullSignals) {
+        const auto name = channelOf(signal);
+        const auto channel = std::ranges::find_if(client->channels(), [&](const auto& candidate) {
+            return contracts::equalIgnoringCase(candidate.name, name);
+        });
+        if (channel != client->channels().end()) {
+            signals.emplace(channel->id, signal);
+        }
+    }
+    return signals;
+}
+
 const SpiceSimulator::History* SpiceSimulator::historyOf(std::string_view channel) const
 {
     if (!client) {
         return nullptr;
     }
     const auto& channels = client->channels();
-    const auto numericNode = "V(" + std::string(channel) + ")";
+    const auto numericNode = numericNodeOf(channel);
     const auto named = std::ranges::find_if(channels, [&](const auto& candidate) {
         return contracts::equalIgnoringCase(candidate.name, channel)
                || contracts::equalIgnoringCase(candidate.name, numericNode);

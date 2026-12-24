@@ -58,6 +58,14 @@ private:
           .parameters = {},
           .model = {"D{ref} {pin.anode} {ref}_k D{ref}_model", "V{ref}_sense {ref}_k {pin.cathode} 0",
                     ".model D{ref}_model D(IS=1e-20)"}}},
+        {"probe",
+         {.id = "probe",
+          .pins = {{.name = "input", .position = {.x = -pinOffset, .y = 0}},
+                   {.name = "reference", .position = {.x = pinOffset, .y = 0}}},
+          .parameters = {},
+          .model = {"R{ref} {pin.input} {pin.reference} 10meg"},
+          .open_pins = {{"input"}},
+          .grounded_pins = {{"reference"}}}},
         {"ground",
          {.id = "ground", .pins = {{.name = "gnd", .position = {}}}, .parameters = {}, .model = {}}}};
 };

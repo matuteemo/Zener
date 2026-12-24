@@ -64,6 +64,13 @@ TEST(ContractsConformanceTests, SerializedCircuitConformsToItsSchema)
     expectConforms("circuit.json", text);
 }
 
+TEST(ContractsConformanceTests, SerializedCircuitWithInstrumentsConformsToItsSchema)
+{
+    const auto text = toJson(samples::circuitWithInstruments());
+
+    expectConforms("circuit.json", text);
+}
+
 TEST(ContractsConformanceTests, SerializedPlainDescriptorConformsToItsSchema)
 {
     const auto text = toJson(samples::plainDescriptor());

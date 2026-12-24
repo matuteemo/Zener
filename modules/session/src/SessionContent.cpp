@@ -1,7 +1,9 @@
 #include "SessionContent.hpp"
 
-#include <zener/contracts/Placeholders.hpp>
+#include "ComponentNames.hpp"
+
 #include <zener/contracts/TextComparison.hpp>
+#include <zener/instruments/Settings.hpp>
 #include <zener/library/LightOutput.hpp>
 #include <zener/schematic/InvalidCircuit.hpp>
 #include <zener/schematic/NetlistCompiler.hpp>
@@ -27,13 +29,6 @@ bool isActive(SimulationState state)
     return state == SimulationState::Running || state == SimulationState::Paused;
 }
 
-std::string sourceName(std::string_view text, const Component& component)
-{
-    return contracts::replacePlaceholders(text, [&](std::string_view name) {
-        return name == "ref" ? std::optional{component.reference} : std::nullopt;
-    });
-}
-
 contracts::Light lightOf(const Component& component, contracts::Light light)
 {
     const auto nominalCurrent = component.parameters.find("nominal_current");
@@ -48,6 +43,7 @@ contracts::Light lightOf(const Component& component, contracts::Light light)
 Session::Content::Content(const contracts::IComponentResolver& componentResolver,
                           contracts::ISimulator& usedSimulator)
     : resolver{componentResolver}, simulator{usedSimulator}, schematic{componentResolver},
+      bench{componentResolver, usedSimulator},
       publishedState{usedSimulator.state()}
 {
 }
@@ -81,9 +77,11 @@ void Session::Content::apply(const contracts::StartSimulation&)
 {
     requireInactive();
     const auto netlist = compile();
+    bench.prepareRun(schematic.circuit());
     try {
         simulator.start(netlist);
     } catch (const std::system_error& error) {
+        bench.stop();
         throw Rejection{"simulator_unavailable", error.what()};
     }
     for (const auto& component : schematic.circuit().components) {
@@ -92,6 +90,7 @@ void Session::Content::apply(const contracts::StartSimulation&)
         }
         sendWiperOf(component);
     }
+    bench.sendTestSources();
 }
 
 void Session::Content::apply(const contracts::PauseSimulation&)
@@ -116,6 +115,7 @@ void Session::Content::apply(const contracts::StopSimulation&)
         throw Rejection{"simulation_not_running", "the simulation is already stopped"};
     }
     simulator.stop();
+    bench.stop();
 }
 
 void Session::Content::apply(const contracts::SetSwitch& command)
@@ -150,6 +150,68 @@ void Session::Content::apply(const contracts::SetWiper& command)
     publish(Event::WiperMoved);
 }
 
+void Session::Content::apply(const contracts::ConfigureOscilloscope& command)
+{
+    const auto& component = requireComponent(command.component_id);
+    const auto settings = bench.oscilloscopeSettings(component);
+    if (!settings) {
+        throw Rejection{"not_an_oscilloscope", component.reference + " is not an oscilloscope"};
+    }
+    requireSource(command.settings.channel_1.source);
+    requireSource(command.settings.channel_2.source);
+    configure(command, *settings);
+}
+
+void Session::Content::apply(const contracts::ConfigureMultimeter& command)
+{
+    const auto& component = requireComponent(command.component_id);
+    const auto settings = bench.multimeterSettings(component);
+    if (!settings) {
+        throw Rejection{"not_a_multimeter", component.reference + " is not a multimeter"};
+    }
+    requireSource(command.settings.source);
+    configure(command, *settings);
+}
+
+template <typename Configuration, typename Settings>
+void Session::Content::configure(const Configuration& command, const Settings& currentSettings)
+{
+    if (command.settings == currentSettings) {
+        return;
+    }
+    try {
+        instruments::validate(command.settings);
+        schematic.configure(command);
+    } catch (const instruments::InvalidSettings& error) {
+        throw Rejection{"invalid_setting", error.what()};
+    } catch (const schematic::InvalidCircuit& error) {
+        throw Rejection{"invalid_setting", error.what()};
+    }
+    if (isActive(simulator.state())) {
+        bench.configure(schematic.circuit(), requireComponent(command.component_id));
+    }
+    publish(Event::InstrumentChanged);
+}
+
+void Session::Content::requireSource(const std::optional<contracts::ChannelSource>& source) const
+{
+    if (!source) {
+        return;
+    }
+    const auto* component = findComponent(source->component_id);
+    if (component == nullptr) {
+        throw Rejection{"invalid_setting", "the 'source' component '" + source->component_id + "' does not exist"};
+    }
+    if (source->pin && std::ranges::find(component->pins, *source->pin, &contracts::Pin::name) == component->pins.end()) {
+        throw Rejection{"invalid_setting",
+                        "the 'source' pin '" + *source->pin + "' does not exist in " + component->reference};
+    }
+    const auto descriptor = resolver.resolve(component->library_id);
+    if (!source->pin && (!descriptor || !descriptor->current)) {
+        throw Rejection{"invalid_setting", "the 'source' " + component->reference + " measures no current"};
+    }
+}
+
 void Session::Content::publishStateChange()
 {
     const auto state = simulator.state();
@@ -158,11 +220,23 @@ void Session::Content::publishStateChange()
     }
 }
 
+void Session::Content::advanceInstruments()
+{
+    if (!isActive(simulator.state())) {
+        bench.stop();
+        return;
+    }
+    if (bench.advance()) {
+        publish(Event::SpectrumReady);
+    }
+}
+
 std::optional<std::vector<Sample>> Session::Content::samplesOf(const NetVoltage& voltage) const
 {
     const auto names = schematic::nameNets(schematic.circuit());
     const auto name = names.find(voltage.net);
-    if (name == names.end() || name->second == groundNode) {
+    if (name == names.end() || name->second == groundNode ||
+        schematic::findGroundedNets(schematic.circuit(), resolver).contains(voltage.net)) {
         return std::nullopt;
     }
     return isActive(simulator.state()) ? simulator.recentValues(name->second) : std::vector<Sample>{};
@@ -221,7 +295,8 @@ void Session::Content::requireInactive() const
 std::vector<std::string> Session::Content::compile() const
 {
     try {
-        return schematic::compileNetlist(schematic.circuit(), resolver);
+        return schematic::compileNetlist(schematic.circuit(), resolver,
+                                         bench.maximumStep(schematic.circuit()));
     } catch (const schematic::InvalidCircuit& error) {
         throw Rejection{"invalid_circuit", error.what()};
     }

@@ -21,5 +21,7 @@ void drawPnp(QPainter& painter, const SymbolState& state);
 void drawNmos(QPainter& painter, const SymbolState& state);
 void drawPmos(QPainter& painter, const SymbolState& state);
 void drawOpAmp(QPainter& painter, const SymbolState& state);
+void drawOscilloscope(QPainter& painter, const SymbolState& state);
+void drawMultimeter(QPainter& painter, const SymbolState& state);
 
 }

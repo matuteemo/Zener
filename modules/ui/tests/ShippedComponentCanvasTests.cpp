@@ -22,8 +22,9 @@ using zener::ui::samples::GestureFixture;
 using zener::ui::samples::gridPoint;
 
 const std::vector<std::string> everyComponent{
-    "dc_source",   "ac_source", "pulse_source", "ground", "resistor", "capacitor", "inductor", "potentiometer", "switch",
-    "push_button", "diode",     "led",          "npn",    "pnp",      "nmos",      "pmos",     "op_amp"};
+    "dc_source", "ac_source",   "pulse_source", "ground", "resistor", "capacitor", "inductor",
+    "potentiometer", "switch",  "push_button",  "diode",  "led",      "npn",       "pnp",
+    "nmos",      "pmos",        "op_amp",       "oscilloscope",       "multimeter"};
 
 std::string withoutUnderscores(std::string text)
 {
@@ -168,7 +169,9 @@ INSTANTIATE_TEST_SUITE_P(EveryNewComponent, ReferenceCanvasTests,
                                            ReferenceCase{"potentiometer", "RV1"}, ReferenceCase{"push_button", "S1"},
                                            ReferenceCase{"diode", "D1"}, ReferenceCase{"npn", "Q1"},
                                            ReferenceCase{"pnp", "Q1"}, ReferenceCase{"nmos", "Q1"},
-                                           ReferenceCase{"pmos", "Q1"}, ReferenceCase{"op_amp", "U1"}),
+                                           ReferenceCase{"pmos", "Q1"}, ReferenceCase{"op_amp", "U1"},
+                                           ReferenceCase{"oscilloscope", "XSC1"},
+                                           ReferenceCase{"multimeter", "XMM1"}),
                          [](const auto& tested) { return withoutUnderscores(tested.param.libraryId); });
 
 }

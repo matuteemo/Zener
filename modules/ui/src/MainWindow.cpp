@@ -2,6 +2,8 @@
 
 #include "SignalChoices.hpp"
 
+#include <zener/ui/MultimeterPanel.hpp>
+#include <zener/ui/OscilloscopePanel.hpp>
 #include <zener/ui/ParameterDialog.hpp>
 #include <zener/ui/SchematicCanvas.hpp>
 #include <zener/ui/SignalPlot.hpp>
@@ -66,7 +68,8 @@ const std::vector<ComponentMenu>& componentMenus()
           {"PNP transistor", "pnp"},
           {"N-channel MOSFET", "nmos"},
           {"P-channel MOSFET", "pmos"},
-          {"Operational amplifier", "op_amp"}}}};
+          {"Operational amplifier", "op_amp"}}},
+        {"Instruments", {{"Oscilloscope", "oscilloscope"}, {"Multimeter", "multimeter"}}}};
     return menus;
 }
 
@@ -140,6 +143,12 @@ MainWindow::MainWindow(session::ISession& session, QWidget* parent)
     subscription = usedSession.subscribe([this](const session::Event& event) {
         if (event == session::Event::CircuitChanged) {
             showCircuit();
+        } else if (event == session::Event::InstrumentChanged) {
+            refreshInstrumentSettings();
+            return;
+        } else if (event == session::Event::SpectrumReady) {
+            refreshInstrumentSpectra();
+            return;
         }
         showSimulation();
     });
@@ -273,6 +282,29 @@ void MainWindow::clear()
 
 void MainWindow::edit(const std::string& componentId)
 {
+    if (usedSession.oscilloscopeSettings(componentId)) {
+        auto& panel = oscilloscopePanels[componentId];
+        if (!panel) {
+            panel = new OscilloscopePanel(usedSession, componentId, this);
+        }
+        panel->show();
+        panel->raise();
+        panel->activateWindow();
+        return;
+    }
+    if (usedSession.multimeterSettings(componentId)) {
+        auto& panel = multimeterPanels[componentId];
+        if (!panel) {
+            panel = new MultimeterPanel(usedSession, componentId, this);
+        }
+        panel->show();
+        panel->raise();
+        panel->activateWindow();
+        return;
+    }
+    if (isActive(usedSession.simulation().state)) {
+        return;
+    }
     const auto shown = usedSession.circuit().components;
     const auto component = std::ranges::find(shown, componentId, &contracts::Component::id);
     if (component == shown.end()) {
@@ -289,6 +321,7 @@ void MainWindow::showCircuit()
 {
     canvas->setCircuit(usedSession.circuit(), usedSession.nets());
     showChoices();
+    syncInstrumentPanels();
 }
 
 void MainWindow::showChoices()
@@ -347,6 +380,78 @@ void MainWindow::showSimulation()
     errorLabel->setToolTip(errorLabel->text());
     canvas->setSimulation(view);
     showSamples();
+    refreshInstruments();
+}
+
+void MainWindow::syncInstrumentPanels()
+{
+    const auto components = usedSession.circuit().components;
+    const auto exists = [&components](const std::string& id) {
+        return std::ranges::find(components, id, &contracts::Component::id) != components.end();
+    };
+    std::erase_if(oscilloscopePanels, [&](const auto& entry) {
+        if (!entry.second) {
+            return true;
+        }
+        if (!exists(entry.first) || !usedSession.oscilloscopeSettings(entry.first)) {
+            entry.second->close();
+            return true;
+        }
+        entry.second->refreshSources();
+        return false;
+    });
+    std::erase_if(multimeterPanels, [&](const auto& entry) {
+        if (!entry.second) {
+            return true;
+        }
+        if (!exists(entry.first) || !usedSession.multimeterSettings(entry.first)) {
+            entry.second->close();
+            return true;
+        }
+        entry.second->refreshSources();
+        return false;
+    });
+}
+
+void MainWindow::refreshInstruments()
+{
+    for (const auto& [id, panel] : oscilloscopePanels) {
+        if (panel) {
+            panel->refresh();
+            panel->refreshSpectra();
+        }
+    }
+    for (const auto& [id, panel] : multimeterPanels) {
+        if (panel) {
+            panel->refresh();
+        }
+    }
+}
+
+void MainWindow::refreshInstrumentSettings()
+{
+    for (const auto& [id, panel] : oscilloscopePanels) {
+        if (panel) {
+            panel->refreshSettings();
+            panel->refresh();
+            panel->refreshSpectra();
+        }
+    }
+    for (const auto& [id, panel] : multimeterPanels) {
+        if (panel) {
+            panel->refreshSettings();
+            panel->refresh();
+        }
+    }
+}
+
+void MainWindow::refreshInstrumentSpectra()
+{
+    for (const auto& [id, panel] : oscilloscopePanels) {
+        if (panel) {
+            panel->refreshSpectra();
+        }
+    }
 }
 
 void MainWindow::showSamples()

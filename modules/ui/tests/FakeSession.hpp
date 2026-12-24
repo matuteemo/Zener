@@ -50,6 +50,15 @@ public:
     MOCK_METHOD(contracts::CircuitNets, nets, (), (const, override));
     MOCK_METHOD(session::SimulationView, simulation, (), (const, override));
     MOCK_METHOD(std::optional<std::vector<session::Sample>>, samples, (const session::Signal&), (const, override));
+    MOCK_METHOD(std::optional<contracts::OscilloscopeSettings>, oscilloscopeSettings, (const std::string&),
+                (const, override));
+    MOCK_METHOD(std::optional<instruments::OscilloscopeView>, oscilloscopeView, (const std::string&, std::size_t),
+                (const, override));
+    MOCK_METHOD(std::optional<session::ChannelSpectra>, oscilloscopeSpectra, (const std::string&), (const, override));
+    MOCK_METHOD(std::optional<contracts::MultimeterSettings>, multimeterSettings, (const std::string&),
+                (const, override));
+    MOCK_METHOD(std::optional<instruments::MultimeterReading>, multimeterReading, (const std::string&),
+                (const, override));
     MOCK_METHOD(session::Subscription, subscribe, (std::function<void(const session::Event&)>), (override));
 
     void publish(session::Event event)

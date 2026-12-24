@@ -18,13 +18,18 @@
 
 namespace zener::sim {
 
-inline constexpr std::size_t defaultRingCapacity = 65536;
+inline constexpr std::size_t defaultRingCapacity = 262144;
+
+struct Streaming {
+    double reducedInterval{0.0};
+    std::vector<std::string> fullChannels{};
+};
 
 class SimClient {
 public:
     SimClient(const std::filesystem::path& worker, std::vector<std::string> netlist,
               std::size_t ringCapacity = defaultRingCapacity, std::vector<std::string> selectedChannels = {},
-              ipc::Mode mode = ipc::Mode::Accurate);
+              ipc::Mode mode = ipc::Mode::Accurate, Streaming streaming = {});
     SimClient(const SimClient&) = delete;
     SimClient& operator=(const SimClient&) = delete;
     ~SimClient();
@@ -32,6 +37,7 @@ public:
     void pause();
     void resume();
     void setInput(std::string_view source, double value);
+    void setFullChannels(std::vector<std::string> channels);
     std::optional<int> stop(std::chrono::milliseconds patience);
 
     std::vector<ipc::StreamSample> poll();

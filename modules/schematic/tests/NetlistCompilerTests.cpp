@@ -231,4 +231,41 @@ TEST_F(NetlistCompilerTests, NetWithoutPinsHasNoName)
     EXPECT_FALSE(names.contains(nets.wires.back()));
 }
 
+TEST_F(NetlistCompilerTests, SmallerStepIsWrittenInTheAnalysis)
+{
+    placeSourceAndGround();
+    placeLoad(placement(3, "R1", "resistor"));
+
+    const auto netlist = compileNetlist(schematic.circuit(), resolver, 5e-6);
+
+    EXPECT_THAT(netlist, Contains(".tran 5e-06 1e6 0 5e-06"));
+}
+
+TEST_F(NetlistCompilerTests, UnconnectedInstrumentHasAnOpenInputAndAGroundedReference)
+{
+    placeSourceAndGround();
+    placeLoad(placement(3, "R1", "resistor"));
+    schematic.place(placement(4, "XP1", "probe", {.x = 0, .y = 1000}));
+
+    const auto netlist = compile();
+
+    EXPECT_THAT(netlist, Contains("RR1 1 0 1000"));
+    EXPECT_THAT(netlist, Contains("RXP1 2 0 10meg"));
+}
+
+TEST_F(NetlistCompilerTests, ConnectedReferenceIsNotGrounded)
+{
+    schematic.place(placement(1, "V1", "source"));
+    schematic.place(placement(2, "R1", "resistor", {.x = 2 * pinOffset, .y = 0}));
+    schematic.place(placement(3, "GND1", "ground", {.x = 3 * pinOffset, .y = 0}));
+    schematic.place(placement(4, "GND2", "ground", {.x = supplyX, .y = 0}));
+    schematic.place(placement(5, "XP1", "probe", {.x = 0, .y = 100}));
+    schematic.add(wire(6, {{.x = pinOffset, .y = 0}, {.x = pinOffset, .y = 100}}));
+
+    const auto netlist = compile();
+
+    EXPECT_THAT(netlist, Contains("RR1 1 0 1000"));
+    EXPECT_THAT(netlist, Contains("RXP1 2 1 10meg"));
+}
+
 }
