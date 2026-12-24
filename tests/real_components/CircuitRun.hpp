@@ -91,6 +91,20 @@ inline std::vector<double> risesThrough(const Trace& trace, double level)
     return times;
 }
 
+inline double longestGap(const Trace& trace, double end)
+{
+    double longest = 0.0;
+    double previous = 0.0;
+    for (const auto& sample : trace) {
+        if (previous >= end) {
+            return longest;
+        }
+        longest = std::max(longest, sample.time - previous);
+        previous = sample.time;
+    }
+    return std::max(longest, end - previous);
+}
+
 class CircuitRun : public ::testing::Test {
 protected:
     void run(const std::vector<Part>& parts, double seconds, std::vector<InputChange> changes = {},
@@ -98,7 +112,8 @@ protected:
     {
         const auto circuit = connect(parts);
         nameNodes(parts, circuit);
-        sim::SimClient client{ZENER_SPICE_WORKER_PATH, schematic::compileNetlist(circuit, library, maximumStep)};
+        sim::SimClient client{ZENER_SPICE_WORKER_PATH, schematic::compileNetlist(circuit, library, maximumStep),
+                              ringCapacity};
         const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds{60};
         double reached = 0.0;
         while (reached < seconds && client.state() == sim::ipc::RunState::Running) {
@@ -114,6 +129,10 @@ protected:
             std::this_thread::sleep_for(std::chrono::milliseconds{1});
         }
         ASSERT_GE(reached, seconds) << client.lastError();
+        for (const auto& [channel, trace] : traces) {
+            ASSERT_LT(longestGap(trace, seconds), 2.0 * maximumStep)
+                << channel << " lost samples: " << client.droppedCount() << " were dropped in the run";
+        }
     }
 
     const Trace& voltage(Node node) const
@@ -128,6 +147,8 @@ protected:
     const Trace& current(const std::string& reference) const { return find({currentSources.at(reference) + "#branch"}); }
 
 private:
+    static constexpr std::size_t ringCapacity = 8 * sim::defaultRingCapacity;
+
     static std::string nameOf(const sim::SimClient& client, std::uint32_t channelId)
     {
         const auto channel = std::ranges::find(client.channels(), channelId, &sim::ipc::Channel::id);
