@@ -23,7 +23,7 @@ Decisions D1 to D5 are in `design.md`. `@developer` waived new automated tests f
 
 - [x] 4.1 Verify that the full suites pass under `headless`, `asan`, `debug` and `release`, and under `tsan` with its usual exclusions
 - [ ] 4.2 `@developer` checks by hand in `zener`: select and delete a wire, move it whole, detach each end, drop an end on another pin, detach one of two wires that share a pin, cancel with `Escape`, drag straight down and in line, and tell terminals, wires and junctions apart. Verify each result against the scenarios of `specs/`
-- [ ] 4.3 Open the pull request to `develop`. `@developer` decided on 2026-12-23 that this change has no audit
+- [x] 4.3 Open the pull request to `develop`. `@developer` decided on 2026-12-23 that this change has no audit
 
 ## Workflow follow-up
 
