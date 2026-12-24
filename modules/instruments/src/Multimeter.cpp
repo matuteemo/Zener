@@ -28,6 +28,10 @@ Samples latest(Samples samples, double seconds)
 
 calc::Metrics measureLatest(Samples samples)
 {
+    const auto recent = latest(samples, shortestReading);
+    if (calc::isConstant(recent)) {
+        return *calc::measure(recent);
+    }
     for (const double seconds : cycleSearches) {
         const auto searched = latest(samples, seconds);
         const auto cycles = calc::findCycles(searched);
@@ -38,7 +42,7 @@ calc::Metrics measureLatest(Samples samples)
             break;
         }
     }
-    return *calc::measure(latest(samples, shortestReading));
+    return *calc::measure(recent);
 }
 
 }

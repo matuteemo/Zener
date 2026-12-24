@@ -127,7 +127,7 @@ Three cases ran at the same time; two of them repeated alone were 4 and 8 points
 * Integrals treat the signal as linear between samples. With 50 samples in a cycle the RMS is 0.13 % low, with 20 it is 0.8 % low and with 10 it is 3.2 % low. The requirement is therefore 1 % up to a twentieth of the sample rate.
 * A cycle starts where the signal rises through the middle between its minimum and its maximum, after having been below it by 10 % of its peak-to-peak value. The crossing is interpolated.
 * A signal that varies less than the limit of the signal graph is constant and has no frequency.
-* The oscilloscope measures the whole cycles inside its window. The multimeter measures the latest whole cycles that cover at least 0.2 s, or the latest 0.2 s without cycles, so it follows a change quickly and still reads slow signals.
+* The oscilloscope measures the whole cycles inside its window. The multimeter measures the latest whole cycles that cover at least 0.2 s, or the latest 0.2 s without cycles, so it follows a change quickly and still reads slow signals. If the latest 0.2 s are constant it uses only them, so old switch edges do not count as cycles. A square wave below about 2.5 Hz therefore reads its present level instead of its mean.
 
 ### D7. Spectrum
 

@@ -109,6 +109,11 @@ std::optional<Metrics> measureWholeCycles(Samples samples)
     return metrics;
 }
 
+bool isConstant(Samples samples)
+{
+    return samples.empty() || isConstant(rangeOf(samples));
+}
+
 std::optional<Cycles> findCycles(Samples samples)
 {
     if (samples.empty()) {

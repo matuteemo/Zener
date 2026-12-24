@@ -98,7 +98,7 @@ While its spectrum is enabled, the oscilloscope SHALL give the spectrum of the l
 - **THEN** none is computed
 
 ### Requirement: Voltage and current readings
-The multimeter SHALL give the mean, the RMS of the alternating part and the total RMS of its voltage or current. It SHALL use the latest whole cycles that cover at least 0.2 s, or the latest 0.2 s without cycles.
+The multimeter SHALL give the mean, the RMS of the alternating part and the total RMS of its voltage or current. It SHALL use the latest whole cycles that cover at least 0.2 s, or the latest 0.2 s without cycles. When the latest 0.2 s are constant, it SHALL use them alone.
 
 #### Scenario: Alternating voltage
 - **WHEN** it measures a sine of 5 V and 50 Hz with an offset of 1 V
@@ -111,6 +111,10 @@ The multimeter SHALL give the mean, the RMS of the alternating part and the tota
 #### Scenario: Change of a direct voltage
 - **WHEN** a direct voltage changes from 5 V to 2 V
 - **THEN** it reads 2 V 0.25 s later, within 1 %
+
+#### Scenario: Direct voltage after pulses
+- **WHEN** an input stays at 5 V after two pulses
+- **THEN** it reads 5 V DC and 0 V AC 0.25 s later, within 1 %
 
 ### Requirement: Resistance reading
 The multimeter SHALL measure resistance with its own test source. It SHALL report over range above 100 MOhm, and a powered circuit instead of a value when the circuit drives its input.

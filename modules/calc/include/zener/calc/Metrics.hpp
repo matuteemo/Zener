@@ -28,5 +28,6 @@ struct Cycles {
 std::optional<Metrics> measure(std::span<const contracts::Sample> samples);
 std::optional<Metrics> measureWholeCycles(std::span<const contracts::Sample> samples);
 std::optional<Cycles> findCycles(std::span<const contracts::Sample> samples);
+bool isConstant(std::span<const contracts::Sample> samples);
 
 }

@@ -74,6 +74,17 @@ TEST_F(MultimeterTests, DirectVoltageFollowsAChange)
     EXPECT_NEAR(reading.direct.value_or(0.0), 2.0, 0.02);
 }
 
+TEST_F(MultimeterTests, VoltageThatSettlesAfterTwoPulsesIsDirect)
+{
+    const auto toggled = [](double time) { return (time >= 1.0 && time < 2.0) || time >= 3.0 ? 5.0 : 0.0; };
+    multimeter.add(MeterInput::Voltage, steps(toggled, 0.0, 3.25));
+
+    const auto reading = multimeter.reading();
+
+    EXPECT_NEAR(reading.direct.value_or(0.0), 5.0, 0.05);
+    EXPECT_NEAR(reading.alternating.value_or(1.0), 0.0, 0.05);
+}
+
 TEST_F(MultimeterTests, CurrentFunctionReadsTheCurrentInput)
 {
     choose("current");
