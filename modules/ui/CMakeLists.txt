@@ -1,22 +1,31 @@
 add_library(ui STATIC
     include/zener/ui/MainWindow.hpp
+    include/zener/ui/MultimeterPanel.hpp
+    include/zener/ui/OscilloscopePanel.hpp
+    include/zener/ui/OscilloscopeScreen.hpp
     include/zener/ui/ParameterDialog.hpp
     include/zener/ui/SchematicCanvas.hpp
     include/zener/ui/SignalPlot.hpp
+    include/zener/ui/SpectrumPlot.hpp
     src/CanvasOperation.cpp
     src/CircuitPainter.cpp
     src/EngineeringText.cpp
     src/Grid.cpp
     src/HitTest.cpp
+    src/InstrumentSources.cpp
     src/Junctions.cpp
     src/MainWindow.cpp
+    src/MultimeterPanel.cpp
     src/NetColors.cpp
+    src/OscilloscopePanel.cpp
+    src/OscilloscopeScreen.cpp
     src/ParameterDialog.cpp
     src/ReferenceText.cpp
     src/References.cpp
     src/SchematicCanvas.cpp
     src/SignalChoices.cpp
     src/SignalPlot.cpp
+    src/SpectrumPlot.cpp
     src/SymbolDrawings.cpp
     src/Symbols.cpp)
 set_target_properties(ui PROPERTIES AUTOMOC ON)
@@ -83,3 +92,12 @@ zener_add_gtest(WindowMeasurementTests
     LIBRARIES ui GTest::gmock
     ENVIRONMENT QT_QPA_PLATFORM=offscreen DISPLAY= WAYLAND_DISPLAY=)
 qt_import_plugins(WindowMeasurementTests INCLUDE Qt6::QOffscreenIntegrationPlugin)
+
+zener_add_gtest(InstrumentUiTests
+    SOURCES
+        tests/InstrumentWindowTests.cpp
+        tests/MultimeterPanelTests.cpp
+        tests/OscilloscopePanelTests.cpp
+    LIBRARIES ui GTest::gmock
+    ENVIRONMENT QT_QPA_PLATFORM=offscreen DISPLAY= WAYLAND_DISPLAY=)
+qt_import_plugins(InstrumentUiTests INCLUDE Qt6::QOffscreenIntegrationPlugin)

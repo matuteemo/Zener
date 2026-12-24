@@ -34,11 +34,11 @@ One card, `TASK-025`. `@claude` owns groups 1 to 5, `@antigravity` owns group 6 
 
 ## 6. Interface (`@antigravity`)
 
-- [ ] 6.1 Write the tests of the `ui` spec and stop until `@developer` approves them in chat
-- [ ] 6.2 Add the symbols, the menu *Instruments* and the reference prefixes; verify that the tests that go through every shipped component pass
-- [ ] 6.3 Build the oscilloscope panel with its cursors and spectrum, and the multimeter panel; verify that the tests of `ui` pass under `debug` and `release`
-- [ ] 6.4 Review the domain part, fix directly whatever is wrong and finish what is missing; verify that the five presets pass
-- [ ] 6.5 Answer in the same note of `docs/sync/` with what was done and what is left for `@claude`, and set it to `addressed`
+- [x] 6.1 Write the tests of the `ui` spec and stop until `@developer` approves them in chat
+- [x] 6.2 Add the symbols, the menu *Instruments* and the reference prefixes; verify that the tests that go through every shipped component pass
+- [x] 6.3 Build the oscilloscope panel with its cursors and spectrum, and the multimeter panel; verify that the tests of `ui` pass under `debug` and `release`
+- [x] 6.4 Review the domain part, fix directly whatever is wrong and finish what is missing; verify that the five presets pass
+- [x] 6.5 Answer in the same note of `docs/sync/` with what was done and what is left for `@claude`, and set it to `addressed`
 
 ## 7. Closing (`@claude`)
 

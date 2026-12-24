@@ -204,4 +204,27 @@ void drawOpAmp(QPainter& painter, const SymbolState&)
     drawPlus(painter, {-29, 20}, 4);
 }
 
+void drawOscilloscope(QPainter& painter, const SymbolState&)
+{
+    painter.drawRect(QRectF(-40, -34, 80, 68));
+    painter.drawRect(QRectF(-30, -24, 60, 38));
+    QPainterPath wave(QPointF(-24, -5));
+    wave.cubicTo(-16, -21, -8, -21, 0, -5);
+    wave.cubicTo(8, 11, 16, 11, 24, -5);
+    painter.drawPath(wave);
+    painter.drawEllipse(QPointF(-16, 24), 5, 5);
+    painter.drawEllipse(QPointF(16, 24), 5, 5);
+}
+
+void drawMultimeter(QPainter& painter, const SymbolState&)
+{
+    painter.drawRect(QRectF(-46, -34, 92, 68));
+    painter.drawRect(QRectF(-34, -24, 68, 20));
+    painter.drawEllipse(QPointF(0, 14), 12, 12);
+    painter.drawLine(QPointF(0, 14), QPointF(8, 6));
+    painter.drawEllipse(QPointF(-40, 26), 3, 3);
+    painter.drawEllipse(QPointF(0, 29), 3, 3);
+    painter.drawEllipse(QPointF(40, 26), 3, 3);
+}
+
 }

@@ -101,13 +101,20 @@ TEST_F(ComponentMenuTests, SemiconductorsMenuPlacesEverySemiconductor)
     EXPECT_THAT(placed, UnorderedElementsAre("diode", "led", "npn", "pnp", "nmos", "pmos", "op_amp"));
 }
 
+TEST_F(ComponentMenuTests, InstrumentsMenuPlacesEveryInstrument)
+{
+    const auto placed = placedFrom("Instruments");
+
+    EXPECT_THAT(placed, UnorderedElementsAre("oscilloscope", "multimeter"));
+}
+
 class ComponentMenuStateTests : public ComponentMenuTests, public ::testing::WithParamInterface<SimulationState> {};
 
 TEST_P(ComponentMenuStateTests, ActiveSimulationDisablesEveryComponent)
 {
     session.changeTo(GetParam());
 
-    for (const auto* title : {"Sources", "Passives", "Switches", "Semiconductors"}) {
+    for (const auto* title : {"Sources", "Passives", "Switches", "Semiconductors", "Instruments"}) {
         for (const auto* action : actionsOf(title)) {
             EXPECT_FALSE(action->isEnabled()) << action->text().toStdString();
         }
@@ -138,7 +145,7 @@ TEST_P(ParameterLabelTests, EveryParameterHasAReadableName)
 INSTANTIATE_TEST_SUITE_P(EveryComponentWithParameters, ParameterLabelTests,
                          ::testing::Values("dc_source", "ac_source", "pulse_source", "resistor", "capacitor",
                                            "inductor", "potentiometer", "switch", "push_button", "diode", "led", "npn",
-                                           "pnp", "nmos", "pmos", "op_amp"),
+                                           "pnp", "nmos", "pmos", "op_amp", "oscilloscope", "multimeter"),
                          [](const auto& tested) {
                              std::string name = tested.param;
                              std::erase(name, '_');

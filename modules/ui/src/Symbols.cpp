@@ -75,6 +75,16 @@ const std::map<std::string_view, Symbol>& symbols()
            {pinAt(0, 3), {0, 20}}},
           {-40, -40, 80, 80},
           drawOpAmp}},
+        {"oscilloscope",
+         {"XSC",
+          {{pinAt(-3, -1), {-40, -20}}, {pinAt(-3, 1), {-40, 20}}, {pinAt(0, 3), {0, 34}}},
+          {-40, -34, 80, 68},
+          drawOscilloscope}},
+        {"multimeter",
+         {"XMM",
+          {{pinAt(-2, 3), {-40, 34}}, {pinAt(0, 3), {0, 34}}, {pinAt(2, 3), {40, 34}}},
+          {-46, -34, 92, 68},
+          drawMultimeter}},
     };
     return table;
 }

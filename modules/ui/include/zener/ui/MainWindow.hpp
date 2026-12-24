@@ -4,9 +4,11 @@
 
 #include <QList>
 #include <QMainWindow>
+#include <QPointer>
 #include <QString>
 
 #include <cstddef>
+#include <map>
 #include <memory>
 #include <optional>
 #include <string>
@@ -18,6 +20,8 @@ class QLabel;
 
 namespace zener::ui {
 
+class MultimeterPanel;
+class OscilloscopePanel;
 class SchematicCanvas;
 class SignalPlot;
 struct SignalChoice;
@@ -51,6 +55,10 @@ private:
     void choose(int item, std::optional<std::size_t>& choice);
     void showSimulation();
     void showSamples();
+    void syncInstrumentPanels();
+    void refreshInstruments();
+    void refreshInstrumentSettings();
+    void refreshInstrumentSpectra();
 
     session::ISession& usedSession;
     SchematicCanvas* canvas;
@@ -68,6 +76,8 @@ private:
     std::vector<SignalChoice> choices;
     std::optional<std::size_t> chosen;
     std::optional<std::size_t> comparedChoice;
+    std::map<std::string, QPointer<OscilloscopePanel>> oscilloscopePanels;
+    std::map<std::string, QPointer<MultimeterPanel>> multimeterPanels;
     session::Subscription subscription;
 };
 

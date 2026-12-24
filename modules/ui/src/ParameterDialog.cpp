@@ -26,6 +26,7 @@ QString labelOf(std::string_view parameter)
         {"saturation_current", "Saturation current (A)"},
         {"emission_coefficient", "Emission coefficient"},
         {"series_resistance", "Series resistance (Ω)"},
+        {"shunt_resistance", "Shunt resistance (Ω)"},
         {"nominal_current", "Nominal current (A)"},
         {"amplitude", "Amplitude (V)"},
         {"bandwidth", "Bandwidth at unity gain (Hz)"},
