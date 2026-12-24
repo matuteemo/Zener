@@ -1,0 +1,153 @@
+#include <zener/ui/UiIcons.hpp>
+
+#include "Symbols.hpp"
+
+#include <QFont>
+#include <QPainter>
+#include <QPixmap>
+#include <QPolygonF>
+#include <QRectF>
+
+#include <algorithm>
+
+namespace zener::ui {
+
+namespace {
+
+constexpr int iconCanvasSize = 32;
+constexpr double symbolMargin = 3.0;
+constexpr double strokeWidth = 2.2;
+constexpr QColor inkColor(0x2f, 0x34, 0x3b);
+constexpr QColor playColor(0x3f, 0x7a, 0x5a);
+constexpr QColor stopColor(0xb4, 0x53, 0x3c);
+
+QPen roundPen(const QColor& color, double width = strokeWidth, bool cosmetic = false)
+{
+    QPen pen(color, width, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin);
+    pen.setCosmetic(cosmetic);
+    return pen;
+}
+
+QRectF boundsOf(const Symbol& symbol)
+{
+    auto bounds = symbol.body;
+    for (const auto& lead : symbol.leads) {
+        bounds = bounds.united(QRectF(lead.pin, QSizeF(0, 0))).united(QRectF(lead.end, QSizeF(0, 0)));
+    }
+    return bounds;
+}
+
+void drawLibraryIcon(QPainter& painter)
+{
+    painter.setPen(roundPen(inkColor));
+    painter.setBrush(Qt::NoBrush);
+    painter.drawRoundedRect(QRectF(4, 5, 24, 22), 3, 3);
+    painter.drawLine(QPointF(12, 5), QPointF(12, 27));
+    painter.drawLine(QPointF(16, 11), QPointF(24, 11));
+    painter.drawLine(QPointF(16, 16), QPointF(24, 16));
+    painter.drawLine(QPointF(16, 21), QPointF(24, 21));
+}
+
+void drawPlayIcon(QPainter& painter)
+{
+    painter.setPen(Qt::NoPen);
+    painter.setBrush(playColor);
+    painter.drawPolygon(QPolygonF{{9, 6}, {25, 16}, {9, 26}});
+}
+
+void drawPauseIcon(QPainter& painter)
+{
+    painter.setPen(Qt::NoPen);
+    painter.setBrush(inkColor);
+    painter.drawRoundedRect(QRectF(8, 6, 6, 20), 1.5, 1.5);
+    painter.drawRoundedRect(QRectF(18, 6, 6, 20), 1.5, 1.5);
+}
+
+void drawStopIcon(QPainter& painter)
+{
+    painter.setPen(Qt::NoPen);
+    painter.setBrush(stopColor);
+    painter.drawRoundedRect(QRectF(7, 7, 18, 18), 2.5, 2.5);
+}
+
+void drawClearIcon(QPainter& painter)
+{
+    painter.setPen(roundPen(inkColor));
+    painter.setBrush(Qt::NoBrush);
+    painter.drawLine(QPointF(7, 9), QPointF(25, 9));
+    painter.drawLine(QPointF(12, 6), QPointF(20, 6));
+    painter.drawRoundedRect(QRectF(9, 9, 14, 18), 2, 2);
+    painter.drawLine(QPointF(13, 14), QPointF(19, 22));
+    painter.drawLine(QPointF(19, 14), QPointF(13, 22));
+}
+
+void drawHelpIcon(QPainter& painter)
+{
+    painter.setPen(roundPen(inkColor));
+    painter.setBrush(Qt::NoBrush);
+    painter.drawEllipse(QRectF(4, 4, 24, 24));
+    QFont font = painter.font();
+    font.setBold(true);
+    font.setPixelSize(17);
+    painter.setFont(font);
+    painter.drawText(QRectF(4, 4, 24, 24), Qt::AlignCenter, "?");
+}
+
+}
+
+QIcon toolbarIcon(ToolbarIcon kind)
+{
+    QPixmap pixmap(iconCanvasSize, iconCanvasSize);
+    pixmap.fill(Qt::transparent);
+    QPainter painter(&pixmap);
+    painter.setRenderHint(QPainter::Antialiasing);
+    switch (kind) {
+    case ToolbarIcon::Library:
+        drawLibraryIcon(painter);
+        break;
+    case ToolbarIcon::Play:
+        drawPlayIcon(painter);
+        break;
+    case ToolbarIcon::Pause:
+        drawPauseIcon(painter);
+        break;
+    case ToolbarIcon::Stop:
+        drawStopIcon(painter);
+        break;
+    case ToolbarIcon::Clear:
+        drawClearIcon(painter);
+        break;
+    case ToolbarIcon::Help:
+        drawHelpIcon(painter);
+        break;
+    }
+    return QIcon(pixmap);
+}
+
+QIcon componentIcon(std::string_view libraryId)
+{
+    QPixmap pixmap(iconCanvasSize, iconCanvasSize);
+    pixmap.fill(Qt::transparent);
+    QPainter painter(&pixmap);
+    painter.setRenderHint(QPainter::Antialiasing);
+    const auto& symbol = symbolOf(libraryId);
+    const auto bounds = boundsOf(symbol);
+    const auto available = static_cast<double>(iconCanvasSize) - 2.0 * symbolMargin;
+    const auto width = std::max(bounds.width(), 1.0);
+    const auto height = std::max(bounds.height(), 1.0);
+    const auto scale = std::min(available / width, available / height);
+    painter.translate(iconCanvasSize / 2.0, iconCanvasSize / 2.0);
+    painter.scale(scale, scale);
+    painter.translate(-bounds.center());
+    painter.setPen(roundPen(inkColor, 1.8, true));
+    painter.setBrush(Qt::NoBrush);
+    for (const auto& lead : symbol.leads) {
+        if (lead.pin != lead.end) {
+            painter.drawLine(lead.pin, lead.end);
+        }
+    }
+    drawSymbolBody(painter, symbol, {0, 0}, 0);
+    return QIcon(pixmap);
+}
+
+}

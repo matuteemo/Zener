@@ -6,6 +6,7 @@
 
 #include <QApplication>
 #include <QCommandLineParser>
+#include <QSettings>
 #include <QTimer>
 
 #include <exception>
@@ -47,6 +48,8 @@ void loadCircuit(const std::string& path, zener::session::ISession& session)
 int main(int argumentCount, char** arguments)
 {
     QApplication application(argumentCount, arguments);
+    application.setOrganizationName("Zener");
+    application.setApplicationName("Zener");
     QCommandLineParser options;
     options.addHelpOption();
     options.addOptions({{"library", "Directory of the components.", "directory", ZENER_LIBRARY_DIR},
@@ -84,6 +87,10 @@ int main(int argumentCount, char** arguments)
 
     zener::ui::MainWindow window(session);
     window.resize(1200, 800);
+    QSettings settings;
+    window.restoreLayoutState(settings);
+    QObject::connect(&application, &QCoreApplication::aboutToQuit, &window,
+                     [&] { window.saveLayoutState(settings); });
     window.show();
     if (!error.empty()) {
         std::cerr << "zener: " << error << '\n';

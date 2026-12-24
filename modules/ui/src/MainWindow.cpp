@@ -2,11 +2,14 @@
 
 #include "SignalChoices.hpp"
 
+#include <zener/ui/ComponentLibraryPanel.hpp>
+#include <zener/ui/HelpDialog.hpp>
 #include <zener/ui/MultimeterPanel.hpp>
 #include <zener/ui/OscilloscopePanel.hpp>
 #include <zener/ui/ParameterDialog.hpp>
 #include <zener/ui/SchematicCanvas.hpp>
 #include <zener/ui/SignalPlot.hpp>
+#include <zener/ui/UiIcons.hpp>
 
 #include <QAction>
 #include <QComboBox>
@@ -14,9 +17,8 @@
 #include <QHBoxLayout>
 #include <QIcon>
 #include <QLabel>
-#include <QMenu>
-#include <QMenuBar>
 #include <QPixmap>
+#include <QSettings>
 #include <QSignalBlocker>
 #include <QStatusBar>
 #include <QTimer>
@@ -36,42 +38,8 @@ using contracts::SimulationState;
 
 constexpr std::chrono::milliseconds framePeriod{16};
 constexpr int swatchSize = 12;
-
-struct ComponentChoice {
-    const char* label;
-    const char* libraryId;
-};
-
-struct ComponentMenu {
-    const char* title;
-    std::vector<ComponentChoice> choices;
-};
-
-const std::vector<ComponentMenu>& componentMenus()
-{
-    static const std::vector<ComponentMenu> menus{
-        {"Sources",
-         {{"DC source", "dc_source"},
-          {"AC source", "ac_source"},
-          {"Pulse source", "pulse_source"},
-          {"Ground", "ground"}}},
-        {"Passives",
-         {{"Resistor", "resistor"},
-          {"Capacitor", "capacitor"},
-          {"Inductor", "inductor"},
-          {"Potentiometer", "potentiometer"}}},
-        {"Switches", {{"Switch", "switch"}, {"Push button", "push_button"}}},
-        {"Semiconductors",
-         {{"Diode", "diode"},
-          {"LED", "led"},
-          {"NPN transistor", "npn"},
-          {"PNP transistor", "pnp"},
-          {"N-channel MOSFET", "nmos"},
-          {"P-channel MOSFET", "pmos"},
-          {"Operational amplifier", "op_amp"}}},
-        {"Instruments", {{"Oscilloscope", "oscilloscope"}, {"Multimeter", "multimeter"}}}};
-    return menus;
-}
+constexpr int layoutStateVersion = 1;
+constexpr auto layoutStateKey = "layout/state";
 
 constexpr auto gestures = "Click: place, draw a wire, or select a component or a wire\n"
                           "Click on a pin or a wire, double click or Enter: finish the wire\n"
@@ -134,10 +102,9 @@ MainWindow::MainWindow(session::ISession& session, QWidget* parent)
 {
     setWindowTitle("Zener");
     setCentralWidget(canvas);
-    addSimulationActions();
-    addComponentActions();
+    addLibraryPanel();
+    addHeaderToolBar();
     addSignalPanel();
-    addGesturePanel();
     addStatusLabels();
     connect(canvas, &SchematicCanvas::commandReady, this, &MainWindow::execute);
     connect(canvas, &SchematicCanvas::editRequested, this, &MainWindow::edit);
@@ -177,6 +144,19 @@ void MainWindow::reportError(const QString& message)
     showSimulation();
 }
 
+void MainWindow::saveLayoutState(QSettings& settings) const
+{
+    settings.setValue(layoutStateKey, saveState(layoutStateVersion));
+}
+
+void MainWindow::restoreLayoutState(QSettings& settings)
+{
+    const auto stored = settings.value(layoutStateKey).toByteArray();
+    if (!stored.isEmpty()) {
+        restoreState(stored, layoutStateVersion);
+    }
+}
+
 QString MainWindow::stateText() const
 {
     return stateLabel->text();
@@ -192,25 +172,38 @@ QString MainWindow::errorText() const
     return errorLabel->text();
 }
 
-void MainWindow::addSimulationActions()
+void MainWindow::addLibraryPanel()
 {
-    auto* tools = addToolBar("Simulation");
-    playAction = tools->addAction("Play", this, &MainWindow::play);
-    pauseAction = tools->addAction("Pause", this, [this] { execute(contracts::PauseSimulation{}); });
-    stopAction = tools->addAction("Stop", this, [this] { execute(contracts::StopSimulation{}); });
+    libraryPanel = new ComponentLibraryPanel(this);
+    addDockWidget(Qt::LeftDockWidgetArea, libraryPanel);
+    connect(libraryPanel, &ComponentLibraryPanel::componentChosen, this,
+            [this](const std::string& id) { canvas->startPlacement(id); });
 }
 
-void MainWindow::addComponentActions()
+void MainWindow::addHeaderToolBar()
 {
-    for (const auto& [title, offered] : componentMenus()) {
-        auto* menu = menuBar()->addMenu(title);
-        for (const auto& [label, libraryId] : offered) {
-            editingActions.append(
-                menu->addAction(label, this, [this, id = libraryId] { canvas->startPlacement(id); }));
-        }
-    }
-    auto* tools = addToolBar("Circuit");
-    editingActions.append(tools->addAction("Clear", this, &MainWindow::clear));
+    auto* tools = addToolBar("Controls");
+    tools->setObjectName("mainToolBar");
+    tools->setToolButtonStyle(Qt::ToolButtonIconOnly);
+    tools->addAction(libraryPanel->toggleViewAction());
+    tools->addSeparator();
+    playAction = tools->addAction(toolbarIcon(ToolbarIcon::Play), "Play", this, &MainWindow::play);
+    playAction->setToolTip("Play");
+    pauseAction = tools->addAction(toolbarIcon(ToolbarIcon::Pause), "Pause", this,
+                                   [this] { execute(contracts::PauseSimulation{}); });
+    pauseAction->setToolTip("Pause");
+    stopAction = tools->addAction(toolbarIcon(ToolbarIcon::Stop), "Stop", this,
+                                  [this] { execute(contracts::StopSimulation{}); });
+    stopAction->setToolTip("Stop");
+    tools->addSeparator();
+    auto* clearAction = tools->addAction(toolbarIcon(ToolbarIcon::Clear), "Clear", this, &MainWindow::clear);
+    clearAction->setToolTip("Clear");
+    editingActions.append(clearAction);
+    auto* spacer = new QWidget(tools);
+    spacer->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
+    tools->addWidget(spacer);
+    auto* helpAction = tools->addAction(toolbarIcon(ToolbarIcon::Help), "Help", this, &MainWindow::openHelp);
+    helpAction->setToolTip("Mouse and keys");
 }
 
 void MainWindow::addSignalPanel()
@@ -229,20 +222,21 @@ void MainWindow::addSignalPanel()
     layout->addLayout(selectors);
     layout->addWidget(plot, 1);
     auto* panel = new QDockWidget("Signal", this);
+    panel->setObjectName("signalDock");
     panel->setWidget(content);
     addDockWidget(Qt::BottomDockWidgetArea, panel);
     connect(selector, &QComboBox::activated, this, [this](int item) { choose(item, chosen); });
     connect(comparisonSelector, &QComboBox::activated, this, [this](int item) { choose(item, comparedChoice); });
 }
 
-void MainWindow::addGesturePanel()
+void MainWindow::openHelp()
 {
-    auto* text = new QLabel(gestures, this);
-    text->setMargin(8);
-    text->setAlignment(Qt::AlignTop);
-    auto* panel = new QDockWidget("Mouse and keys", this);
-    panel->setWidget(text);
-    addDockWidget(Qt::RightDockWidgetArea, panel);
+    if (!helpDialog) {
+        helpDialog = new HelpDialog(gestures, this);
+    }
+    helpDialog->show();
+    helpDialog->raise();
+    helpDialog->activateWindow();
 }
 
 void MainWindow::addStatusLabels()
@@ -373,6 +367,7 @@ void MainWindow::showSimulation()
     for (auto* action : std::as_const(editingActions)) {
         action->setEnabled(!simulating);
     }
+    libraryPanel->setPlacementEnabled(!simulating);
     stateLabel->setText(nameOf(view.state));
     speedLabel->setText(view.state == SimulationState::Running
                             ? QString::number(view.percentRealTime, 'f', 0) + " % of real time"
