@@ -4,7 +4,8 @@ add_library(schematic STATIC
     src/Movement.cpp
     src/NetlistCompiler.cpp
     src/PinPlacement.cpp
-    src/Schematic.cpp)
+    src/Schematic.cpp
+    src/WireEnd.cpp)
 target_include_directories(schematic PUBLIC include)
 target_compile_features(schematic PUBLIC cxx_std_20)
 target_link_libraries(schematic PUBLIC contracts PRIVATE zener_options)

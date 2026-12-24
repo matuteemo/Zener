@@ -28,6 +28,7 @@ struct Session::Content {
     void apply(const contracts::PlaceComponent& command);
     void apply(const contracts::AddWire& command);
     void apply(const contracts::MoveElements& command);
+    void apply(const contracts::MoveWireEnd& command);
     void apply(const contracts::DeleteElements& command);
     void apply(const contracts::SetParameters& command);
     void apply(const contracts::StartSimulation& command);

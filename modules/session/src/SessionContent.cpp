@@ -63,6 +63,11 @@ void Session::Content::apply(const contracts::MoveElements& command)
     edit("invalid_circuit", [&] { schematic.move(command); });
 }
 
+void Session::Content::apply(const contracts::MoveWireEnd& command)
+{
+    edit("invalid_circuit", [&] { schematic.move(command); });
+}
+
 void Session::Content::apply(const contracts::DeleteElements& command)
 {
     edit("invalid_circuit", [&] { schematic.remove(command); });

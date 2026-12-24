@@ -61,8 +61,10 @@ std::vector<Junction> findJunctions(const Circuit& circuit, const contracts::Cir
         }
     }
     std::erase_if(candidates, [&circuit](const Junction& candidate) {
-        return directionsOfWiresAt(candidate.position, circuit) + pinsAt(candidate.position, circuit)
-               < branchesOfAJunction;
+        const auto directions = directionsOfWiresAt(candidate.position, circuit);
+        const auto pins = pinsAt(candidate.position, circuit);
+        const bool isConnectedTerminal = directions > 0 && pins > 0;
+        return !isConnectedTerminal && directions + pins < branchesOfAJunction;
     });
     return candidates;
 }

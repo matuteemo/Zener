@@ -30,4 +30,16 @@ contracts::Point closestGridPoint(QPointF scenePoint)
     return {.x = std::llround(steps.x()) * gridPitch, .y = std::llround(steps.y()) * gridPitch};
 }
 
+void extendTo(contracts::Point target, std::vector<contracts::Point>& path)
+{
+    const auto last = path.back();
+    if (last == target) {
+        return;
+    }
+    if (last.x != target.x && last.y != target.y) {
+        path.push_back({.x = target.x, .y = last.y});
+    }
+    path.push_back(target);
+}
+
 }
