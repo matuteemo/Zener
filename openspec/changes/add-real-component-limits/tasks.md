@@ -32,9 +32,9 @@
 
 ## 5. Session
 
-- [ ] 5.1 Write the tests of the overload query and its event, with the astable at 5 V and 9 V, the coil and the resistor in live mode; verify that they build and fail under `headless`
-- [ ] 5.2 Stop until `@developer` approves the tests of 5.1, and record it in the card
-- [ ] 5.3 Implement the query and the event; verify the tests under `headless` and `tsan`
+- [x] 5.1 Write the tests of the overload query and its event, with the astable at 5 V and 9 V, the coil and the resistor in live mode; verify that they build and fail under `headless`
+- [x] 5.2 Stop until `@developer` approves the tests of 5.1, and record it in the card
+- [x] 5.3 Implement the query and the event; verify the tests under `headless` and `tsan`
 
 ## 6. Interface (`@antigravity`)
 

@@ -1,5 +1,7 @@
 #pragma once
 
+#include <zener/contracts/WatchedLimit.hpp>
+
 #include <map>
 #include <optional>
 #include <string>
@@ -33,6 +35,7 @@ class ISimulator {
 public:
     virtual ~ISimulator() = default;
 
+    virtual void setLimits(const std::vector<WatchedLimit>& watched) = 0;
     virtual void start(const std::vector<std::string>& netlist) = 0;
     virtual void pause() = 0;
     virtual void resume() = 0;
@@ -41,6 +44,7 @@ public:
     virtual void setFullSignals(const std::vector<FullSignal>& chosen) = 0;
     virtual void advance() = 0;
     virtual FullStream takeFullStream() = 0;
+    virtual std::vector<LimitExcess> takeExcesses() = 0;
 
     virtual SimulationState state() const = 0;
     virtual double percentRealTime() const = 0;

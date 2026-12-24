@@ -53,7 +53,19 @@ struct SimulationView {
     bool operator==(const SimulationView&) const = default;
 };
 
-enum class Event { CircuitChanged, SimulationStateChanged, SwitchChanged, WiperMoved, InstrumentChanged, SpectrumReady };
+struct Overload {
+    std::string componentId{};
+    std::string name{};
+    std::string quantity{};
+    double maximum{};
+    double highest{};
+    double firstTime{};
+
+    bool operator==(const Overload&) const = default;
+};
+
+enum class Event { CircuitChanged, SimulationStateChanged, SwitchChanged, WiperMoved, InstrumentChanged, SpectrumReady,
+                   OverloadsChanged };
 
 using ChannelSpectra = std::array<std::optional<calc::Spectrum>, instruments::oscilloscopeChannels>;
 
@@ -69,6 +81,7 @@ public:
     virtual contracts::Circuit circuit() const = 0;
     virtual contracts::CircuitNets nets() const = 0;
     virtual SimulationView simulation() const = 0;
+    virtual std::vector<Overload> overloads() const = 0;
     virtual std::optional<std::vector<Sample>> samples(const Signal& signal) const = 0;
 
     virtual std::optional<contracts::OscilloscopeSettings> oscilloscopeSettings(const std::string& id) const = 0;

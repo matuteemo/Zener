@@ -109,6 +109,12 @@ private:
           .positive = {{"resistance"}},
           .model = {"R{ref} {pin.1} {pin.2} {param.resistance}"},
           .current = "V{ref}_sense"}},
+        {"rated_resistor",
+         {.id = "rated_resistor",
+          .pins = horizontalPins("1", "2"),
+          .parameters = {{"resistance", 1000.0}},
+          .model = {"R{ref} {pin.1} {pin.2} {param.resistance}"},
+          .limits = {{{.name = "power", .quantity = "power", .vector = "@r{ref}[p]", .maximum = 0.25}}}}},
         {"led",
          {.id = "led",
           .pins = horizontalPins("anode", "cathode"),
@@ -152,6 +158,8 @@ private:
 
 class FakeSimulator final : public contracts::ISimulator {
 public:
+    void setLimits(const std::vector<contracts::WatchedLimit>& watched) override { limits = watched; }
+
     void start(const std::vector<std::string>& netlist) override
     {
         if (isMissing) {
@@ -187,6 +195,7 @@ public:
 
     void setFullSignals(const std::vector<contracts::FullSignal>& signals) override { fullSignals = signals; }
     void advance() override { changeTo(current); }
+    std::vector<contracts::LimitExcess> takeExcesses() override { return std::exchange(overloads, {}); }
     contracts::FullStream takeFullStream() override { return std::exchange(stream, {}); }
 
     SimulationState state() const override { return current; }
@@ -212,6 +221,8 @@ public:
 
     std::vector<contracts::FullSignal> fullSignals{};
     contracts::FullStream stream{};
+    std::vector<contracts::WatchedLimit> limits{};
+    std::vector<contracts::LimitExcess> overloads{};
     bool isMissing{false};
     std::optional<SimulationState> outcomeOfNextCall{};
     std::vector<std::vector<std::string>> netlists{};
