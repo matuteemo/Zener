@@ -6,6 +6,7 @@
     { "$ref": "#/definitions/PlaceComponent" },
     { "$ref": "#/definitions/AddWire" },
     { "$ref": "#/definitions/MoveElements" },
+    { "$ref": "#/definitions/MoveWireEnd" },
     { "$ref": "#/definitions/DeleteElements" },
     { "$ref": "#/definitions/SetParameters" },
     { "$ref": "#/definitions/StartSimulation" },
@@ -71,6 +72,18 @@
         "offset": { "$ref": "#/definitions/Point" }
       },
       "required": ["type", "element_ids", "offset"],
+      "additionalProperties": false
+    },
+    "MoveWireEnd": {
+      "description": "Moves the first or the last point of a wire. The other end stays in its place.",
+      "type": "object",
+      "properties": {
+        "type": { "const": "move_wire_end" },
+        "wire_id": { "type": "string", "format": "uuid" },
+        "end": { "type": "string", "enum": ["first", "last"] },
+        "position": { "$ref": "#/definitions/Point" }
+      },
+      "required": ["type", "wire_id", "end", "position"],
       "additionalProperties": false
     },
     "DeleteElements": {

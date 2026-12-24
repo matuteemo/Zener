@@ -2,6 +2,7 @@
 
 #include "Movement.hpp"
 #include "PinPlacement.hpp"
+#include "WireEnd.hpp"
 
 #include <zener/contracts/InvalidFormat.hpp>
 #include <zener/contracts/TextComparison.hpp>
@@ -194,6 +195,19 @@ void Schematic::move(const contracts::MoveElements& movement)
 {
     requireSchema(movement);
     content = moveElements(content, requireElements(content, movement.element_ids), movement.offset);
+}
+
+void Schematic::move(const contracts::MoveWireEnd& movement)
+{
+    requireSchema(movement);
+    const auto* wire = findElement(content.wires, movement.wire_id);
+    if (wire == nullptr) {
+        throw UnknownElement("the wire '" + movement.wire_id + "' does not exist");
+    }
+    const auto index = static_cast<std::size_t>(wire - content.wires.data());
+    content.wires[index].points = movement.end == "first"
+                                      ? routeWithFirstPointAt(movement.position, index, content)
+                                      : routeWithLastPointAt(movement.position, index, content);
 }
 
 void Schematic::remove(const contracts::DeleteElements& deletion)

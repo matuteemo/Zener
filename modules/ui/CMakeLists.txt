@@ -27,7 +27,8 @@ add_library(ui STATIC
     src/SignalPlot.cpp
     src/SpectrumPlot.cpp
     src/SymbolDrawings.cpp
-    src/Symbols.cpp)
+    src/Symbols.cpp
+    src/WireEditing.cpp)
 set_target_properties(ui PROPERTIES AUTOMOC ON)
 set_source_files_properties(${CMAKE_CURRENT_BINARY_DIR}/ui_autogen/mocs_compilation.cpp PROPERTIES
     COMPILE_OPTIONS -Wno-maybe-uninitialized)

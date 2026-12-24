@@ -73,10 +73,11 @@ const std::vector<ComponentMenu>& componentMenus()
     return menus;
 }
 
-constexpr auto gestures = "Click: place, draw a wire or select a component\n"
+constexpr auto gestures = "Click: place, draw a wire, or select a component or a wire\n"
                           "Click on a pin or a wire, double click or Enter: finish the wire\n"
                           "Ctrl + click: add to the selection or take out\n"
-                          "Drag a component: move the selection\n"
+                          "Drag a component or a wire: move the selection\n"
+                          "Drag an end of the only selected wire: take it off its pin\n"
                           "Drag from an empty place: select with a box, Ctrl to add\n"
                           "Drag a name such as R1: move the text\n"
                           "Double click on a component or its name: edit its name and values\n"

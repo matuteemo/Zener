@@ -288,7 +288,7 @@ INSTANTIATE_TEST_SUITE_P(
         JunctionCase{"PlainCorner", {.wires = {{.points = {gridPoint(-4, 0), gridPoint(0, 0), gridPoint(0, 4)}}}}, false},
         JunctionCase{"EndOnASinglePin",
                      {.components = {resistorUpFromTheOrigin}, .wires = {downFromTheOrigin}},
-                     false},
+                     true},
         JunctionCase{"OverlappingEnd",
                      {.wires = {throughTheOrigin, {.points = {gridPoint(0, 0), gridPoint(8, 0)}}}},
                      false}),
