@@ -21,6 +21,8 @@ class QDragEnterEvent;
 class QDragLeaveEvent;
 class QDragMoveEvent;
 class QDropEvent;
+class QEnterEvent;
+class QEvent;
 class QPainter;
 
 namespace zener::ui {
@@ -50,6 +52,8 @@ protected:
     void mousePressEvent(QMouseEvent* event) override;
     void mouseReleaseEvent(QMouseEvent* event) override;
     void mouseDoubleClickEvent(QMouseEvent* event) override;
+    void enterEvent(QEnterEvent* event) override;
+    void leaveEvent(QEvent* event) override;
     void wheelEvent(QWheelEvent* event) override;
     void keyPressEvent(QKeyEvent* event) override;
     void keyReleaseEvent(QKeyEvent* event) override;
@@ -114,6 +118,7 @@ private:
     void placeAt(contracts::Point point);
     void addWirePoint(contracts::Point point);
     void finishWire();
+    void updateOverloadToolTip();
 
     contracts::Circuit shownCircuit;
     contracts::CircuitNets shownNets;
@@ -132,6 +137,7 @@ private:
     std::optional<QPointF> pressed;
     std::optional<QPointF> grabbed;
     bool dragging = false;
+    bool pointerInside = false;
     double zoom = 1;
     QPointF movement;
 };

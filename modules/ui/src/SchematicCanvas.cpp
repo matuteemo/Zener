@@ -14,12 +14,15 @@
 #include <QDragLeaveEvent>
 #include <QDragMoveEvent>
 #include <QDropEvent>
+#include <QEnterEvent>
+#include <QEvent>
 #include <QKeyEvent>
 #include <QLineF>
 #include <QMimeData>
 #include <QMouseEvent>
 #include <QPainter>
 #include <QSurfaceFormat>
+#include <QToolTip>
 #include <QUuid>
 #include <QWheelEvent>
 
@@ -72,6 +75,7 @@ void SchematicCanvas::setCircuit(contracts::Circuit circuit, contracts::CircuitN
                    == shownCircuit.components.end()
                && std::ranges::find(shownCircuit.wires, id, &contracts::Wire::id) == shownCircuit.wires.end();
     });
+    updateOverloadToolTip();
     update();
 }
 
@@ -94,6 +98,7 @@ void SchematicCanvas::setOverloads(std::vector<session::Overload> overloads)
         return;
     }
     shownOverloads = std::move(overloads);
+    updateOverloadToolTip();
     update();
 }
 
@@ -242,12 +247,9 @@ void SchematicCanvas::mouseMoveEvent(QMouseEvent* event)
     if (mouse && event->buttons().testFlag(Qt::MiddleButton)) {
         movement += event->position() - *mouse;
     }
+    pointerInside = true;
     mouse = event->position();
-    const auto hovered = componentAt(sceneAt(*mouse), shownCircuit);
-    const auto tip = hovered ? overloadText(*hovered) : QString{};
-    if (toolTip() != tip) {
-        setToolTip(tip);
-    }
+    updateOverloadToolTip();
     update();
 }
 
@@ -309,6 +311,35 @@ void SchematicCanvas::mouseDoubleClickEvent(QMouseEvent* event)
         requestEditionAt(event->position());
     } else {
         finishWire();
+    }
+}
+
+void SchematicCanvas::enterEvent(QEnterEvent* event)
+{
+    pointerInside = true;
+    QOpenGLWidget::enterEvent(event);
+}
+
+void SchematicCanvas::leaveEvent(QEvent* event)
+{
+    pointerInside = false;
+    QOpenGLWidget::leaveEvent(event);
+}
+
+void SchematicCanvas::updateOverloadToolTip()
+{
+    const auto hovered = mouse ? componentAt(sceneAt(*mouse), shownCircuit) : std::nullopt;
+    const auto tip = hovered ? overloadText(*hovered) : QString{};
+    if (toolTip() != tip) {
+        setToolTip(tip);
+    }
+    if (!pointerInside || !mouse || !QToolTip::isVisible()) {
+        return;
+    }
+    if (tip.isEmpty()) {
+        QToolTip::hideText();
+    } else if (QToolTip::text() != tip) {
+        QToolTip::showText(mapToGlobal(mouse->toPoint()), tip, this);
     }
 }
 

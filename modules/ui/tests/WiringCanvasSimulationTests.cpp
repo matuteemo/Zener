@@ -1,12 +1,18 @@
 #include "GestureFixture.hpp"
 
+#include <QEvent>
+#include <QEventLoop>
+#include <QToolTip>
+
 #include <gmock/gmock.h>
 #include <gtest/gtest.h>
 
+#include <chrono>
 #include <map>
 #include <ostream>
 #include <set>
 #include <string>
+#include <thread>
 #include <utility>
 #include <vector>
 
@@ -61,6 +67,22 @@ protected:
                                           part("R1", "resistor", resistorBody, {{"resistance", 1000.0}}),
                                           part("D1", "led", ledBody)}},
                           {.componentPins = {{0, 1}, {2, 3}, {4, 5}, {6, 7}}});
+    }
+
+    void TearDown() override
+    {
+        QToolTip::hideText();
+        waitUntilToolTipHides();
+        GestureFixture::TearDown();
+    }
+
+    static void waitUntilToolTipHides()
+    {
+        const auto deadline = std::chrono::steady_clock::now() + std::chrono::milliseconds(600);
+        while (QToolTip::isVisible() && std::chrono::steady_clock::now() < deadline) {
+            QCoreApplication::processEvents(QEventLoop::AllEvents, 20);
+            std::this_thread::sleep_for(std::chrono::milliseconds(10));
+        }
     }
 
     void show(SimulationState state, bool closed = false, double brightness = 0)
@@ -299,6 +321,67 @@ TEST_F(WiringCanvasSimulationTests, OverloadForDeletedComponentIsIgnored)
     EXPECT_FALSE(canvas.overloadText("R1").isEmpty());
     EXPECT_TRUE(canvas.overloadText("R99").isEmpty());
     EXPECT_EQ(image(), withExistingOnly);
+}
+
+TEST_F(WiringCanvasSimulationTests, RestingTooltipRefreshesVisibleTextWhenOverloadGrows)
+{
+    canvas.show();
+    canvas.setOverloads({{.componentId = "R1", .name = "power", .quantity = "power", .maximum = 0.25, .highest = 0.5}});
+    moveTo(resistorBody);
+    QToolTip::showText(canvas.mapToGlobal(canvas.toView(resistorBody).toPoint()), canvas.toolTip(), &canvas);
+    ASSERT_TRUE(QToolTip::isVisible());
+
+    canvas.setOverloads(
+        {{.componentId = "R1", .name = "power", .quantity = "power", .maximum = 0.25, .highest = 0.75}});
+
+    EXPECT_THAT(canvas.toolTip().toStdString(), HasSubstr("750 mW"));
+    EXPECT_TRUE(QToolTip::isVisible());
+    EXPECT_THAT(QToolTip::text().toStdString(), HasSubstr("750 mW"));
+}
+
+TEST_F(WiringCanvasSimulationTests, RestingTooltipHidesWhenOverloadsClear)
+{
+    canvas.show();
+    QCoreApplication::processEvents();
+    canvas.setOverloads({{.componentId = "R1", .name = "power", .quantity = "power", .maximum = 0.25, .highest = 0.5}});
+    moveTo(resistorBody);
+    QToolTip::showText(canvas.mapToGlobal(canvas.toView(resistorBody).toPoint()), canvas.toolTip(), &canvas);
+    ASSERT_TRUE(QToolTip::isVisible());
+
+    canvas.setOverloads({});
+    waitUntilToolTipHides();
+
+    EXPECT_TRUE(canvas.toolTip().isEmpty());
+    EXPECT_FALSE(QToolTip::isVisible());
+}
+
+TEST_F(WiringCanvasSimulationTests, OverloadUpdateDoesNotShowTooltipWhenNotAlreadyVisible)
+{
+    canvas.show();
+    moveTo(resistorBody);
+    QToolTip::hideText();
+
+    canvas.setOverloads({{.componentId = "R1", .name = "power", .quantity = "power", .maximum = 0.25, .highest = 0.5}});
+
+    EXPECT_THAT(canvas.toolTip().toStdString(), HasSubstr("500 mW"));
+    EXPECT_FALSE(QToolTip::isVisible());
+}
+
+TEST_F(WiringCanvasSimulationTests, OverloadUpdateDoesNotHijackTooltipAfterPointerLeavesCanvas)
+{
+    canvas.show();
+    canvas.setOverloads({{.componentId = "R1", .name = "power", .quantity = "power", .maximum = 0.25, .highest = 0.5}});
+    moveTo(resistorBody);
+    QEvent leave(QEvent::Leave);
+    QCoreApplication::sendEvent(&canvas, &leave);
+    QToolTip::showText(QPoint(0, 0), "Other widget");
+    ASSERT_TRUE(QToolTip::isVisible());
+
+    canvas.setOverloads(
+        {{.componentId = "R1", .name = "power", .quantity = "power", .maximum = 0.25, .highest = 0.75}});
+
+    EXPECT_TRUE(QToolTip::isVisible());
+    EXPECT_EQ(QToolTip::text(), "Other widget");
 }
 
 }
