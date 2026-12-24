@@ -1,0 +1,10 @@
+file(STRINGS "${LIBRARY}" RESTRICTED_MODELS REGEX "Hiroshima University STARC|SOI3 model")
+if(RESTRICTED_MODELS)
+    list(JOIN RESTRICTED_MODELS "\n  " RESTRICTED_LINES)
+    message(FATAL_ERROR "ngspice has models whose license does not fit the GPL:\n  ${RESTRICTED_LINES}")
+endif()
+
+file(READ "${COPYRIGHT}" NOTICES)
+if(NOTICES MATCHES "HiSIM Distribution|HiSIM2 Distribution")
+    message(FATAL_ERROR "the notices of ngspice still have the terms of HiSIM")
+endif()

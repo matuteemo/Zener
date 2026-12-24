@@ -1,6 +1,6 @@
 # Zener — Shared Agent Rules
 
-Common rules for all AI agents working on **Zener** (open-source GPLv3, AI-native desktop EDA suite in C++20, Qt 6, and `libngspice`).
+Common rules for all AI agents working on **Zener** (open-source GPL-3.0-or-later, AI-native desktop EDA suite in C++20, Qt 6, and `libngspice`).
 Primary architecture blueprint: `docs/Proposal.md`.
 
 Agent-specific roles and instructions live in `GEMINI.md` (Antigravity) and `CLAUDE.md` (Claude). Rules that apply to both agents belong here; never duplicate them in the agent-specific files.

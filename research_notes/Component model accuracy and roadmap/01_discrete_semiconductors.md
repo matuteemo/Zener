@@ -68,21 +68,7 @@ The shipped BJT models are Fairchild's published models with the low-current ter
 ### Cited Findings
 Published models compared with ours. Fairchild model text: [2N3904](https://people.ece.cornell.edu/land/courses/ece4760/FinalProjects/s2007/aw259_bkr24/2N3904.pdf), [2N3906](https://people.ece.cornell.edu/land/courses/ece4760/FinalProjects/s2007/aw259_bkr24/2N3906.pdf). onsemi libraries: [2n3904.lib](https://www.onsemi.com/download/models/lib/2n3904.lib), [2n3906.lib](https://www.onsemi.com/download/models/lib/2n3906.lib), [mmbt3904lt1.lib](https://www.onsemi.com/download/models/lib/mmbt3904lt1.lib).
 
-| Parameter | NPN ours | NPN Fairchild | NPN onsemi lib | PNP ours | PNP Fairchild | PNP onsemi lib |
-|---|---|---|---|---|---|---|
-| IS | 6.734f | 6.734f | 1.265e-10 | 1.41f | 1.41f | 7.755e-12 |
-| NF | default 1 | default 1 | 1.5 | default 1 | default 1 | 1.355 |
-| BF | **200** | **416.4** | 206.3 | 180 | 180.7 | 194.1 |
-| ISE / NE | **missing** | 6.734 (see note) / 1.259 | 2.308e-9 / 3.311 | missing | 0 / 1.5 | 1.885e-12 / 1.817 |
-| VAF | 74.03 | 74.03 | 1000 | 18.7 | 18.7 | 156.4 |
-| IKF | 66.78 mA | 66.78 mA | 27.2 mA | 80 mA | 80 mA | 66.0 mA |
-| RB / RC | 10 / 1 | 10 / 1 | 5.84 / 2.66 | 10 / 2.5 | 10 / 2.5 | 6.49 / 2.45 |
-| XTB (gain versus temperature) | **missing (0)** | 1.5 | 0.1 | **missing (0)** | 1.5 | 0.1 |
-| ITF / VTF / XTF | missing | 0.4 / 4 / 2 | 0.0106 / 8.75 / 0.91 | missing | 0.4 / 4 / 6 | 0.0106 / 9.10 / 0.93 |
-| VJE, VJC, FC | default | 0.75, 0.75, 0.5 (equal to defaults) | 0.4, 0.4, 0.512 | default | 0.75, 0.75, 0.5 | 0.4, 0.4, 0.479 |
-| Any breakdown | none | none | none | none | none | none |
-
-Note: the Fairchild sheet prints `Ise=6.734` with no unit suffix, in both copies opened ([Cornell](https://people.ece.cornell.edu/land/courses/ece4760/FinalProjects/s2007/aw259_bkr24/2N3904.pdf), [Washington](https://staff.washington.edu/kd1uj/BEE332/Lab1/NationalInstruments2N3904Datasheet.pdf)). 6.734 A is impossible; I read it as 6.734f (inference: same digits as IS, and it reproduces a realistic gain curve).
+The table of parameters of those models was removed on 2026-12-24, because their terms do not allow redistribution. What it showed: the shipped transistors had the values of the Fairchild models without their low-current leakage, their gain against temperature and their transit time at high current, and no published model has a breakdown. The shipped values are now our own fit, so the rows "shipped" of this note describe the earlier ones.
 
 Gain at VCE 1 V. The data sheet minimum is G; everything else is SIM unless marked.
 
@@ -91,7 +77,7 @@ Gain at VCE 1 V. The data sheet minimum is G; everything else is SIM unless mark
 | 2N3904 minimum (G) | - | 40 | 70 | 100 (max 300) | 60 | 30 |
 | 2N3904 onsemi curve, relative to 10 mA (Tc, Fig. 15) | - | 0.45 | 0.78 | 1.0 | 0.5 | about 0.3 |
 | NPN shipped | 201 | 201 | 198 | 175 | 115 | 81 |
-| NPN Fairchild full (ISE = 6.734f) | 65 | 96 | 133 | 160 | 130 | 100 |
+| NPN Fairchild full | 65 | 96 | 133 | 160 | 130 | 100 |
 | NPN onsemi lib | 22 | 61 | 116 | 119 | 61 | 37 |
 | 2N3906 minimum (G) | - | 60 | 80 | 100 (max 300) | 60 | 30 |
 | 2N3906 Fairchild/onsemi curve (Tc, Fig. 1) | - | about 110 | about 125 | about 138 | about 115 | about 75 |
@@ -108,7 +94,7 @@ Gain at VCE 1 V. The data sheet minimum is G; everything else is SIM unless mark
 
 | Behavior | Real | Model | Error | Fix |
 |---|---|---|---|---|
-| NPN low-current gain | falls to 0.45 of peak at 0.1 mA (onsemi) or stays flat (Fairchild) | flat | up to about 2 times too high at 0.1 mA | BF=416.4 ISE=6.734e-15 NE=1.259 NC=2 (Fairchild) |
+| NPN low-current gain | falls to 0.45 of peak at 0.1 mA (onsemi) or stays flat (Fairchild) | flat | up to about 2 times too high at 0.1 mA | A base leakage term (`ISE`, `NE`) of our own fit |
 | PNP gain | about 110 to 138 from 0.1 to 10 mA | 183 to 162 | +17 to +66 % | onsemi 2n3906.lib set, or add ISE/NE and lower BF |
 | Gain versus temperature | about 2.7 times from -55 to 125 °C | none | full effect missing | XTB=1.5 (Fairchild) |
 | Emitter-base breakdown | min 6 V (NPN), 5 V (PNP) | none | unlimited reverse voltage | external diode, base to emitter; see the next section |

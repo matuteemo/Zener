@@ -38,6 +38,15 @@ add_ngspice_check(NgspiceReconfigureWithMissingFails
     ${NGSPICE_FIXTURE_DIR}/prefix_exact_version failure ${NGSPICE_FIXTURE_WORK_DIR}/prefix_empty
     "45\\.2" "not found" "vcpkg")
 
+get_target_property(NGSPICE_LIBRARY Ngspice::Ngspice IMPORTED_LOCATION)
+get_filename_component(NGSPICE_LIBRARY_DIR "${NGSPICE_LIBRARY}" DIRECTORY)
+add_test(
+    NAME NgspiceHasNoRestrictedModels
+    COMMAND ${CMAKE_COMMAND}
+            -DLIBRARY=${NGSPICE_LIBRARY}
+            -DCOPYRIGHT=${NGSPICE_LIBRARY_DIR}/../share/ngspice/copyright
+            -P ${CMAKE_CURRENT_SOURCE_DIR}/CheckNgspiceModels.cmake)
+
 zener_add_gtest(BuildSmokeTests
     SOURCES BuildSmokeTests.cpp
     LIBRARIES nlohmann_json::nlohmann_json)

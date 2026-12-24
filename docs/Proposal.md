@@ -2,7 +2,7 @@
 title: "Zener — Application Blueprint"
 project: Zener
 type: product-architecture
-license: GPLv3
+license: GPL-3.0-or-later
 platform: Linux (Ubuntu) first · Windows/macOS later
 language: English first
 methodology: [SDD, ODD]
@@ -18,7 +18,7 @@ tags:
 # Zener
 
 > **Concept**
-> **Zener** is an **open source (GPLv3)** desktop EDA (*Electronic Design Automation*) suite. Its **graphical interface is the main product**, and it is built so that **AI agents can work in it natively (AI-native)**. A single visual environment covers schematic capture, **real-time interactive simulation** with animated components and virtual instruments, SPICE-accurate analysis, engineering calculations, PCB design, 3D visualization and manufacturing output.
+> **Zener** is an **open source (GPLv3 or later)** desktop EDA (*Electronic Design Automation*) suite. Its **graphical interface is the main product**, and it is built so that **AI agents can work in it natively (AI-native)**. A single visual environment covers schematic capture, **real-time interactive simulation** with animated components and virtual instruments, SPICE-accurate analysis, engineering calculations, PCB design, 3D visualization and manufacturing output.
 > Any AI agent running in its provider's CLI (Claude Code, Codex, Antigravity, etc.) can open, edit and simulate the same project the user has on screen, **without the user needing an API key**.
 
 ---
@@ -31,7 +31,7 @@ tags:
 * **Strict modularity:** Each engineering domain (schematic, library, simulation, instruments, calculations, PCB, 3D, UI, AI) lives in an independent module that can be analyzed, maintained and tested on its own, guided by **SDD** (*Spec-Driven Development*) and **ODD** (*Object-Oriented Design*).
 * **Incremental delivery:** Build in parts, starting from a usable **Minimum Viable Product (MVP)** and growing it phase by phase.
 * **Native performance:** GPU-accelerated desktop experience that scales from classroom circuits to complex multilayer boards.
-* **Community growth:** Open codebase (GPLv3), an open project format and compatibility with industry standards (SPICE models, KiCad symbols and footprints).
+* **Community growth:** Open codebase (GPLv3 or later), an open project format and compatibility with industry standards (SPICE models, KiCad symbols and footprints).
 
 ### 1.1 Target Users
 
@@ -320,7 +320,7 @@ Formal specifications (`openspec/` and `specs/schemas/`), the source of truth, a
 
 ```text
 zener/
-├── LICENSE                         # GNU GPLv3
+├── LICENSE                         # GNU GPLv3 text; the project is GPL-3.0-or-later
 ├── README.md                       # Overview and documentation
 ├── CMakeLists.txt                  # Modular build orchestration
 ├── CMakePresets.json               # Presets: debug, release, headless, asan, tsan

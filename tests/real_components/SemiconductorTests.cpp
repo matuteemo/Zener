@@ -34,9 +34,9 @@ void PrintTo(const DiodePoint& point, std::ostream* output)
     *output << point.name;
 }
 
-class DiodeEquationTests : public CircuitRun, public ::testing::WithParamInterface<DiodePoint> {};
+class DiodeCurveTests : public CircuitRun, public ::testing::WithParamInterface<DiodePoint> {};
 
-TEST_P(DiodeEquationTests, VoltageFollowsTheDiodeEquation)
+TEST_P(DiodeCurveTests, VoltageFollowsTheDataSheet)
 {
     const std::vector<Part> parts{{"V1", "dc_source", {1, 0}},
                                   {"R1", "resistor", {1, 2}, {{"resistance", GetParam().resistance}}},
@@ -48,10 +48,10 @@ TEST_P(DiodeEquationTests, VoltageFollowsTheDiodeEquation)
     EXPECT_NEAR(valueAt(voltage(2), settled), GetParam().voltage, 0.01 * GetParam().voltage);
 }
 
-INSTANTIATE_TEST_SUITE_P(EveryDecade, DiodeEquationTests,
-                         ::testing::Values(DiodePoint{"Microampere", 4.7317e6, 1e-6, 0.26826},
-                                           DiodePoint{"Milliampere", 4390.7, 1e-3, 0.60923},
-                                           DiodePoint{"HundredMilliamperes", 40.898, 0.1, 0.90019}),
+INSTANTIATE_TEST_SUITE_P(EveryDecade, DiodeCurveTests,
+                         ::testing::Values(DiodePoint{"Microampere", 4.725e6, 1e-6, 0.275},
+                                           DiodePoint{"Milliampere", 4382.0, 1e-3, 0.618},
+                                           DiodePoint{"HundredMilliamperes", 40.75, 0.1, 0.915}),
                          [](const auto& tested) { return tested.param.name; });
 
 class DiodeTests : public CircuitRun {
@@ -136,17 +136,66 @@ TEST_P(CurrentGainTests, CollectorCurrentIsTheBaseCurrentMultiplied)
 }
 
 const Parameters idealTransistor{{"early_voltage", 1e9}, {"knee_current", 1e3}};
+const Parameters idealPnp{{"early_voltage", 1e9}, {"knee_current", 1e3}, {"leakage_current", 1e-30}};
 
 INSTANTIATE_TEST_SUITE_P(
-    RealAndIdeal, CurrentGainTests,
-    ::testing::Values(GainCase{"RealNpnAtLowCurrent", "npn", 5.0, {}, 867e3, 208.6, 0.02},
-                      GainCase{"RealNpnAtHighCurrent", "npn", 5.0, {}, 8421.0, 115.9, 0.02},
-                      GainCase{"IdealNpnAtLowCurrent", "npn", 5.0, idealTransistor, 867e3, 200.0, 0.01},
-                      GainCase{"IdealNpnAtHighCurrent", "npn", 5.0, idealTransistor, 8421.0, 200.0, 0.01},
-                      GainCase{"RealPnpAtLowCurrent", "pnp", -5.0, {}, 859e3, 218.9, 0.02},
-                      GainCase{"RealPnpAtHighCurrent", "pnp", -5.0, {}, 8346.0, 130.7, 0.02},
-                      GainCase{"IdealPnpAtLowCurrent", "pnp", -5.0, idealTransistor, 859e3, 180.0, 0.01},
-                      GainCase{"IdealPnpAtHighCurrent", "pnp", -5.0, idealTransistor, 8346.0, 180.0, 0.01}),
+    Ideal, CurrentGainTests,
+    ::testing::Values(GainCase{"NpnAtLowCurrent", "npn", 5.0, idealTransistor, 867e3, 220.0, 0.01},
+                      GainCase{"NpnAtHighCurrent", "npn", 5.0, idealTransistor, 8421.0, 220.0, 0.01},
+                      GainCase{"PnpAtLowCurrent", "pnp", -5.0, idealPnp, 859e3, 200.0, 0.01},
+                      GainCase{"PnpAtHighCurrent", "pnp", -5.0, idealPnp, 8346.0, 200.0, 0.01}),
+    [](const auto& tested) { return tested.param.name; });
+
+struct TransistorPoint {
+    std::string name;
+    std::string transistor;
+    double supply;
+    double baseResistance;
+    double gain;
+    double gainTolerance;
+    double baseVoltage;
+};
+
+void PrintTo(const TransistorPoint& point, std::ostream* output)
+{
+    *output << point.name;
+}
+
+class TransistorCurveTests : public CircuitRun, public ::testing::WithParamInterface<TransistorPoint> {
+protected:
+    void SetUp() override
+    {
+        const auto& tested = GetParam();
+        const std::vector<Part> parts{{"V1", "dc_source", {1, 0}, {{"voltage", tested.supply}}},
+                                      {"V2", "dc_source", {2, 0}, {{"voltage", tested.supply}}},
+                                      {"R1", "resistor", {2, 3}, {{"resistance", tested.baseResistance}}},
+                                      {"Q1", tested.transistor, {1, 3, 0}}};
+        ASSERT_NO_FATAL_FAILURE(run(parts, runSeconds));
+    }
+};
+
+TEST_P(TransistorCurveTests, GainFollowsTheDataSheet)
+{
+    const double gain = -valueAt(current("V1"), settled) / valueAt(current("R1"), settled);
+
+    EXPECT_NEAR(gain, GetParam().gain, GetParam().gainTolerance * GetParam().gain);
+}
+
+TEST_P(TransistorCurveTests, BaseVoltageFollowsTheDataSheet)
+{
+    const double baseVoltage = std::abs(valueAt(voltage(3), settled));
+
+    EXPECT_NEAR(baseVoltage, GetParam().baseVoltage, 0.01);
+}
+
+INSTANTIATE_TEST_SUITE_P(
+    BothTypes, TransistorCurveTests,
+    ::testing::Values(TransistorPoint{"NpnAtOneMilliampere", "npn", 5.0, 995e3, 230.0, 0.03, 0.67},
+                      TransistorPoint{"NpnAtTenMilliamperes", "npn", 5.0, 94.8e3, 222.0, 0.03, 0.73},
+                      TransistorPoint{"NpnAtAHundredMilliamperes", "npn", 5.0, 6720.0, 160.0, 0.05, 0.80},
+                      TransistorPoint{"PnpAtATenthOfAMilliampere", "pnp", -1.0, 440e3, 110.0, 0.05, 0.60},
+                      TransistorPoint{"PnpAtOneMilliampere", "pnp", -1.0, 42.8e3, 126.0, 0.03, 0.66},
+                      TransistorPoint{"PnpAtTenMilliamperes", "pnp", -1.0, 3795.0, 138.0, 0.03, 0.725}),
     [](const auto& tested) { return tested.param.name; });
 
 class TransistorCircuitTests : public CircuitRun {};

@@ -24,11 +24,11 @@ Each part uses the standard SPICE equation, which is the one that students learn
 
 | Component | Ideal behavior | Real effects | Origin of the defaults |
 | :--- | :--- | :--- | :--- |
-| Diode | Diode equation | Series resistance, breakdown, charge | Nexperia 1N4148 model: `IS=4.352n N=1.906 RS=0.6458 BV=110 CJO=0.7048p TT=3.48n` |
-| NPN, PNP | `Ic = gain * Ib` | Early effect, loss of gain at high current, charge | Published 2N3904 and 2N3906 models, with a gain of 200 and 180 |
+| Diode | Diode equation | Series resistance, breakdown, charge | At first a manufacturer model of the 1N4148; since 2026-12-24, our own fit to its data sheet |
+| NPN, PNP | `Ic = gain * Ib` | Early effect, loss of gain at high current, charge | At first published 2N3904 and 2N3906 models; since 2026-12-24, our own fit to their data sheets |
 | MOSFET | Square law | Drain resistance, channel length, body diode, gate charge | Fitted to the 2N7000 and BS250 data sheets |
 
-* **Gain of the bipolar transistors.** The common 2N3904 model has `BF=416.4` with a base leakage that lowers it. The University of Rhode Island course on this model shows that its results do not match hand calculations with a gain of 200. The gain is therefore the one that the user reads, and that leakage is left out. The loss of gain at very low currents is not modeled.
+* **Gain of the bipolar transistors.** The common 2N3904 model has a gain above 400 with a base leakage that lowers it. The University of Rhode Island course on this model shows that its results do not match hand calculations with a gain of 200. The gain is therefore the one that the user reads, and that leakage is left out. The loss of gain at very low currents is not modeled.
 * **MOSFET fit.** The transconductance follows from `KP = gm^2 / (2 * Id)`: 320 mS at 200 mA gives 0.256 for the 2N7000, and 150 mS gives 0.056 for the BS250. The prototype has 1.50 Ohm and 3.59 Ohm at 10 V. The data sheets give 3.5 Ohm (typical) for the BS250 and, depending on the maker, 1.2 Ohm (typical) to 5 Ohm (maximum) for the 2N7000.
 * **MOSFET type.** The source and the body are joined, so the body diode appears by itself.
 
