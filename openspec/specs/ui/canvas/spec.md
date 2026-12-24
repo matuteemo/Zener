@@ -1,6 +1,8 @@
-# UI — Canvas
+# ui/canvas Specification
 
-Back to [ui Specification](spec.md).
+## Purpose
+
+Draws the circuit on a grid and lets the user place components, draw wires, and select, move, detach and delete elements with the mouse and the keyboard. The rest of the window is in [ui](../spec.md).
 
 ## Requirements
 
@@ -42,7 +44,7 @@ The user SHALL place the chosen component with a click. The `R` key SHALL turn i
 - **THEN** no command is emitted
 
 ### Requirement: Wire drawing
-A click outside the body of a component SHALL start a wire and each later click SHALL add a point. A click on a pin or on a wire of the circuit, a double click or `Enter` SHALL finish it.
+A click on a pin, or outside every component and wire, SHALL start a wire and each later click SHALL add a point. A click on a pin or on a wire of the circuit, a double click or `Enter` SHALL finish it.
 
 #### Scenario: Wire between two pins
 - **WHEN** the user clicks a pin and then another pin on the same horizontal line
@@ -72,6 +74,10 @@ A click outside the body of a component SHALL start a wire and each later click 
 - **WHEN** the user presses `Escape` while drawing a wire
 - **THEN** no command is emitted and the next click starts another wire
 
+#### Scenario: Start on a pin with a wire
+- **WHEN** the user clicks a pin where a wire already ends and then clicks another pin
+- **THEN** one wire is emitted between both pins, and the first click selects nothing
+
 ### Requirement: Circuit display
 The canvas SHALL draw every component with a symbol for its type, its rotation and its reference, and every wire. The end of each pin SHALL be drawn at the position that the circuit gives.
 
@@ -99,7 +105,7 @@ Wires and pins of the same net SHALL have the same color. Two nets without groun
 - **THEN** both have the ground color
 
 ### Requirement: Junction dots
-The canvas SHALL draw a dot on a pin or a point of a wire when the number of directions in which wires leave it, plus the number of pins on it, is three or more. It SHALL NOT draw a dot anywhere else.
+The canvas SHALL draw a dot on a pin or a point of a wire when the number of directions in which wires leave it, plus the number of pins on it, is three or more. It SHALL also draw one on every pin that lies on a wire. The dot SHALL be filled and have the color of the net. It SHALL NOT draw a dot anywhere else.
 
 #### Scenario: T junction
 - **WHEN** a wire ends in the middle of a segment of another wire
@@ -118,11 +124,19 @@ The canvas SHALL draw a dot on a pin or a point of a wire when the number of dir
 - **THEN** there is a dot
 
 #### Scenario: Plain corner or end
-- **WHEN** a wire turns where nothing else is, or ends on a single pin
+- **WHEN** a wire turns or ends where nothing else is
 - **THEN** there is no dot
 
+#### Scenario: Wire on a single pin
+- **WHEN** one wire ends on a pin
+- **THEN** there is a filled dot on the pin, with the color of the wire
+
+#### Scenario: Pin without a wire
+- **WHEN** no wire touches a pin, or its only wire is detached from it
+- **THEN** there is no dot on the pin
+
 ### Requirement: Selection
-A click on the body of a component SHALL select only that component, except that a plain click on a switch, a push button or a potentiometer while running or paused operates it instead. `Ctrl` + click on a component or wire SHALL toggle its selection. Dragging from an empty place SHALL select the elements completely inside the box (adding with `Ctrl`). Selected elements SHALL look different, and selection SHALL emit no command.
+A click on the body of a component, or on a wire where there is no pin, SHALL select only that element, except that a plain click on a switch, a push button or a potentiometer while running or paused operates it instead. `Ctrl` + click on a component or wire SHALL toggle its selection. Dragging from an empty place SHALL select the elements completely inside the box (adding with `Ctrl`). Selected elements SHALL look different, and selection SHALL emit no command.
 
 #### Scenario: Click on a component
 - **WHEN** `R1` is selected and the user clicks the body of `R2`
@@ -137,12 +151,16 @@ A click on the body of a component SHALL select only that component, except that
 - **THEN** only `R1` is selected and no wire is started
 
 #### Scenario: Selection cleared
-- **WHEN** the user presses `Escape` or clicks outside every component without `Ctrl`
+- **WHEN** the user presses `Escape` or clicks outside every component and wire without `Ctrl`
 - **THEN** nothing is selected
 
 #### Scenario: Element that disappears
 - **WHEN** the canvas receives a circuit without a selected element
 - **THEN** that element is no longer selected
+
+#### Scenario: Click on a wire
+- **WHEN** `R1` is selected and the user clicks a wire where there is no pin
+- **THEN** only that wire is selected and no wire is started
 
 ### Requirement: View
 The wheel SHALL zoom between 25 % and 400 % of the initial scale and keep the point under the mouse in its place. Dragging with the middle button SHALL move the view. Neither SHALL emit a command.
@@ -160,7 +178,7 @@ The wheel SHALL zoom between 25 % and 400 % of the initial scale and keep the po
 - **THEN** it is placed at the grid point that is under the mouse
 
 ### Requirement: Moving with the mouse
-Dragging the body of a component SHALL emit one command that moves the selection by a whole number of grid steps. If the component is not selected, it SHALL become the only selected element first. `Escape` SHALL cancel the drag.
+Dragging the body of a component, or a wire where there is no pin, SHALL emit one command that moves the selection by a whole number of grid steps. If that element is not selected, it SHALL become the only selected element first. `Escape` SHALL cancel the drag.
 
 #### Scenario: Selection
 - **WHEN** `R1` and `R2` are selected and the user drags `R1` two grid steps to the right
@@ -176,6 +194,33 @@ Dragging the body of a component SHALL emit one command that moves the selection
 
 #### Scenario: Drag without effect
 - **WHEN** the drag ends at the grid position where it began, or the user presses `Escape` before the end
+- **THEN** no command is emitted
+
+#### Scenario: Wire
+- **WHEN** nothing is selected and the user drags the middle of a wire two grid steps down
+- **THEN** one command is emitted, with only that wire and an offset of (0, 5080000)
+
+### Requirement: Detaching a wire end
+When a wire is the only selected element, dragging one of its ends SHALL emit one command that moves that end to the grid point where the button is released. This SHALL take precedence over the other drags, also when the end is on a pin. While dragging, the canvas SHALL show the wire reaching the mouse without diagonal segments. `Escape` SHALL cancel the drag.
+
+#### Scenario: End on a pin
+- **WHEN** the user clicks a wire that joins `R1` and `R2` and drags its end on `R2` to an empty place
+- **THEN** one `move_wire_end` command is emitted, with that wire, that end and the grid point of the release
+
+#### Scenario: Several wires on the pin
+- **WHEN** two wires end on a pin, only one is selected and the user drags from the pin
+- **THEN** the command names the selected wire
+
+#### Scenario: Wire that is not the only selected element
+- **WHEN** the user drags from a pin where a wire ends, and that wire is not selected or is selected with other elements
+- **THEN** no `move_wire_end` command is emitted
+
+#### Scenario: Drag without effect
+- **WHEN** the drag ends where it began or on the other end of the wire, or the user presses `Escape` before the end
+- **THEN** no command is emitted
+
+#### Scenario: Simulation in progress
+- **WHEN** the simulation is running or paused and the user drags the end of a selected wire
 - **THEN** no command is emitted
 
 ### Requirement: Deleting with the keyboard

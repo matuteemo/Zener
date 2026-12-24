@@ -1,6 +1,8 @@
-# UI — Components and Editing
+# ui/components-and-editing Specification
 
-Back to [ui Specification](spec.md).
+## Purpose
+
+Shows each component with its symbol, state and reference, and lets the user edit its values and operate switches, push buttons and potentiometers. The rest of the window is in [ui](../spec.md).
 
 ## Requirements
 
