@@ -42,8 +42,8 @@ One card, `TASK-025`. `@claude` owns groups 1 to 5, `@antigravity` owns group 6 
 
 ## 7. Closing (`@claude`)
 
-- [ ] 7.1 Do what the answer leaves pending; verify it with the five presets and a real run of `zener` with an amplifier, both instruments and a resistance measurement
-- [ ] 7.2 Open the pull request to `develop` and set the note to `resolved`; verify that the card links the pull request
+- [x] 7.1 Do what the answer leaves pending; verify it with the five presets and a real run of `zener` with an amplifier, both instruments and a resistance measurement
+- [x] 7.2 Open the pull request to `develop` and set the note to `resolved`; verify that the card links the pull request
 
 ## Workflow follow-up
 

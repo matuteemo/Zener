@@ -35,7 +35,7 @@ The user measures a running circuit with a two-channel oscilloscope, with metric
 ## Acceptance Criteria
 * [ ] Every scenario of the change has a test that passes
 * [ ] The five presets pass
-* [ ] An amplifier, both instruments and a resistance measurement work in the window of `zener`
+* [x] An amplifier, both instruments and a resistance measurement work in the window of `zener`
 
 ## Audit Checklist
 * [ ] Respects `docs/Proposal.md` phase scope and module dependency graph
@@ -48,3 +48,5 @@ The user measures a running circuit with a two-channel oscilloscope, with metric
 * 2026-12-23 | in-progress | @claude — `@developer` approved the domain tests in chat, with the changes in `ControlProtocolTests` and the resistance of 1 TOhm to the ground, and ordered the implementation of groups 3 to 5 and the measurement of what was still unmeasured
 * 2026-12-23 | in-progress | @claude — domain implemented and measured (figures in `design.md`), handoff in `docs/sync/027`. In `headless`, `debug` and `release` only `LiveInstrumentTests.WiredChannelMeasuresTheSine` fails, in almost every run: the test does not wait for the trigger, and its correction waits for `@developer`. Under `asan`, both `ContinuousRunKeepsResidentMemoryBounded` also fail, as in `develop`. `RealTimeModeIsFaster` failed once under `tsan` with five suites at the same time and passed three times alone
 * 2026-12-23 | in-progress | @claude — `@developer` approved in chat the correction of `WiredChannelMeasuresTheSine`, which now waits for the trigger and passes 20 of 20 times in each preset. The five presets pass without the tests labeled `timing` and `measurement`. Groups 3 to 5 are finished; group 6 belongs to `@antigravity`
+* 2026-12-23 | in-progress | @claude — a code review found five errors in the domain part. `@developer` approved their six tests in chat, with the rule that the multimeter reads the present level when the latest 0.2 s are constant, and they are corrected
+* 2026-12-23 | in-progress | @claude — `@antigravity` finished the interface (`docs/sync/027`). A real run with an amplifier, both instruments and a resistance measurement found six errors in the panels; `@developer` approved their tests in chat and they are corrected. Pull request: https://github.com/matuteemo/Zener/pull/45. Its approval and a try on a real display by `@developer` are still open
