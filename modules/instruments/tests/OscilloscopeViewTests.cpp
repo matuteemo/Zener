@@ -30,6 +30,16 @@ double highestColumn(const ChannelView& channel)
     return highest;
 }
 
+std::ptrdiff_t filledColumns(const ChannelView& channel)
+{
+    return std::ranges::count_if(channel.columns, [](const auto& column) { return column.has_value(); });
+}
+
+double stepAtSixSeconds(double time)
+{
+    return time >= 6.0 ? 5.0 : 0.0;
+}
+
 class OscilloscopeViewTests : public ::testing::Test {
 protected:
     void SetUp() override { oscilloscope.startRun(standardStep); }
@@ -163,6 +173,35 @@ TEST_F(OscilloscopeViewTests, NormalModeKeepsTheLastTriggeredWindow)
     EXPECT_LE(*later.triggerTime, 0.1001);
     EXPECT_GE(*later.triggerTime, *triggered.triggerTime);
     EXPECT_GT(highestColumn(later.channels[0]), 0.9);
+}
+
+TEST_F(OscilloscopeViewTests, ZoomOutOfAPausedEventShowsTheCapture)
+{
+    setTrigger("rising", 2.5, "normal");
+    feed(stepAtSixSeconds, 0.0, 6.4);
+    settings.seconds_per_division = 0.1;
+    oscilloscope.configure(settings);
+
+    const auto view = oscilloscope.view(100);
+
+    ASSERT_TRUE(view.triggerTime.has_value());
+    EXPECT_NEAR(*view.triggerTime, 6.0, 1e-4);
+    EXPECT_GE(filledColumns(view.channels[0]), 89);
+}
+
+TEST_F(OscilloscopeViewTests, ZoomedEventStaysCompleteAfterLeavingTheCapture)
+{
+    setTrigger("rising", 2.5, "normal");
+    feed(stepAtSixSeconds, 0.0, 6.6);
+    settings.seconds_per_division = 0.1;
+    oscilloscope.configure(settings);
+    feed(stepAtSixSeconds, 6.6, 13.0);
+
+    const auto view = oscilloscope.view(100);
+
+    ASSERT_TRUE(view.triggerTime.has_value());
+    EXPECT_NEAR(*view.triggerTime, 6.0, 1e-4);
+    EXPECT_GE(filledColumns(view.channels[0]), 99);
 }
 
 TEST_F(OscilloscopeViewTests, DelayMovesTheWindow)

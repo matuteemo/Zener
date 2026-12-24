@@ -78,6 +78,10 @@ The trigger SHALL be the latest crossing of its level, on its channel and with i
 - **WHEN** a signal in normal mode stops crossing the level
 - **THEN** the view keeps the last window that had a trigger
 
+#### Scenario: Zoom out of a single event
+- **WHEN** the time per division grows in normal mode while the capture still has the samples around the event
+- **THEN** the view shows all of them, also after they leave the capture
+
 ### Requirement: Spectrum of a channel
 While its spectrum is enabled, the oscilloscope SHALL give the spectrum of the latest samples of each channel, with the chosen number of points: a power of two from 4096 to 262144. With fewer samples it SHALL use the largest power of two available. The spectrum SHALL say how many points it used and its resolution.
 

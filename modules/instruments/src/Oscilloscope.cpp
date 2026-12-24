@@ -78,6 +78,7 @@ void Oscilloscope::startRun(double longestStep)
 
 void Oscilloscope::configure(OscilloscopeSettings settings)
 {
+    holdLatestTrigger();
     const auto previous = std::exchange(current, std::move(settings));
     const bool changesRate = effectiveRate(previous.sample_rate, step) != effectiveSampleRate();
     if (previous.trigger != current.trigger) {
@@ -90,6 +91,9 @@ void Oscilloscope::configure(OscilloscopeSettings settings)
             channels[channel] = Channel{emptyCapture(channel)};
             held.reset();
         }
+    }
+    if (held) {
+        hold(held->trigger);
     }
 }
 
@@ -216,11 +220,36 @@ void Oscilloscope::holdLatestTrigger()
         return;
     }
     const auto trigger = latestTrigger();
-    if (!trigger || (held && held->trigger >= *trigger)) {
-        return;
+    if (trigger && (!held || held->trigger <= *trigger)) {
+        hold(*trigger);
     }
-    const auto window = windowAround(*trigger);
-    HeldWindow kept{.trigger = *trigger, .isIncomplete = isIncomplete(window)};
+}
+
+bool Oscilloscope::capturesHeldWindow() const
+{
+    for (std::size_t channel = 0; channel < channels.size(); ++channel) {
+        const auto& samples = held->samples[channel];
+        const auto captured = channels[channel].capture.kept();
+        if (!samples.empty() && (captured.empty() || captured.front().time > samples.front().time)) {
+            return false;
+        }
+    }
+    return true;
+}
+
+void Oscilloscope::hold(double trigger)
+{
+    const auto window = windowAround(trigger);
+    if (held && held->trigger == trigger) {
+        const bool isInside = held->start <= window.start && held->end >= window.end;
+        if (isInside || !capturesHeldWindow()) {
+            return;
+        }
+    }
+    HeldWindow kept{.trigger = trigger,
+                    .start = window.start,
+                    .end = std::min(window.end, latestTime().value_or(window.start)),
+                    .isIncomplete = isIncomplete(window)};
     for (std::size_t channel = 0; channel < channels.size(); ++channel) {
         const auto samples = channels[channel].capture.between(window.start, window.end);
         kept.samples[channel].assign(samples.begin(), samples.end());

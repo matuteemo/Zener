@@ -70,6 +70,8 @@ private:
 
     struct HeldWindow {
         double trigger{};
+        double start{};
+        double end{};
         std::array<std::vector<contracts::Sample>, oscilloscopeChannels> samples{};
         bool isIncomplete{};
     };
@@ -88,7 +90,9 @@ private:
     std::optional<double> latestTrigger() const;
     bool isCut(const Window& window) const;
     bool isIncomplete(const Window& window) const;
+    bool capturesHeldWindow() const;
     void holdLatestTrigger();
+    void hold(double trigger);
 
     contracts::OscilloscopeSettings current;
     double step{longestStandardStep};
