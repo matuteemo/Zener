@@ -20,6 +20,11 @@ void validate(const Start& message)
         throw InvalidMessage("the reduced interval must be zero or above");
     }
     validate(SetFullChannels{message.fullChannels});
+    for (const auto& limit : message.limits) {
+        if (limit.signal.empty() || !std::isfinite(limit.maximum) || limit.maximum <= 0.0) {
+            throw InvalidMessage("a limit needs a signal and a finite maximum above zero");
+        }
+    }
 }
 
 void validate(const SetFullChannels& message)
@@ -36,6 +41,13 @@ void validate(const SetInput& message)
     }
     if (!std::isfinite(message.value)) {
         throw InvalidMessage("set_input needs a finite value");
+    }
+}
+
+void validate(const Overload& message)
+{
+    if (!std::isfinite(message.timeSeconds) || !std::isfinite(message.value)) {
+        throw InvalidMessage("an overload needs a finite time and value");
     }
 }
 

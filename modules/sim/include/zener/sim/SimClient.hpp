@@ -29,7 +29,8 @@ class SimClient {
 public:
     SimClient(const std::filesystem::path& worker, std::vector<std::string> netlist,
               std::size_t ringCapacity = defaultRingCapacity, std::vector<std::string> selectedChannels = {},
-              ipc::Mode mode = ipc::Mode::Accurate, Streaming streaming = {});
+              ipc::Mode mode = ipc::Mode::Accurate, Streaming streaming = {},
+              std::vector<ipc::Limit> limits = {});
     SimClient(const SimClient&) = delete;
     SimClient& operator=(const SimClient&) = delete;
     ~SimClient();
@@ -41,6 +42,7 @@ public:
     std::optional<int> stop(std::chrono::milliseconds patience);
 
     std::vector<ipc::StreamSample> poll();
+    std::vector<ipc::Overload> takeOverloads();
 
     ipc::RunState state() const noexcept;
     double percentRealTime() const noexcept;
@@ -70,6 +72,7 @@ private:
 
     Worker worker;
     std::vector<ipc::Channel> channelTable;
+    std::vector<ipc::Overload> overloads;
     std::string errorText;
     ipc::RunState currentState{ipc::RunState::Running};
     double currentSpeed{0.0};

@@ -4,9 +4,11 @@
 
 #include <nlohmann/json.hpp>
 
+#include <algorithm>
 #include <array>
 #include <cstdint>
 #include <initializer_list>
+#include <iterator>
 #include <limits>
 #include <string>
 #include <string_view>
@@ -24,6 +26,32 @@ constexpr std::array<std::pair<Mode, std::string_view>, 2> modeNames{{
     {Mode::Accurate, "accurate"},
     {Mode::RealTime, "real_time"},
 }};
+
+constexpr std::array<std::pair<Quantity, std::string_view>, 3> quantityNames{{
+    {Quantity::Voltage, "voltage"},
+    {Quantity::Current, "current"},
+    {Quantity::Power, "power"},
+}};
+
+std::string_view nameOf(Quantity quantity)
+{
+    for (const auto& [candidate, name] : quantityNames) {
+        if (candidate == quantity) {
+            return name;
+        }
+    }
+    throw InvalidMessage("unknown quantity");
+}
+
+Quantity quantityNamed(std::string_view text)
+{
+    for (const auto& [quantity, name] : quantityNames) {
+        if (name == text) {
+            return quantity;
+        }
+    }
+    throw InvalidMessage("unknown quantity '" + std::string(text) + "'");
+}
 
 std::string_view nameOf(Mode mode)
 {
@@ -45,16 +73,28 @@ Mode modeNamed(std::string_view text)
     throw InvalidMessage("unknown simulation mode '" + std::string(text) + "'");
 }
 
+json toJson(const Limit& limit)
+{
+    return {{"quantity", nameOf(limit.quantity)},
+            {"signal", limit.signal},
+            {"reference", limit.reference},
+            {"maximum", limit.maximum},
+            {"either_sign", limit.eitherSign}};
+}
+
 json toJson(const Start& message)
 {
     validate(message);
+    json limits = json::array();
+    std::ranges::transform(message.limits, std::back_inserter(limits), [](const Limit& limit) { return toJson(limit); });
     return {{"type", "start"},
             {"version", protocolVersion},
             {"netlist", message.netlist},
             {"channels", message.channels},
             {"mode", nameOf(message.mode)},
             {"reduced_interval", message.reducedInterval},
-            {"full_channels", message.fullChannels}};
+            {"full_channels", message.fullChannels},
+            {"limits", std::move(limits)}};
 }
 
 json toJson(const Pause&)
@@ -97,6 +137,12 @@ json toJson(const ChannelTable& message)
         channels.push_back({{"id", channel.id}, {"name", channel.name}});
     }
     return {{"type", "channels"}, {"channels", std::move(channels)}};
+}
+
+json toJson(const Overload& message)
+{
+    validate(message);
+    return {{"type", "overload"}, {"limit", message.limit}, {"time", message.timeSeconds}, {"value", message.value}};
 }
 
 void requireFields(const json& object, std::initializer_list<const char*> fields)
@@ -155,15 +201,49 @@ std::vector<std::string> textListField(const json& object, const char* field)
     return texts;
 }
 
+std::uint32_t identifierField(const json& object, const char* field)
+{
+    const auto& id = object.at(field);
+    if (!id.is_number_unsigned() || id.get<std::uint64_t>() > std::numeric_limits<std::uint32_t>::max()) {
+        throw InvalidMessage(std::string("'") + field + "' must be an unsigned 32-bit integer");
+    }
+    return static_cast<std::uint32_t>(id.get<std::uint64_t>());
+}
+
+Limit decodeLimit(const json& object)
+{
+    if (!object.is_object()) {
+        throw InvalidMessage("every limit must be an object");
+    }
+    requireFields(object, {"quantity", "signal", "reference", "maximum", "either_sign"});
+    if (!object.at("either_sign").is_boolean()) {
+        throw InvalidMessage("'either_sign' must be true or false");
+    }
+    return {quantityNamed(textField(object, "quantity")), textField(object, "signal"), textField(object, "reference"),
+            numberField(object, "maximum"), object.at("either_sign").get<bool>()};
+}
+
+std::vector<Limit> limitsField(const json& object)
+{
+    const auto& values = object.at("limits");
+    if (!values.is_array()) {
+        throw InvalidMessage("'limits' must be an array");
+    }
+    std::vector<Limit> limits;
+    std::ranges::transform(values, std::back_inserter(limits), decodeLimit);
+    return limits;
+}
+
 ControlMessage decodeStart(const json& object)
 {
     if (object.contains("version")) {
         checkVersion(object.at("version"));
     }
-    requireFields(object, {"type", "version", "netlist", "channels", "mode", "reduced_interval", "full_channels"});
+    requireFields(object, {"type", "version", "netlist", "channels", "mode", "reduced_interval", "full_channels",
+                           "limits"});
     const Start message{textListField(object, "netlist"), textListField(object, "channels"),
                         modeNamed(textField(object, "mode")), numberField(object, "reduced_interval"),
-                        textListField(object, "full_channels")};
+                        textListField(object, "full_channels"), limitsField(object)};
     validate(message);
     return message;
 }
@@ -214,11 +294,7 @@ Channel decodeChannel(const json& object)
         throw InvalidMessage("every channel must be an object");
     }
     requireFields(object, {"id", "name"});
-    const auto& id = object.at("id");
-    if (!id.is_number_unsigned() || id.get<std::uint64_t>() > std::numeric_limits<std::uint32_t>::max()) {
-        throw InvalidMessage("a channel id must be an unsigned 32-bit integer");
-    }
-    return Channel{static_cast<std::uint32_t>(id.get<std::uint64_t>()), textField(object, "name")};
+    return Channel{identifierField(object, "id"), textField(object, "name")};
 }
 
 ControlMessage decodeChannelTable(const json& object)
@@ -236,9 +312,17 @@ ControlMessage decodeChannelTable(const json& object)
     return message;
 }
 
+ControlMessage decodeOverload(const json& object)
+{
+    requireFields(object, {"type", "limit", "time", "value"});
+    const Overload message{identifierField(object, "limit"), numberField(object, "time"), numberField(object, "value")};
+    validate(message);
+    return message;
+}
+
 using Decoder = ControlMessage (*)(const json&);
 
-constexpr std::array<std::pair<std::string_view, Decoder>, 8> decoders{{
+constexpr std::array<std::pair<std::string_view, Decoder>, 9> decoders{{
     {"start", decodeStart},
     {"pause", decodePause},
     {"resume", decodeResume},
@@ -247,6 +331,7 @@ constexpr std::array<std::pair<std::string_view, Decoder>, 8> decoders{{
     {"stop", decodeStop},
     {"error", decodeError},
     {"channels", decodeChannelTable},
+    {"overload", decodeOverload},
 }};
 
 ControlMessage decodeObject(const json& object)

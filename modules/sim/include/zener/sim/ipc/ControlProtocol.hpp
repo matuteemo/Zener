@@ -13,12 +13,25 @@ namespace zener::sim::ipc {
 
 enum class Mode : std::uint8_t { Accurate, RealTime };
 
+enum class Quantity : std::uint8_t { Voltage, Current, Power };
+
+struct Limit {
+    Quantity quantity{Quantity::Voltage};
+    std::string signal{};
+    std::string reference{};
+    double maximum{0.0};
+    bool eitherSign{false};
+
+    bool operator==(const Limit&) const = default;
+};
+
 struct Start {
     std::vector<std::string> netlist;
     std::vector<std::string> channels{};
     Mode mode{Mode::Accurate};
     double reducedInterval{0.0};
     std::vector<std::string> fullChannels{};
+    std::vector<Limit> limits{};
 
     bool operator==(const Start&) const = default;
 };
@@ -65,7 +78,16 @@ struct ChannelTable {
     bool operator==(const ChannelTable&) const = default;
 };
 
-using ControlMessage = std::variant<Start, Pause, Resume, SetInput, SetFullChannels, Stop, Error, ChannelTable>;
+struct Overload {
+    std::uint32_t limit{0};
+    double timeSeconds{0.0};
+    double value{0.0};
+
+    bool operator==(const Overload&) const = default;
+};
+
+using ControlMessage = std::variant<Start, Pause, Resume, SetInput, SetFullChannels, Stop, Error, ChannelTable,
+                                    Overload>;
 
 class InvalidMessage : public std::runtime_error {
 public:

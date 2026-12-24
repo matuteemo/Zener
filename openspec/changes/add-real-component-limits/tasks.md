@@ -25,10 +25,10 @@
 
 ## 4. Overload detection
 
-- [ ] 4.1 Write the tests of `schematic` (limits and missing parameters) and `sim` (protocol version 4, detection, averages, repeated reports, speed with 50 resistors), with stubs; verify that they build and fail under `headless`
-- [ ] 4.2 Stop until `@developer` approves the tests of 4.1, and record it in the card
-- [ ] 4.3 Return the limits from the compiler and use default values for missing parameters; verify the tests of `schematic`
-- [ ] 4.4 Add the limits to `start`, the evaluation at each step and the `overload` message (D3, D4); verify the tests of `sim` under `headless`, `asan` and `tsan`
+- [x] 4.1 Write the tests of `schematic` (limits and missing parameters) and `sim` (protocol version 4, detection, averages, repeated reports, speed with 50 resistors), with stubs; verify that they build and fail under `headless`
+- [x] 4.2 Stop until `@developer` approves the tests of 4.1, and record it in the card
+- [x] 4.3 Return the limits from the compiler and use default values for missing parameters; verify the tests of `schematic`
+- [x] 4.4 Add the limits to `start`, the evaluation at each step and the `overload` message (D3, D4); verify the tests of `sim` under `headless`, `asan` and `tsan`
 
 ## 5. Session
 

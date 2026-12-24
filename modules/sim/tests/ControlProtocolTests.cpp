@@ -17,17 +17,20 @@ using zener::sim::ipc::decode;
 using zener::sim::ipc::encode;
 using zener::sim::ipc::Error;
 using zener::sim::ipc::InvalidMessage;
+using zener::sim::ipc::Limit;
 using zener::sim::ipc::Mode;
+using zener::sim::ipc::Overload;
 using zener::sim::ipc::Pause;
 using zener::sim::ipc::ProtocolMismatch;
 using zener::sim::ipc::protocolVersion;
+using zener::sim::ipc::Quantity;
 using zener::sim::ipc::Resume;
 using zener::sim::ipc::SetFullChannels;
 using zener::sim::ipc::SetInput;
 using zener::sim::ipc::Start;
 using zener::sim::ipc::Stop;
 
-static_assert(protocolVersion == 3U);
+static_assert(protocolVersion == 4U);
 
 template <typename Message, std::size_t Index = 0>
 constexpr std::size_t alternativeOf()
@@ -77,6 +80,31 @@ TEST(ControlProtocolTests, StartRoundTripsItsTwoRates)
     const auto* message = std::get_if<Start>(&decoded);
     ASSERT_NE(message, nullptr);
     EXPECT_EQ(*message, start);
+}
+
+TEST(ControlProtocolTests, StartRoundTripsItsLimits)
+{
+    Start start{{"* divider", "V1 in 0 1", "R1 in out 1k", ".end"}};
+    start.limits = {{Quantity::Voltage, "in", "out", 40.0, true},
+                    {Quantity::Current, "@d1[id]", "", 0.2},
+                    {Quantity::Power, "@r1[p]", "", 0.25}};
+
+    const auto decoded = roundTrip(start);
+
+    const auto* message = std::get_if<Start>(&decoded);
+    ASSERT_NE(message, nullptr);
+    EXPECT_EQ(*message, start);
+}
+
+TEST(ControlProtocolTests, OverloadRoundTripsItsTimeAndValue)
+{
+    const Overload overload{7U, 0.0123, 70.5};
+
+    const auto decoded = roundTrip(overload);
+
+    const auto* message = std::get_if<Overload>(&decoded);
+    ASSERT_NE(message, nullptr);
+    EXPECT_EQ(*message, overload);
 }
 
 TEST(ControlProtocolTests, FullChannelsRoundTripEvenWhenEmpty)
@@ -161,6 +189,22 @@ TEST(ControlProtocolTests, EncodingAnEmptySelectedChannelIsRejected)
     EXPECT_THROW(encode(start), InvalidMessage);
 }
 
+TEST(ControlProtocolTests, EncodingAnInvalidLimitIsRejected)
+{
+    for (const auto& limit : {Limit{Quantity::Power, "", "", 1.0}, Limit{Quantity::Power, "@r1[p]", "", 0.0},
+                              Limit{Quantity::Power, "@r1[p]", "", std::numeric_limits<double>::infinity()}}) {
+        Start start{{"* divider", ".end"}};
+        start.limits = {limit};
+
+        EXPECT_THROW(encode(start), InvalidMessage);
+    }
+}
+
+TEST(ControlProtocolTests, EncodingANonFiniteOverloadIsRejected)
+{
+    EXPECT_THROW(encode(Overload{0U, 1.0, std::numeric_limits<double>::quiet_NaN()}), InvalidMessage);
+}
+
 TEST(ControlProtocolTests, EncodingDuplicateChannelIdsIsRejected)
 {
     const ChannelTable table{{{1U, "time"}, {1U, "v(out)"}}};
@@ -188,7 +232,9 @@ TEST_P(ControlProtocolWireTests, DocumentedWireFormatDecodesToItsMessage)
 INSTANTIATE_TEST_SUITE_P(
     ControlProtocolTests, ControlProtocolWireTests,
     ::testing::Values(
-        WireCase{"Start", R"({"type":"start","version":3,"netlist":["* t","V1 1 0 1",".end"],"channels":[],"mode":"accurate","reduced_interval":0,"full_channels":[]})", alternativeOf<Start>()},
+        WireCase{"Start", R"({"type":"start","version":4,"netlist":["* t","V1 1 0 1",".end"],"channels":[],"mode":"accurate","reduced_interval":0,"full_channels":[],"limits":[]})", alternativeOf<Start>()},
+        WireCase{"StartWithLimits", R"({"type":"start","version":4,"netlist":["* t","V1 1 0 1",".end"],"channels":[],"mode":"accurate","reduced_interval":0,"full_channels":[],"limits":[{"quantity":"power","signal":"@r1[p]","reference":"","maximum":0.25,"either_sign":false}]})", alternativeOf<Start>()},
+        WireCase{"Overload", R"({"type":"overload","limit":0,"time":0.5,"value":70.5})", alternativeOf<Overload>()},
         WireCase{"Pause", R"({"type":"pause"})", alternativeOf<Pause>()},
         WireCase{"Resume", R"({"type":"resume"})", alternativeOf<Resume>()},
         WireCase{"SetInput", R"({"type":"set_input","source":"vin","value":-2.5})", alternativeOf<SetInput>()},
@@ -212,24 +258,35 @@ INSTANTIATE_TEST_SUITE_P(
     ControlProtocolTests, ControlProtocolRejectionTests,
     ::testing::Values(
         "", "not json", "[]", "42", "{}", R"({"type":7})", R"({"type":"launch"})", R"({"type":"pause","extra":1})",
-        R"({"type":"start","netlist":["V1 1 0 1"],"channels":[],"mode":"accurate","reduced_interval":0,"full_channels":[]})",
-        R"({"type":"start","version":"3","netlist":["V1 1 0 1"],"channels":[],"mode":"accurate","reduced_interval":0,"full_channels":[]})",
-        R"({"type":"start","version":3,"channels":[],"mode":"accurate","reduced_interval":0,"full_channels":[]})",
-        R"({"type":"start","version":3,"netlist":[],"channels":[],"mode":"accurate","reduced_interval":0,"full_channels":[]})",
-        R"({"type":"start","version":3,"netlist":[1],"channels":[],"mode":"accurate","reduced_interval":0,"full_channels":[]})",
-        R"({"type":"start","version":3,"netlist":["V1 1 0 1"],"mode":"accurate","reduced_interval":0,"full_channels":[]})",
-        R"({"type":"start","version":3,"netlist":["V1 1 0 1"],"channels":"out","mode":"accurate","reduced_interval":0,"full_channels":[]})",
-        R"({"type":"start","version":3,"netlist":["V1 1 0 1"],"channels":[1],"mode":"accurate","reduced_interval":0,"full_channels":[]})",
-        R"({"type":"start","version":3,"netlist":["V1 1 0 1"],"channels":[""],"mode":"accurate","reduced_interval":0,"full_channels":[]})",
-        R"({"type":"start","version":3,"netlist":["V1 1 0 1"],"channels":[],"reduced_interval":0,"full_channels":[]})",
-        R"({"type":"start","version":3,"netlist":["V1 1 0 1"],"channels":[],"mode":1,"reduced_interval":0,"full_channels":[]})",
-        R"({"type":"start","version":3,"netlist":["V1 1 0 1"],"channels":[],"mode":"fast","reduced_interval":0,"full_channels":[]})",
-        R"({"type":"start","version":3,"netlist":["V1 1 0 1"],"channels":[],"mode":"accurate","full_channels":[]})",
-        R"({"type":"start","version":3,"netlist":["V1 1 0 1"],"channels":[],"mode":"accurate","reduced_interval":0})",
-        R"({"type":"start","version":3,"netlist":["V1 1 0 1"],"channels":[],"mode":"accurate","reduced_interval":-1,"full_channels":[]})",
-        R"({"type":"start","version":3,"netlist":["V1 1 0 1"],"channels":[],"mode":"accurate","reduced_interval":"1","full_channels":[]})",
-        R"({"type":"start","version":3,"netlist":["V1 1 0 1"],"channels":[],"mode":"accurate","reduced_interval":0,"full_channels":"out"})",
-        R"({"type":"start","version":3,"netlist":["V1 1 0 1"],"channels":[],"mode":"accurate","reduced_interval":0,"full_channels":[""]})",
+        R"({"type":"start","netlist":["V1 1 0 1"],"channels":[],"mode":"accurate","reduced_interval":0,"full_channels":[],"limits":[]})",
+        R"({"type":"start","version":"4","netlist":["V1 1 0 1"],"channels":[],"mode":"accurate","reduced_interval":0,"full_channels":[],"limits":[]})",
+        R"({"type":"start","version":4,"channels":[],"mode":"accurate","reduced_interval":0,"full_channels":[],"limits":[]})",
+        R"({"type":"start","version":4,"netlist":[],"channels":[],"mode":"accurate","reduced_interval":0,"full_channels":[],"limits":[]})",
+        R"({"type":"start","version":4,"netlist":[1],"channels":[],"mode":"accurate","reduced_interval":0,"full_channels":[],"limits":[]})",
+        R"({"type":"start","version":4,"netlist":["V1 1 0 1"],"mode":"accurate","reduced_interval":0,"full_channels":[],"limits":[]})",
+        R"({"type":"start","version":4,"netlist":["V1 1 0 1"],"channels":"out","mode":"accurate","reduced_interval":0,"full_channels":[],"limits":[]})",
+        R"({"type":"start","version":4,"netlist":["V1 1 0 1"],"channels":[1],"mode":"accurate","reduced_interval":0,"full_channels":[],"limits":[]})",
+        R"({"type":"start","version":4,"netlist":["V1 1 0 1"],"channels":[""],"mode":"accurate","reduced_interval":0,"full_channels":[],"limits":[]})",
+        R"({"type":"start","version":4,"netlist":["V1 1 0 1"],"channels":[],"reduced_interval":0,"full_channels":[],"limits":[]})",
+        R"({"type":"start","version":4,"netlist":["V1 1 0 1"],"channels":[],"mode":1,"reduced_interval":0,"full_channels":[],"limits":[]})",
+        R"({"type":"start","version":4,"netlist":["V1 1 0 1"],"channels":[],"mode":"fast","reduced_interval":0,"full_channels":[],"limits":[]})",
+        R"({"type":"start","version":4,"netlist":["V1 1 0 1"],"channels":[],"mode":"accurate","full_channels":[],"limits":[]})",
+        R"({"type":"start","version":4,"netlist":["V1 1 0 1"],"channels":[],"mode":"accurate","reduced_interval":0,"limits":[]})",
+        R"({"type":"start","version":4,"netlist":["V1 1 0 1"],"channels":[],"mode":"accurate","reduced_interval":-1,"full_channels":[],"limits":[]})",
+        R"({"type":"start","version":4,"netlist":["V1 1 0 1"],"channels":[],"mode":"accurate","reduced_interval":"1","full_channels":[],"limits":[]})",
+        R"({"type":"start","version":4,"netlist":["V1 1 0 1"],"channels":[],"mode":"accurate","reduced_interval":0,"full_channels":"out","limits":[]})",
+        R"({"type":"start","version":4,"netlist":["V1 1 0 1"],"channels":[],"mode":"accurate","reduced_interval":0,"full_channels":[""],"limits":[]})",
+        R"({"type":"start","version":4,"netlist":["V1 1 0 1"],"channels":[],"mode":"accurate","reduced_interval":0,"full_channels":[]})",
+        R"({"type":"start","version":4,"netlist":["V1 1 0 1"],"channels":[],"mode":"accurate","reduced_interval":0,"full_channels":[],"limits":"a"})",
+        R"({"type":"start","version":4,"netlist":["V1 1 0 1"],"channels":[],"mode":"accurate","reduced_interval":0,"full_channels":[],"limits":[1]})",
+        R"({"type":"start","version":4,"netlist":["V1 1 0 1"],"channels":[],"mode":"accurate","reduced_interval":0,"full_channels":[],"limits":[{"quantity":"heat","signal":"@r1[p]","reference":"","maximum":0.25,"either_sign":false}]})",
+        R"({"type":"start","version":4,"netlist":["V1 1 0 1"],"channels":[],"mode":"accurate","reduced_interval":0,"full_channels":[],"limits":[{"quantity":"power","signal":"","reference":"","maximum":0.25,"either_sign":false}]})",
+        R"({"type":"start","version":4,"netlist":["V1 1 0 1"],"channels":[],"mode":"accurate","reduced_interval":0,"full_channels":[],"limits":[{"quantity":"power","signal":"@r1[p]","reference":"","maximum":0,"either_sign":false}]})",
+        R"({"type":"start","version":4,"netlist":["V1 1 0 1"],"channels":[],"mode":"accurate","reduced_interval":0,"full_channels":[],"limits":[{"quantity":"power","signal":"@r1[p]","reference":"","maximum":0.25,"either_sign":1}]})",
+        R"({"type":"start","version":4,"netlist":["V1 1 0 1"],"channels":[],"mode":"accurate","reduced_interval":0,"full_channels":[],"limits":[{"quantity":"power","signal":"@r1[p]","maximum":0.25,"either_sign":false}]})",
+        R"({"type":"overload","limit":0,"time":0.5})",
+        R"({"type":"overload","limit":-1,"time":0.5,"value":70})",
+        R"({"type":"overload","limit":0,"time":0.5,"value":"70"})",
         R"({"type":"set_full_channels"})", R"({"type":"set_full_channels","channels":[""]})",
         R"({"type":"set_full_channels","channels":"out"})",
         R"({"type":"set_input","source":"vin"})",

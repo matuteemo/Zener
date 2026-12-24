@@ -3,7 +3,7 @@
 ## ADDED Requirements
 
 ### Requirement: Overload detection
-A live run SHALL compare the limits of its start with every step of the simulation, and report the first time that each one is exceeded, with the time and the value. It SHALL compare voltages at each step, the average current of about 10 ms and the average power of about 1 s.
+A live run SHALL compare the limits of its start with every step of the simulation, and report the first time that each one is exceeded, with the time and the value. It SHALL compare voltages at each step, the average current of about 10 ms and the average power of about 1 s. A limit that applies in both directions SHALL average the magnitude, so that an alternating current counts.
 
 #### Scenario: Peak shorter than a sample
 - **WHEN** a coil without a diode takes the drain of a MOSFET with a limit of 60 V above it for less than 10 ms
@@ -26,11 +26,15 @@ A live run SHALL compare the limits of its start with every step of the simulati
 - **THEN** the overload is reported
 
 ### Requirement: Repeated overloads
-A limit that stays exceeded SHALL be reported again only when its highest value grows, and at most once every 100 ms of simulated time.
+A limit that stays exceeded SHALL be reported again only when its highest value grows, and at most once every 100 ms of simulated time. The highest value of an overload SHALL be reported even if the overload has already ended.
 
 #### Scenario: Constant overload
 - **WHEN** a resistor carries twice its power for 10 s
 - **THEN** its last report has a value within 5 % of the real power, and it had at most 100 reports
+
+#### Scenario: Ended peak
+- **WHEN** a voltage with a limit of 60 V rises to 100 V and falls again within 100 ms
+- **THEN** its last report has a value of 100 V, within 1 %
 
 ### Requirement: Limits do not slow a run
 Watching the limits SHALL NOT keep an ordinary circuit from running in real time.

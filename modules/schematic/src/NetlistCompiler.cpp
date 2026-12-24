@@ -132,30 +132,79 @@ std::string writeNumber(double value)
     return {buffer.data(), written.ptr};
 }
 
-std::vector<std::string> writeModel(const ConnectedComponent& connected, const NodeNames& nodes,
-                                    const contracts::IComponentResolver& resolver)
+using Values = std::map<std::string, std::string, std::less<>>;
+
+contracts::ComponentDescriptor describe(const Component& component, const contracts::IComponentResolver& resolver)
 {
-    const auto& component = connected.component;
-    const auto descriptor = resolver.resolve(component.library_id);
+    auto descriptor = resolver.resolve(component.library_id);
     if (!descriptor) {
         throw InvalidCircuit("the component '" + component.library_id + "' of " + component.reference +
                              " does not exist");
     }
-    std::map<std::string, std::string, std::less<>> values{{"ref", component.reference}};
+    return std::move(*descriptor);
+}
+
+Values valuesOf(const ConnectedComponent& connected, const NodeNames& nodes,
+                const contracts::ComponentDescriptor& descriptor)
+{
+    const auto& component = connected.component;
+    Values values{{"ref", component.reference}};
     for (std::size_t pin = 0; pin < component.pins.size(); ++pin) {
         values.emplace("pin." + component.pins[pin].name, nodes.at(connected.nets[pin]));
     }
     for (const auto& [name, value] : component.parameters) {
         values.emplace("param." + name, writeNumber(value));
     }
+    for (const auto& [name, value] : descriptor.parameters) {
+        values.emplace("param." + name, writeNumber(value));
+    }
+    return values;
+}
+
+std::string fill(const std::string& text, const Values& values)
+{
+    return contracts::replacePlaceholders(text, [&](std::string_view name) {
+        const auto found = values.find(name);
+        return found == values.end() ? std::nullopt : std::optional{found->second};
+    });
+}
+
+std::vector<std::string> writeModel(const ConnectedComponent& connected, const NodeNames& nodes,
+                                    const contracts::IComponentResolver& resolver)
+{
+    const auto descriptor = describe(connected.component, resolver);
+    const auto values = valuesOf(connected, nodes, descriptor);
     std::vector<std::string> lines;
-    for (const auto& line : descriptor->model) {
-        lines.push_back(contracts::replacePlaceholders(line, [&](std::string_view name) {
-            const auto found = values.find(name);
-            return found == values.end() ? std::nullopt : std::optional{found->second};
-        }));
+    for (const auto& line : descriptor.model) {
+        lines.push_back(fill(line, values));
+    }
+    if (descriptor.limits) {
+        for (const auto& limit : *descriptor.limits) {
+            if (limit.vector) {
+                lines.push_back(".save " + fill(*limit.vector, values));
+            }
+        }
     }
     return lines;
+}
+
+double maximumOf(const contracts::Limit& limit, const Component& component,
+                 const contracts::ComponentDescriptor& descriptor)
+{
+    if (limit.maximum) {
+        return *limit.maximum;
+    }
+    const auto edited = component.parameters.find(*limit.maximum_parameter);
+    return edited == component.parameters.end() ? descriptor.parameters.at(*limit.maximum_parameter) : edited->second;
+}
+
+NodeNames nodesOf(const std::vector<ConnectedComponent>& components, const contracts::IComponentResolver& resolver)
+{
+    auto nodes = nameNodes(components);
+    for (const auto net : groundUnconnectedPins(components, resolver)) {
+        nodes[net] = "0";
+    }
+    return nodes;
 }
 
 }
@@ -176,10 +225,7 @@ std::vector<std::string> compileNetlist(const contracts::Circuit& circuit,
     requireSomethingToSimulate(circuit);
     const auto components = connectInReferenceOrder(circuit);
     requireConnectedPins(components, resolver);
-    auto nodes = nameNodes(components);
-    for (const auto net : groundUnconnectedPins(components, resolver)) {
-        nodes[net] = "0";
-    }
+    const auto nodes = nodesOf(components, resolver);
     std::vector<std::string> netlist{"Zener", ".save none", ".options method=gear reltol=1e-5"};
     for (const auto& component : components) {
         const auto lines = writeModel(component, nodes, resolver);
@@ -188,6 +234,29 @@ std::vector<std::string> compileNetlist(const contracts::Circuit& circuit,
     const auto step = maximumStep < longestStep ? writeNumber(maximumStep) : std::string{"20u"};
     netlist.insert(netlist.end(), {".tran " + step + " 1e6 0 " + step, ".end"});
     return netlist;
+}
+
+std::vector<contracts::WatchedLimit> compileLimits(const contracts::Circuit& circuit,
+                                                   const contracts::IComponentResolver& resolver)
+{
+    const auto components = connectInReferenceOrder(circuit);
+    const auto nodes = nodesOf(components, resolver);
+    std::vector<contracts::WatchedLimit> watched;
+    for (const auto& connected : components) {
+        const auto descriptor = describe(connected.component, resolver);
+        const auto values = valuesOf(connected, nodes, descriptor);
+        for (const auto& limit : descriptor.limits.value_or(std::vector<contracts::Limit>{})) {
+            const auto nodeOf = [&](std::size_t pin) { return values.at("pin." + limit.pins->at(pin)); };
+            watched.push_back({.componentId = connected.component.id,
+                               .name = limit.name,
+                               .quantity = limit.quantity,
+                               .signal = limit.vector ? fill(*limit.vector, values) : nodeOf(0),
+                               .reference = limit.vector ? std::string{} : nodeOf(1),
+                               .maximum = maximumOf(limit, connected.component, descriptor),
+                               .eitherSign = limit.either_sign.value_or(false)});
+        }
+    }
+    return watched;
 }
 
 }

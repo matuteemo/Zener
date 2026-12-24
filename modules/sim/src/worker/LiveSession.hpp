@@ -25,6 +25,7 @@ public:
     [[noreturn]] void refuse(const std::string& reason);
 
     void publishChannels(const sim::ipc::ChannelTable& table);
+    void publishOverload(const sim::ipc::Overload& overload);
     void publishSample(const sim::ipc::StreamSample& sample) noexcept;
     std::vector<sim::ipc::SetInput> awaitInputs(double simTimeSeconds);
     std::optional<sim::ipc::SetFullChannels> takeFullChannels();
