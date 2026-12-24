@@ -70,6 +70,25 @@ INSTANTIATE_TEST_SUITE_P(
         return name;
     });
 
+class FittedModelLibraryTests : public ::testing::TestWithParam<std::string> {
+protected:
+    const ComponentLibrary library{ZENER_COMPONENTS_DIR};
+};
+
+TEST_P(FittedModelLibraryTests, ModelValuesAreOurOwnFit)
+{
+    const auto descriptor = library.resolve(GetParam());
+
+    ASSERT_TRUE(descriptor && descriptor->sources);
+    const auto model = std::ranges::find_if(
+        *descriptor->sources, [](const auto& source) { return source.subject.starts_with("model values"); });
+    ASSERT_NE(model, descriptor->sources->end());
+    EXPECT_EQ(model->origin, "fit");
+}
+
+INSTANTIATE_TEST_SUITE_P(EveryModel, FittedModelLibraryTests, ::testing::Values("diode", "npn", "pnp"),
+                         [](const auto& tested) { return tested.param; });
+
 struct ShippedLimit {
     std::string component;
     std::string name;

@@ -6,16 +6,16 @@
     { "name": "emitter", "position": { "x": 2540000, "y": 5080000 } }
   ],
   "parameters": {
-    "current_gain": 200,
-    "saturation_current": 6.734e-15,
-    "early_voltage": 74.03,
-    "knee_current": 0.06678,
+    "current_gain": 220,
+    "saturation_current": 5.5E-15,
+    "early_voltage": 120,
+    "knee_current": 0.23,
     "emitter_base_breakdown": 6
   },
   "positive": ["current_gain", "saturation_current", "early_voltage", "knee_current", "emitter_base_breakdown"],
   "model": [
     "Q{ref} {pin.collector} {pin.base} {pin.emitter} Q{ref}_model",
-    ".model Q{ref}_model NPN(IS={param.saturation_current} BF={param.current_gain} VAF={param.early_voltage} IKF={param.knee_current} RB=10 RC=1 BR=0.7371 CJE=4.493e-12 MJE=0.2593 CJC=3.638e-12 MJC=0.3085 TF=3.012e-10 TR=2.395e-7)",
+    ".model Q{ref}_model NPN(IS={param.saturation_current} BF={param.current_gain} VAF={param.early_voltage} IKF={param.knee_current} RB=8.4 RC=0.7 BR=2.4 CJE=4.5e-12 MJE=0.23 CJC=3.5e-12 MJC=0.24 TF=2.5e-10 TR=7.7e-8)",
     "D{ref}_breakdown {pin.base} {pin.emitter} D{ref}_model",
     ".model D{ref}_model D(IS=1e-20 BV={param.emitter_base_breakdown} IBV=1e-5)"
   ],
@@ -38,7 +38,6 @@
   ],
   "sources": [
     { "subject": "limits, emitter_base_breakdown and pads", "origin": "datasheet" },
-    { "subject": "model values, from an older Fairchild sheet", "origin": "datasheet" },
-    { "subject": "current_gain", "origin": "assumption" }
+    { "subject": "model values, from the typical curves of the Fairchild sheet", "origin": "fit" }
   ]
 }

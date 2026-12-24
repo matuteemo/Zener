@@ -5,16 +5,16 @@
     { "name": "cathode", "position": { "x": 5080000, "y": 0 } }
   ],
   "parameters": {
-    "saturation_current": 4.352e-09,
-    "emission_coefficient": 1.906,
-    "series_resistance": 0.6458,
-    "breakdown_voltage": 110
+    "saturation_current": 4.2E-9,
+    "emission_coefficient": 1.93,
+    "series_resistance": 0.64,
+    "breakdown_voltage": 100
   },
   "positive": ["saturation_current", "emission_coefficient", "series_resistance", "breakdown_voltage"],
   "model": [
     "D{ref} {pin.anode} {ref}_k D{ref}_model",
     "V{ref}_sense {ref}_k {pin.cathode} 0",
-    ".model D{ref}_model D(IS={param.saturation_current} N={param.emission_coefficient} RS={param.series_resistance} BV={param.breakdown_voltage} IBV=1e-6 CJO=7.048e-13 TT=3.48e-9)"
+    ".model D{ref}_model D(IS={param.saturation_current} N={param.emission_coefficient} RS={param.series_resistance} BV={param.breakdown_voltage} IBV=1e-4 CJO=8.7e-13 M=0.023 TT=5.4e-9)"
   ],
   "current": "V{ref}_sense",
   "part": {
@@ -35,6 +35,7 @@
   "sources": [
     { "subject": "reverse_voltage and power", "origin": "datasheet" },
     { "subject": "forward_current, from the onsemi sheet", "origin": "datasheet" },
+    { "subject": "model values, from the typical curves and limits of the onsemi sheet", "origin": "fit" },
     { "subject": "numbers of the pads", "origin": "assumption" }
   ]
 }

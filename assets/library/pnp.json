@@ -6,16 +6,17 @@
     { "name": "emitter", "position": { "x": 2540000, "y": -5080000 } }
   ],
   "parameters": {
-    "current_gain": 180,
-    "saturation_current": 1.41e-15,
-    "early_voltage": 18.7,
-    "knee_current": 0.08,
+    "current_gain": 200,
+    "saturation_current": 7.3E-15,
+    "early_voltage": 31,
+    "knee_current": 0.11,
+    "leakage_current": 3.5E-15,
     "emitter_base_breakdown": 5
   },
-  "positive": ["current_gain", "saturation_current", "early_voltage", "knee_current", "emitter_base_breakdown"],
+  "positive": ["current_gain", "saturation_current", "early_voltage", "knee_current", "leakage_current", "emitter_base_breakdown"],
   "model": [
     "Q{ref} {pin.collector} {pin.base} {pin.emitter} Q{ref}_model",
-    ".model Q{ref}_model PNP(IS={param.saturation_current} BF={param.current_gain} VAF={param.early_voltage} IKF={param.knee_current} RB=10 RC=2.5 BR=4.977 CJE=8.063e-12 MJE=0.3677 CJC=9.728e-12 MJC=0.5776 TF=1.793e-10 TR=3.342e-8)",
+    ".model Q{ref}_model PNP(IS={param.saturation_current} BF={param.current_gain} VAF={param.early_voltage} IKF={param.knee_current} ISE={param.leakage_current} NE=1.25 RB=9.7 RC=0.92 BR=3.1 CJE=8.1e-12 MJE=0.38 CJC=9.4e-12 MJC=0.53 TF=6e-10 TR=5.5e-8)",
     "D{ref}_breakdown {pin.emitter} {pin.base} D{ref}_model",
     ".model D{ref}_model D(IS=1e-20 BV={param.emitter_base_breakdown} IBV=1e-5)"
   ],
@@ -38,7 +39,6 @@
   ],
   "sources": [
     { "subject": "limits, emitter_base_breakdown and pads", "origin": "datasheet" },
-    { "subject": "model values, from an older Fairchild sheet", "origin": "datasheet" },
-    { "subject": "current_gain", "origin": "assumption" }
+    { "subject": "model values, from the typical curves of the Fairchild sheet", "origin": "fit" }
   ]
 }

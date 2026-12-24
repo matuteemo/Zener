@@ -64,13 +64,13 @@ From 0.1 to 100 mA the model is 0 to 17 mV below the typical curve [2]. Leakage 
 
 | Behavior | Real part | Model | Change |
 | :--- | :--- | :--- | :--- |
-| NPN gain at 0.1 mA against 10 mA | 0.45 on one maker's curve, almost flat on another's (Tc) [3] [4] | Flat | Restore the published low-current term: `BF=416.4 ISE=6.734e-15 NE=1.259` [23] |
+| NPN gain at 0.1 mA against 10 mA | 0.45 on one maker's curve, almost flat on another's (Tc) [3] [4] | Flat | Restore a low-current base leakage (`ISE`, `NE`), with our own fit [23] |
 | PNP gain, 0.1 to 10 mA | About 110 to 138 (Tc) [24] | 183 to 162, so 17 to 66 % high | Add the same kind of term and lower `BF` |
 | Emitter-base breakdown | Minimum 6 V NPN, 5 V PNP (G) [3] [24] | None | Diode from base to emitter with `BV` 6 or 5, plus a warning |
 | Collector-emitter breakdown | Minimum 40 V (G) [3] | None | Warning at 40 V |
 | Power | 625 mW, 200 °C/W [3] | Not computed | Warning |
 
-- With the restored term, the NPN gives 96/133/160/130/100 at 0.1/1/10/50/100 mA (SIM), inside every guaranteed limit. The published sheet prints `Ise=6.734` with no unit; reading it as femtoamperes is our inference.
+- With the restored term, the NPN gives 96/133/160/130/100 at 0.1/1/10/50/100 mA (SIM), inside every guaranteed limit.
 - `current_gain` would then stop being the gain that the user sees. The design document left the term out for that reason, so this reopens a decision.
 - The manufacturer models opened have no breakdown either. Importing them would not solve this.
 - Two sources explain the astable effect and place typical breakdown near 10 V [11] or between 5 and 10 V [25]. A patent says that it degrades the transistor [26]. The warning therefore matters as much as the frequency.

@@ -1,0 +1,101 @@
+--- a/src/Makefile.in
++++ b/src/Makefile.in
+@@ -771,9 +771,6 @@
+ 	spicelib/devices/hfet1/libhfet.la		\
+ 	spicelib/devices/hfet2/libhfet2.la		\
+ 	spicelib/devices/hicum2/libhicum2.la		\
+-	spicelib/devices/hisim2/libhisim2.la		\
+-	spicelib/devices/hisimhv1/libhisimhv1.la	\
+-	spicelib/devices/hisimhv2/libhisimhv2.la	\
+ 	spicelib/devices/jfet/libjfet.la		\
+ 	spicelib/devices/jfet2/libjfet2.la		\
+ 	spicelib/devices/ltra/libltra.la		\
+@@ -785,7 +782,6 @@
+ 	spicelib/devices/mos6/libmos6.la		\
+ 	spicelib/devices/mos9/libmos9.la		\
+ 	spicelib/devices/res/libres.la			\
+-	spicelib/devices/soi3/libsoi3.la		\
+ 	spicelib/devices/sw/libsw.la			\
+ 	spicelib/devices/txl/libtxl.la			\
+ 	spicelib/devices/tra/libtra.la			\
+--- a/src/spicelib/devices/dev.c
++++ b/src/spicelib/devices/dev.c
+@@ -99,9 +99,6 @@
+ #include "hfet1/hfetitf.h"
+ #include "hfet2/hfet2itf.h"
+ #include "hicum2/hicum2itf.h"
+-#include "hisim2/hsm2itf.h"
+-#include "hisimhv1/hsmhvitf.h"
+-#include "hisimhv2/hsmhv2itf.h"
+ #include "ind/inditf.h"
+ #include "isrc/isrcitf.h"
+ #include "jfet/jfetitf.h"
+@@ -116,7 +113,6 @@
+ #include "mos9/mos9itf.h"
+ #include "cpl/cplitf.h"
+ #include "res/resitf.h"
+-#include "soi3/soi3itf.h"
+ #include "sw/switf.h"
+ #include "tra/traitf.h"
+ #include "txl/txlitf.h"
+@@ -166,9 +162,6 @@
+     get_hfeta_info,
+     get_hfet2_info,
+     get_hicum_info,
+-    get_hsm2_info,
+-    get_hsmhv_info,
+-    get_hsmhv2_info,
+     get_ind_info,
+     get_mut_info,
+     get_isrc_info,
+@@ -183,7 +176,6 @@
+     get_mos6_info,
+     get_mos9_info,
+     get_res_info,
+-    get_soi3_info,
+     get_sw_info,
+     get_tra_info,
+     get_txl_info,
+@@ -284,9 +276,9 @@
+ 
+ 
+ #define DEVICES_USED {"asrc", "bjt", "vbic", "bsim1", "bsim2", "bsim3", "bsim3v32", "bsim3v2", "bsim3v1", "bsim4", "bsim4v5", "bsim4v6", "bsim4v7", \
+-                      "bsim4soi", "bsim3soipd", "bsim3soifd", "bsim3soidd", "hisim2", "hisimhv1", "hisimhv2", \
++                      "bsim4soi", "bsim3soipd", "bsim3soifd", "bsim3soidd", \
+                       "cap", "cccs", "ccvs", "csw", "dio", "hfet", "hfet2", "ind", "isrc", "jfet", "ltra", "mes", "mesa" ,"mos1", "mos2", "mos3", \
+-                      "mos6", "mos9", "res", "soi3", "sw", "tra", "urc", "vccs", "vcvs", "vsrc", "hicum2"}
++                      "mos6", "mos9", "res", "sw", "tra", "urc", "vccs", "vcvs", "vsrc", "hicum2"}
+ 
+ int load_dev(char *name) {
+   char *msg;
+--- a/src/spicelib/devices/Makefile.in
++++ b/src/spicelib/devices/Makefile.in
+@@ -388,8 +388,8 @@
+ SUBDIRS = asrc bjt bsim1 bsim2 bsim3 bsimsoi bsim4 bsim4v5 bsim4v6 \
+ 	bsim4v7 bsim3v0 bsim3v1 bsim3v32 bsim3soi_pd bsim3soi_fd \
+ 	bsim3soi_dd cap cccs ccvs cpl csw dio ind isrc hfet1 hfet2 \
+-	hicum2 hisim2 hisimhv1 hisimhv2 jfet jfet2 ltra mes mesa mos1 \
+-	mos2 mos3 mos6 mos9 res soi3 sw tra txl urc vbic vccs vcvs \
++	hicum2 jfet jfet2 ltra mes mesa mos1 \
++	mos2 mos3 mos6 mos9 res sw tra txl urc vbic vccs vcvs \
+ 	vdmos vsrc $(am__append_1) $(am__append_2)
+ DIST_SUBDIRS = \
+ 	asrc	\
+@@ -419,9 +419,6 @@
+ 	hfet1	\
+ 	hfet2	\
+ 	hicum2	\
+-	hisim2	\
+-	hisimhv1	\
+-	hisimhv2	\
+ 	jfet	\
+ 	jfet2	\
+ 	ltra	\
+@@ -434,7 +431,6 @@
+ 	mos9	\
+ 	ndev	\
+ 	res	\
+-	soi3	\
+ 	sw	\
+ 	tra	\
+ 	txl	\

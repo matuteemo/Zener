@@ -11,7 +11,7 @@ def op(ref,p,n,o,vp,vn,ro=100):
     f"R{ref}pp {ref}_p 0 '1e5/(6.283185307*1e6*1e-9)'",f"C{ref}pp {ref}_p 0 1e-9",
     f"B{ref}l {ref}_p 0 I=5e5*1e-6*(max(V({ref}_p)-V({vp}),0)-max(V({vn})-V({ref}_p),0))",
     f"B{ref}o {ref}_o 0 V=min(max(V({ref}_p),V({vn})),max(V({vp}),V({vn})))",f"R{ref}o {ref}_o {ref}_k {ro}",f"V{ref}s {ref}_k {o} 0"]
-QN=".model QN NPN(IS=6.734e-15 BF=200 VAF=74.03 IKF=0.06678 RB=10 RC=1 BR=0.7371 CJE=4.493e-12 MJE=0.2593 CJC=3.638e-12 MJC=0.3085 TF=3.012e-10 TR=2.395e-7)"
+QN=".model QN NPN(IS=5.5e-15 BF=220 VAF=120 IKF=0.23 RB=8.4 RC=0.7 BR=2.4 CJE=4.5e-12 MJE=0.23 CJC=3.5e-12 MJC=0.24 TF=2.5e-10 TR=7.7e-8)"
 def tail(d,k,t0): return [v for t,v in zip(d["time"],d[k]) if t>=t0]
 print("astable vs supply, without and with 7 V base-emitter breakdown")
 for v in(5,9,12):

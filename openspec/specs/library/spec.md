@@ -153,9 +153,9 @@ The diode SHALL conduct from anode to cathode, and block in the other direction 
 - **WHEN** a 5 V source feeds the diode through 1 kOhm
 - **THEN** the diode has between 0.6 V and 0.7 V
 
-#### Scenario: Diode equation
-- **WHEN** the diode carries 1 uA, 1 mA and 100 mA
-- **THEN** its voltage is 0.268 V, 0.609 V and 0.900 V, within 1 %: the value of the diode equation plus the drop of its series resistance
+#### Scenario: Diode curve
+- **WHEN** the default diode carries 1 uA, 1 mA and 100 mA
+- **THEN** its voltage is 0.275 V, 0.618 V and 0.915 V, within 1 %: the typical curve of its data sheet
 
 #### Scenario: Ideal diode
 - **WHEN** a diode with an emission coefficient of 0.05 and a series resistance of 1 mOhm rectifies a sine of 5 V and 50 Hz on 1 kOhm
@@ -172,12 +172,20 @@ The diode SHALL conduct from anode to cathode, and block in the other direction 
 ### Requirement: Transistors
 The bipolar transistors and the MOSFETs SHALL amplify and switch. The threshold voltage SHALL be a value above zero for both types of MOSFET.
 
-#### Scenario: Current gain
-- **WHEN** a default NPN works in its active region with 5 V on its collector and base currents of 5 uA and 500 uA
-- **THEN** its collector current is 209 and 116 times its base current, within 2 %: the Early effect raises the first and the knee current lowers the second
+#### Scenario: NPN curves
+- **WHEN** a default NPN works with 5 V on its collector and about 1 mA, 10 mA and 100 mA of collector current
+- **THEN** its current gain is 230 and 222 within 3 %, and 160 within 5 %, and its base voltage is 0.67 V, 0.73 V and 0.80 V within 10 mV: the typical curves of its data sheet
+
+#### Scenario: PNP curves
+- **WHEN** a default PNP works with 1 V between its emitter and its collector and about 0.1 mA, 1 mA and 10 mA of collector current
+- **THEN** its current gain is 110 within 5 %, and 126 and 138 within 3 %, and its base voltage is 0.60 V, 0.66 V and 0.725 V within 10 mV: the base leakage lowers the gain at low current, as in the typical curves of its data sheet
+
+#### Scenario: Origin of the model values
+- **WHEN** the sources of the diode, the NPN or the PNP are read
+- **THEN** the origin of its model values is a fit made for Zener, not the model of a manufacturer
 
 #### Scenario: Ideal current gain
-- **WHEN** an NPN or a PNP has an Early voltage of 1 GV and a knee current of 1 kA
+- **WHEN** an NPN or a PNP has an Early voltage of 1 GV and a knee current of 1 kA, and the PNP has a leakage current of 1e-30 A
 - **THEN** its collector current is its current gain multiplied by its base current, within 1 %, for base currents from 5 uA to 500 uA
 
 #### Scenario: Common-emitter amplifier

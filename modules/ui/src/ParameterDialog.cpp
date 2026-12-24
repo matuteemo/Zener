@@ -48,6 +48,7 @@ QString labelOf(std::string_view parameter)
         {"input_offset_voltage", "Input offset voltage (V)"},
         {"input_resistance", "Input resistance (Ω)"},
         {"knee_current", "Knee current (A)"},
+        {"leakage_current", "Base leakage current (A)"},
         {"leakage_resistance", "Leakage resistance (Ω)"},
         {"low_time", "Low time (s)"},
         {"low_voltage", "Low voltage (V)"},
