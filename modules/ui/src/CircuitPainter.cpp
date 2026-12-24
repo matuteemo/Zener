@@ -21,11 +21,14 @@ constexpr QColor gridColor(0xc4, 0xc3, 0xbb);
 constexpr QColor symbolColor(0x2f, 0x34, 0x3b);
 constexpr QColor previewColor(0x9a, 0xa0, 0xa8);
 constexpr QColor selectionColor(0xa9, 0xcd, 0xf2);
+constexpr QColor overloadOutlineColor(0xb8, 0x4a, 0x32);
+constexpr QColor overloadBadgeColor(0xd8, 0x9a, 0x2b);
 constexpr QColor boxColor(0x3b, 0x7d, 0xc4);
 constexpr int boxOpacity = 40;
 constexpr double wireWidth = 3;
 constexpr double selectedWireWidth = 11;
 constexpr QMarginsF selectionMargins(5, 5, 5, 5);
+constexpr QMarginsF overloadMargins(4, 4, 4, 4);
 constexpr double selectionRadius = 5;
 constexpr double zoomOfSparseGrid = 0.5;
 constexpr int pitchesOfSparseGrid = 5;
@@ -99,6 +102,39 @@ void CircuitPainter::drawCircuit(const contracts::Circuit& circuit, const contra
     }
     for (const auto& junction : findJunctions(circuit, nets)) {
         drawJunction(junction, colors.at(junction.net));
+    }
+}
+
+void CircuitPainter::drawOverloads(const contracts::Circuit& circuit, const std::vector<session::Overload>& overloads)
+{
+    if (overloads.empty()) {
+        return;
+    }
+    std::set<std::string_view> overloaded;
+    for (const auto& overload : overloads) {
+        overloaded.insert(overload.componentId);
+    }
+    for (const auto& component : circuit.components) {
+        if (!overloaded.contains(component.id)) {
+            continue;
+        }
+        const auto bounds = areaOf(component).marginsAdded(overloadMargins);
+        painter.save();
+        painter.setPen(QPen(overloadOutlineColor, 2.0, Qt::DashLine, Qt::RoundCap, Qt::RoundJoin));
+        painter.setBrush(Qt::NoBrush);
+        painter.drawRoundedRect(bounds, selectionRadius, selectionRadius);
+        const QPointF badgeCenter(bounds.right() + 4.0, bounds.top() - 4.0);
+        const QPolygonF triangle{badgeCenter + QPointF(0.0, -9.0), badgeCenter + QPointF(-9.0, 7.0),
+                                 badgeCenter + QPointF(9.0, 7.0)};
+        painter.setPen(penOf(symbolColor, 1.5));
+        painter.setBrush(overloadBadgeColor);
+        painter.drawPolygon(triangle);
+        auto font = painter.font();
+        font.setBold(true);
+        font.setPixelSize(11);
+        painter.setFont(font);
+        painter.drawText(QRectF(badgeCenter.x() - 6.0, badgeCenter.y() - 5.0, 12.0, 12.0), Qt::AlignCenter, "!");
+        painter.restore();
     }
 }
 

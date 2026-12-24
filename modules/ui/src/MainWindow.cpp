@@ -1,5 +1,6 @@
 #include <zener/ui/MainWindow.hpp>
 
+#include "OverloadText.hpp"
 #include "SignalChoices.hpp"
 
 #include <zener/ui/ComponentLibraryPanel.hpp>
@@ -21,6 +22,7 @@
 #include <QSettings>
 #include <QSignalBlocker>
 #include <QStatusBar>
+#include <QStringList>
 #include <QTimer>
 #include <QToolBar>
 #include <QVBoxLayout>
@@ -28,6 +30,7 @@
 #include <algorithm>
 #include <chrono>
 #include <iterator>
+#include <set>
 #include <utility>
 
 namespace zener::ui {
@@ -98,6 +101,7 @@ MainWindow::MainWindow(session::ISession& session, QWidget* parent)
     , comparisonSelector(new QComboBox(this))
     , stateLabel(new QLabel(this))
     , speedLabel(new QLabel(this))
+    , overloadLabel(new QLabel(this))
     , errorLabel(new QLabel(this))
 {
     setWindowTitle("Zener");
@@ -117,6 +121,9 @@ MainWindow::MainWindow(session::ISession& session, QWidget* parent)
         } else if (event == session::Event::SpectrumReady) {
             refreshInstrumentSpectra();
             return;
+        } else if (event == session::Event::OverloadsChanged) {
+            showOverloads();
+            return;
         }
         showSimulation();
     });
@@ -126,6 +133,12 @@ MainWindow::MainWindow(session::ISession& session, QWidget* parent)
     frames->setTimerType(Qt::PreciseTimer);
     connect(frames, &QTimer::timeout, this, &MainWindow::tick);
     frames->start(framePeriod);
+}
+
+MainWindow::MainWindow(session::ISession& session, const contracts::IComponentResolver& library, QWidget* parent)
+    : MainWindow(session, parent)
+{
+    usedLibrary = &library;
 }
 
 MainWindow::~MainWindow() = default;
@@ -170,6 +183,11 @@ QString MainWindow::speedText() const
 QString MainWindow::errorText() const
 {
     return errorLabel->text();
+}
+
+QString MainWindow::overloadText() const
+{
+    return overloadLabel->text();
 }
 
 void MainWindow::addLibraryPanel()
@@ -241,10 +259,12 @@ void MainWindow::openHelp()
 
 void MainWindow::addStatusLabels()
 {
+    overloadLabel->setStyleSheet("color: #b4533c; font-weight: 600;");
     errorLabel->setStyleSheet("color: #b4533c");
     errorLabel->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
     statusBar()->addWidget(stateLabel);
     statusBar()->addWidget(speedLabel);
+    statusBar()->addWidget(overloadLabel);
     statusBar()->addWidget(errorLabel, 1);
 }
 
@@ -305,9 +325,11 @@ void MainWindow::edit(const std::string& componentId)
     if (component == shown.end()) {
         return;
     }
-    ParameterDialog dialog(*component, this);
-    dialog.exec();
-    if (const auto command = dialog.command()) {
+    const auto descriptor = usedLibrary != nullptr ? usedLibrary->resolve(component->library_id) : std::nullopt;
+    auto dialog = descriptor ? std::make_unique<ParameterDialog>(*component, *descriptor, this)
+                             : std::make_unique<ParameterDialog>(*component, this);
+    dialog->exec();
+    if (const auto command = dialog->command()) {
         execute(*command);
     }
 }
@@ -317,6 +339,7 @@ void MainWindow::showCircuit()
     canvas->setCircuit(usedSession.circuit(), usedSession.nets());
     showChoices();
     syncInstrumentPanels();
+    showOverloads();
 }
 
 void MainWindow::showChoices()
@@ -375,8 +398,35 @@ void MainWindow::showSimulation()
     errorLabel->setText(reportedError.isEmpty() ? QString::fromStdString(view.lastError) : reportedError);
     errorLabel->setToolTip(errorLabel->text());
     canvas->setSimulation(view);
+    showOverloads();
     showSamples();
     refreshInstruments();
+}
+
+void MainWindow::showOverloads()
+{
+    const auto overloads = usedSession.overloads();
+    canvas->setOverloads(overloads);
+    const auto components = usedSession.circuit().components;
+    QStringList details;
+    std::set<std::string> affected;
+    for (const auto& overload : overloads) {
+        const auto found = std::ranges::find(components, overload.componentId, &contracts::Component::id);
+        if (found == components.end()) {
+            continue;
+        }
+        affected.insert(found->id);
+        details.append(QString::fromStdString(found->reference) + ": " + formatOverload(overload));
+    }
+    if (details.isEmpty()) {
+        overloadLabel->clear();
+        overloadLabel->setToolTip({});
+        return;
+    }
+    overloadLabel->setText(affected.size() == 1
+                               ? details.front()
+                               : QString::number(affected.size()) + " components exceeded maximum ratings");
+    overloadLabel->setToolTip(details.join('\n'));
 }
 
 void MainWindow::syncInstrumentPanels()

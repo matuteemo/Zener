@@ -24,6 +24,7 @@ add_library(ui STATIC
     src/NetColors.cpp
     src/OscilloscopePanel.cpp
     src/OscilloscopeScreen.cpp
+    src/OverloadText.cpp
     src/ParameterDialog.cpp
     src/ReferenceText.cpp
     src/References.cpp
@@ -52,13 +53,13 @@ zener_add_gtest(WiringCanvasTests
         tests/WiringCanvasSimulationTests.cpp
         tests/WiringCanvasTests.cpp
         tests/WiringCanvasViewTests.cpp
-    LIBRARIES ui
+    LIBRARIES ui GTest::gmock
     ENVIRONMENT QT_QPA_PLATFORM=offscreen DISPLAY= WAYLAND_DISPLAY=)
 qt_import_plugins(WiringCanvasTests INCLUDE Qt6::QOffscreenIntegrationPlugin)
 
 zener_add_gtest(ParameterDialogTests
     SOURCES tests/ParameterDialogTests.cpp
-    LIBRARIES ui
+    LIBRARIES ui GTest::gmock
     ENVIRONMENT QT_QPA_PLATFORM=offscreen DISPLAY= WAYLAND_DISPLAY=)
 qt_import_plugins(ParameterDialogTests INCLUDE Qt6::QOffscreenIntegrationPlugin)
 

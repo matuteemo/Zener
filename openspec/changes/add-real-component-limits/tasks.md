@@ -38,9 +38,9 @@
 
 ## 6. Interface (`@antigravity`)
 
-- [ ] 6.1 Write the tests of the symbols, panel entries, labels, part data and overload marks, with the changes to `ShippedComponentCanvasTests` and `ComponentMenuTests`; verify that they build and fail under `debug`
-- [ ] 6.2 Stop until `@developer` approves the tests of 6.1, and record it in the card
-- [ ] 6.3 Implement them; verify that `debug` passes and that `@claude` finds no violation of the module boundaries
+- [x] 6.1 Write the tests of the symbols, panel entries, labels, part data and overload marks, with the changes to `ShippedComponentCanvasTests` and `ComponentMenuTests`; verify that they build and fail under `debug`
+- [x] 6.2 Stop until `@developer` approves the tests of 6.1, and record it in the card
+- [x] 6.3 Implement them; verify that `debug` passes and that `@claude` finds no violation of the module boundaries
 
 ## 7. Integration
 

@@ -32,6 +32,7 @@ public:
     void drawSelection(const contracts::Circuit& circuit, const std::set<std::string>& selected);
     void drawCircuit(const contracts::Circuit& circuit, const contracts::CircuitNets& nets,
                      const session::SimulationView& simulation);
+    void drawOverloads(const contracts::Circuit& circuit, const std::vector<session::Overload>& overloads);
     void drawComponentPreview(std::string_view libraryId, contracts::Point position, std::int64_t rotation);
     void drawWirePreview(const std::vector<contracts::Point>& points);
     void drawMovementPreview(const contracts::Circuit& circuit, const std::set<std::string>& moved,

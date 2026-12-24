@@ -85,7 +85,7 @@ int main(int argumentCount, char** arguments)
         }
     });
 
-    zener::ui::MainWindow window(session);
+    zener::ui::MainWindow window(session, *library);
     window.resize(1200, 800);
     QSettings settings;
     window.restoreLayoutState(settings);

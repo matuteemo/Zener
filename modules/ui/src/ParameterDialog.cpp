@@ -1,12 +1,17 @@
 #include <zener/ui/ParameterDialog.hpp>
 
+#include "EngineeringText.hpp"
+#include "OverloadText.hpp"
+
 #include <QDialogButtonBox>
 #include <QFormLayout>
+#include <QLabel>
 #include <QLineEdit>
 #include <QLocale>
 #include <QPushButton>
 #include <QRegularExpression>
 #include <QRegularExpressionValidator>
+#include <QStringList>
 
 #include <algorithm>
 #include <cmath>
@@ -48,6 +53,18 @@ QString labelOf(std::string_view parameter)
         {"low_voltage", "Low voltage (V)"},
         {"offset", "Offset (V)"},
         {"output_resistance", "Output resistance (Ω)"},
+        {"power_rating", "Power rating (W)"},
+        {"voltage_rating", "Voltage rating (V)"},
+        {"emitter_base_breakdown", "Emitter-base breakdown voltage (V)"},
+        {"source_drop", "Output source drop (V)"},
+        {"sink_drop", "Output sink drop (V)"},
+        {"source_current", "Output source current (A)"},
+        {"sink_current", "Output sink current (A)"},
+        {"quiescent_current", "Quiescent current (A)"},
+        {"gain_bandwidth", "Gain-bandwidth product (Hz)"},
+        {"output_bandwidth", "Output bandwidth (Hz)"},
+        {"output_current", "Output current (A)"},
+        {"output_offset_voltage", "Output offset voltage (V)"},
         {"slew_rate", "Slew rate (V/s)"},
         {"threshold_voltage", "Threshold voltage (V)"},
         {"transconductance", "Transconductance (A/V²)"},
@@ -55,6 +72,46 @@ QString labelOf(std::string_view parameter)
     const auto label = labels.find(parameter);
     return label == labels.end() ? QString::fromUtf8(parameter.data(), static_cast<qsizetype>(parameter.size()))
                                  : label->second;
+}
+
+QString formatPart(const contracts::Part& part)
+{
+    return QString::fromStdString(part.number + " — " + part.manufacturer + " (" + part.package + ")");
+}
+
+std::optional<double> limitMaximum(const contracts::Limit& limit, const contracts::Component& component,
+                                   const contracts::ComponentDescriptor& descriptor)
+{
+    if (limit.maximum) {
+        return limit.maximum;
+    }
+    if (limit.maximum_parameter) {
+        if (const auto found = component.parameters.find(*limit.maximum_parameter);
+            found != component.parameters.end()) {
+            return found->second;
+        }
+        if (const auto found = descriptor.parameters.find(*limit.maximum_parameter);
+            found != descriptor.parameters.end()) {
+            return found->second;
+        }
+    }
+    return std::nullopt;
+}
+
+QString formatRatings(const contracts::Component& component, const contracts::ComponentDescriptor& descriptor)
+{
+    if (!descriptor.limits || descriptor.limits->empty()) {
+        return "No ratings";
+    }
+    QStringList lines;
+    for (const auto& limit : *descriptor.limits) {
+        const auto maximum = limitMaximum(limit, component, descriptor);
+        if (!maximum) {
+            continue;
+        }
+        lines.append(formatLimitName(limit.name) + ": " + engineeringText(*maximum, unitOfQuantity(limit.quantity)));
+    }
+    return lines.isEmpty() ? "No ratings" : lines.join('\n');
 }
 
 std::optional<double> valueOf(const QLineEdit& field)
@@ -73,8 +130,34 @@ ParameterDialog::ParameterDialog(const contracts::Component& component, QWidget*
     , original(component.parameters)
     , referenceField(new QLineEdit(QString::fromStdString(component.reference)))
 {
+    buildForm(component, nullptr);
+}
+
+ParameterDialog::ParameterDialog(const contracts::Component& component, const contracts::ComponentDescriptor& descriptor,
+                                 QWidget* parent)
+    : QDialog(parent)
+    , componentId(component.id)
+    , originalReference(component.reference)
+    , original(component.parameters)
+    , referenceField(new QLineEdit(QString::fromStdString(component.reference)))
+{
+    buildForm(component, &descriptor);
+}
+
+void ParameterDialog::buildForm(const contracts::Component& component, const contracts::ComponentDescriptor* descriptor)
+{
     setWindowTitle(QString::fromStdString(component.reference));
     auto* form = new QFormLayout(this);
+    if (descriptor != nullptr) {
+        if (descriptor->part) {
+            auto* partLabel = new QLabel(formatPart(*descriptor->part), this);
+            partLabel->setObjectName("part_label");
+            form->addRow("Part", partLabel);
+        }
+        auto* ratingsLabel = new QLabel(formatRatings(component, *descriptor), this);
+        ratingsLabel->setObjectName("ratings_label");
+        form->addRow("Ratings", ratingsLabel);
+    }
     referenceField->setObjectName("reference");
     referenceField->setAccessibleName("Reference");
     referenceField->setValidator(

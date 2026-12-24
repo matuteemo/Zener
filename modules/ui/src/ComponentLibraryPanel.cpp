@@ -45,11 +45,17 @@ const std::vector<ComponentCategory>& componentCategories()
         {"Semiconductors",
          {{"Diode", "diode"},
           {"LED", "led"},
+          {"Red LED", "led_red"},
+          {"Yellow LED", "led_yellow"},
+          {"Green LED", "led_green"},
+          {"Blue LED", "led_blue"},
+          {"White LED", "led_white"},
           {"NPN transistor", "npn"},
           {"PNP transistor", "pnp"},
           {"N-channel MOSFET", "nmos"},
           {"P-channel MOSFET", "pmos"},
-          {"Operational amplifier", "op_amp"}}},
+          {"Operational amplifier", "op_amp"},
+          {"Instrumentation amplifier", "instrumentation_amplifier"}}},
         {"Instruments", {{"Oscilloscope", "oscilloscope"}, {"Multimeter", "multimeter"}}}};
     return categories;
 }

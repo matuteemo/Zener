@@ -7,6 +7,7 @@
 #include <QOpenGLWidget>
 #include <QPointF>
 #include <QRectF>
+#include <QString>
 #include <QTransform>
 
 #include <cstdint>
@@ -32,6 +33,8 @@ public:
 
     void setCircuit(contracts::Circuit circuit, contracts::CircuitNets nets);
     void setSimulation(session::SimulationView simulation);
+    void setOverloads(std::vector<session::Overload> overloads);
+    QString overloadText(const std::string& componentId) const;
     void startPlacement(std::string libraryId);
     std::set<std::string> selection() const;
     void draw(QPainter& painter) const;
@@ -115,6 +118,7 @@ private:
     contracts::Circuit shownCircuit;
     contracts::CircuitNets shownNets;
     session::SimulationView shownSimulation;
+    std::vector<session::Overload> shownOverloads;
     std::optional<Placement> placement;
     std::optional<DragPreview> dragPreview;
     std::vector<contracts::Point> wirePoints;
