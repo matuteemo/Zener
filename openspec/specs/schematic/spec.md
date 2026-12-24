@@ -87,15 +87,19 @@ The compiler SHALL turn a circuit and a component resolver into a netlist for a 
 - **THEN** the LED current is within 1 % of 12.75 mA
 
 ### Requirement: Live analysis settings
-The netlist SHALL request a transient of 1000000 s with a maximum step of 20 us, or a smaller one when it is requested, and SHALL NOT make the simulator accumulate its history in memory. It SHALL use an integration method that does not add an oscillation that the circuit does not have.
+The netlist SHALL request a transient of 1000000 s with a maximum step of 20 us, or a smaller one when it is requested, and SHALL NOT make the simulator accumulate its history in memory. It SHALL use an integration method that does not add an oscillation that the circuit does not have, and tolerances that keep the decay of a resonance up to 20 kHz within 5 %. Accuracy goes before speed: a circuit with fast signals can run slower than real time.
 
 #### Scenario: Analysis line
 - **WHEN** a circuit is compiled
-- **THEN** the netlist contains `.tran 20u 1e6 0 20u`, `.save none` and `.options method=gear`
+- **THEN** the netlist contains `.tran 20u 1e6 0 20u`, `.save none` and `.options method=gear reltol=1e-5`
 
 #### Scenario: Smaller step
 - **WHEN** a circuit is compiled with a maximum step of 5 us
 - **THEN** no step of its simulation is longer than 5 us
+
+#### Scenario: Resonance
+- **WHEN** a pulse excites a series circuit of 10 Ohm and 10 mH that resonates at 3 kHz, 10 kHz or 20 kHz
+- **THEN** its oscillation falls to 0.607 of its value in 1 ms, within 5 %
 
 #### Scenario: Coil switched off
 - **WHEN** a switch cuts the current of a coil of 0.1 H in series with 100 Ohm, without a diode

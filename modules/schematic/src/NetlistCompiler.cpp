@@ -180,7 +180,7 @@ std::vector<std::string> compileNetlist(const contracts::Circuit& circuit,
     for (const auto net : groundUnconnectedPins(components, resolver)) {
         nodes[net] = "0";
     }
-    std::vector<std::string> netlist{"Zener", ".save none", ".options method=gear"};
+    std::vector<std::string> netlist{"Zener", ".save none", ".options method=gear reltol=1e-5"};
     for (const auto& component : components) {
         const auto lines = writeModel(component, nodes, resolver);
         netlist.insert(netlist.end(), lines.begin(), lines.end());
