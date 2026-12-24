@@ -17,6 +17,7 @@ using namespace std::chrono_literals;
 
 using zener::contracts::FullSignal;
 using zener::contracts::FullStream;
+using zener::contracts::Sample;
 using zener::sim::defaultRingCapacity;
 using zener::sim::SimClient;
 using zener::sim::SpiceSimulator;
@@ -126,6 +127,15 @@ TEST_F(ReducedChannelTests, UnknownFullChannelIsReportedAndTheRunContinues)
     EXPECT_FALSE(collect(client, 0.05).empty());
 }
 
+double longestGap(const std::vector<Sample>& samples)
+{
+    double longest = 0.0;
+    for (std::size_t index = 1; index < samples.size(); ++index) {
+        longest = std::max(longest, samples[index].time - samples[index - 1].time);
+    }
+    return longest;
+}
+
 class FullStreamTests : public ::testing::Test {
 protected:
     FullStream advanceFor(std::chrono::milliseconds duration)
@@ -160,6 +170,22 @@ TEST_F(FullStreamTests, ChosenVoltageAndCurrentArriveWithEveryStep)
     EXPECT_EQ(stream.samples.size(), 2U);
     EXPECT_GT(stream.samples.at(voltage).size(), 5000U);
     EXPECT_EQ(stream.samples.at(voltage).size(), stream.samples.at(current).size());
+}
+
+TEST_F(FullStreamTests, SignalChosenDuringTheRunArrivesOnlyWithEveryStep)
+{
+    const FullSignal chosen{.name = "n2", .isCurrent = false};
+    simulator.setFullSignals({{.name = "n1", .isCurrent = false}});
+    simulator.start(chain(3));
+    ASSERT_FALSE(advanceFor(300ms).samples.empty());
+
+    std::this_thread::sleep_for(100ms);
+    simulator.setFullSignals({chosen});
+    const auto stream = advanceFor(500ms);
+
+    ASSERT_TRUE(stream.samples.contains(chosen));
+    EXPECT_GT(stream.samples.at(chosen).size(), 1000U);
+    EXPECT_LT(longestGap(stream.samples.at(chosen)), 1e-3);
 }
 
 TEST_F(FullStreamTests, NumberedNodeIsFoundByItsName)

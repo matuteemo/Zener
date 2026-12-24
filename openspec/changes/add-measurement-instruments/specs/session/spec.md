@@ -43,7 +43,7 @@ The settings SHALL be able to choose the net of a pin or the current of a compon
 
 #### Scenario: Chosen during a run
 - **WHEN** the source of a channel changes during a run
-- **THEN** the channel captures the new signal without restarting the simulation
+- **THEN** the channel captures the new signal without restarting the simulation, and only from the moment when every step arrives
 
 #### Scenario: Source that cannot be measured
 - **WHEN** a command chooses a component or a pin that does not exist, the current of a component that measures none, a current for the voltage function, a voltage for the current function, or any source for the resistance function

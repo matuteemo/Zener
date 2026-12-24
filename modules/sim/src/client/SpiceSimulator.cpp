@@ -21,6 +21,7 @@ constexpr std::string_view currentSuffix{"#branch"};
 constexpr double bucketSeconds = 0.01;
 constexpr double historySeconds = 5.0;
 constexpr std::size_t historyLimit = 500;
+constexpr double longestFullGap = bucketSeconds / 2.0;
 
 std::string branchOf(std::string_view source)
 {
@@ -141,8 +142,10 @@ void SpiceSimulator::advance()
         const auto chosen = fullSignalsById();
         for (const auto& received : samples) {
             const contracts::Sample sample{.time = received.simTimeSeconds, .value = received.value};
-            record(sample, histories[received.channelId]);
-            if (const auto signal = chosen.find(received.channelId); signal != chosen.end()) {
+            auto& history = histories[received.channelId];
+            const bool isReduced = !history.empty() && sample.time - history.back().time > longestFullGap;
+            record(sample, history);
+            if (const auto signal = chosen.find(received.channelId); signal != chosen.end() && !isReduced) {
                 stream.samples[signal->second].push_back(sample);
             }
         }
