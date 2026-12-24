@@ -1,6 +1,8 @@
-# UI — Canvas
+# ui/canvas Specification
 
-Back to [ui Specification](spec.md).
+## Purpose
+
+Draws the circuit on a grid and lets the user place components, draw wires, and select, move, detach and delete elements with the mouse and the keyboard. The rest of the window is in [ui](../spec.md).
 
 ## Requirements
 

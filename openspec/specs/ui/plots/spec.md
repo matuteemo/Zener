@@ -1,6 +1,8 @@
-# UI — Plots
+# ui/plots Specification
 
-Back to [ui Specification](spec.md).
+## Purpose
+
+Plots the signals of a simulation against time and lets the user choose which ones to show and compare. The rest of the window is in [ui](../spec.md).
 
 ## Requirements
 

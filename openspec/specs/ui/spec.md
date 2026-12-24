@@ -6,12 +6,12 @@ Shows the circuit on a canvas where the user places components, draws wires and 
 
 ## Related Sections
 
-To keep every document concise and under 500 lines, detailed requirements are organized into linked section files:
+To keep every document concise and under 500 lines, detailed requirements are organized into linked specs, one folder for each section:
 
-- [Canvas](canvas.md) — Command emission, grid snapping, placement, wire drawing, display, net colors, junctions, selection, view navigation, moving and deletion.
-- [Components and editing](components-and-editing.md) — Component symbols, parameter and reference editing, switches, LEDs, push buttons and potentiometers.
-- [Plots](plots.md) — Signal graph rendering, engineering units and signal comparison selector.
-- [Instruments](instruments.md) — Oscilloscope and multimeter panels, cursors and spectrum display.
+- [Canvas](canvas/spec.md) — Command emission, grid snapping, placement, wire drawing, display, net colors, junctions, selection, view navigation, moving and deletion.
+- [Components and editing](components-and-editing/spec.md) — Component symbols, parameter and reference editing, switches, LEDs, push buttons and potentiometers.
+- [Plots](plots/spec.md) — Signal graph rendering, engineering units and signal comparison selector.
+- [Instruments](instruments/spec.md) — Oscilloscope and multimeter panels, cursors and spectrum display.
 
 ## Requirements
 

@@ -1,6 +1,8 @@
-# UI — Instruments
+# ui/instruments Specification
 
-Back to [ui Specification](spec.md).
+## Purpose
+
+Shows the panels of the oscilloscope and the multimeter, with their settings, readings, cursors and spectrum. The rest of the window is in [ui](../spec.md).
 
 ## Requirements
 
