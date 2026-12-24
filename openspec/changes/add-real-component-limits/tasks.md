@@ -45,7 +45,7 @@
 ## 7. Integration
 
 - [ ] 7.1 Run the presets `debug`, `release`, `headless`, `asan` and `tsan`, and build by hand in `zener` an overloaded resistor, a coil without a diode, an LM358 at 12 V and an AD620 with a bridge; record the results in the card
-- [ ] 7.2 Open the pull request to `develop` and leave the audit note in `docs/sync/`; verify that the note links the pull request
+- [x] 7.2 Open the pull request to `develop` and leave the audit note in `docs/sync/`; verify that the note links the pull request
 
 ## Workflow follow-up
 
