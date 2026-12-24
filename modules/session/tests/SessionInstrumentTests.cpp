@@ -222,6 +222,21 @@ TEST_F(SessionInstrumentTests, StoppedSimulationHasNoReadings)
     EXPECT_EQ(session->multimeterReading(uuid(multimeter))->state, instruments::ReadingState::NoSignal);
 }
 
+TEST_F(SessionInstrumentTests, SimulationThatFailsInACommandHasNoReadings)
+{
+    ASSERT_NO_FATAL_FAILURE(reach(SimulationState::Running));
+    deliver(firstChannel, sineSteps(1.0, 1000.0, 0.1));
+    deliver(meterVoltage, sineSteps(1.0, 1000.0, 0.3));
+    ASSERT_EQ(session->multimeterReading(uuid(multimeter))->state, instruments::ReadingState::Valid);
+    simulator.outcomeOfNextCall = SimulationState::Failed;
+
+    session->execute(contracts::PauseSimulation{});
+
+    ASSERT_EQ(session->simulation().state, SimulationState::Failed);
+    EXPECT_FALSE(session->oscilloscopeView(uuid(oscilloscope), 100)->channels[0].metrics.has_value());
+    EXPECT_EQ(session->multimeterReading(uuid(multimeter))->state, instruments::ReadingState::NoSignal);
+}
+
 TEST_F(SessionInstrumentTests, PausedSimulationKeepsTheCapture)
 {
     ASSERT_NO_FATAL_FAILURE(reach(SimulationState::Running));

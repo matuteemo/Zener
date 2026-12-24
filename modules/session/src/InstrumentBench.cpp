@@ -17,6 +17,7 @@ namespace {
 using contracts::Component;
 using contracts::FullSignal;
 using contracts::FullStream;
+using contracts::SimulationState;
 using instruments::MeterInput;
 
 using Trace = std::vector<contracts::Sample>;
@@ -284,23 +285,33 @@ void InstrumentBench::requestSpectra()
     }
 }
 
+template <typename Instruments>
+const typename Instruments::mapped_type* InstrumentBench::findActive(const Instruments& placed,
+                                                                     const std::string& id) const
+{
+    const auto state = simulator.state();
+    const bool isActive = state == SimulationState::Running || state == SimulationState::Paused;
+    const auto found = placed.find(id);
+    return isActive && found != placed.end() ? &found->second : nullptr;
+}
+
 instruments::OscilloscopeView InstrumentBench::view(const Component& component, std::size_t columns) const
 {
-    const auto found = oscilloscopes.find(component.id);
-    return found == oscilloscopes.end() ? instruments::Oscilloscope{*oscilloscopeSettings(component)}.view(columns)
-                                        : found->second.device.view(columns);
+    const auto* found = findActive(oscilloscopes, component.id);
+    return found == nullptr ? instruments::Oscilloscope{*oscilloscopeSettings(component)}.view(columns)
+                            : found->device.view(columns);
 }
 
 ChannelSpectra InstrumentBench::spectra(const Component& component) const
 {
-    const auto found = oscilloscopes.find(component.id);
-    return found == oscilloscopes.end() ? ChannelSpectra{} : found->second.spectra;
+    const auto* found = findActive(oscilloscopes, component.id);
+    return found == nullptr ? ChannelSpectra{} : found->spectra;
 }
 
 instruments::MultimeterReading InstrumentBench::reading(const Component& component) const
 {
-    const auto found = multimeters.find(component.id);
-    return found == multimeters.end() ? instruments::MultimeterReading{} : found->second.device.reading();
+    const auto* found = findActive(multimeters, component.id);
+    return found == nullptr ? instruments::MultimeterReading{} : found->device.reading();
 }
 
 }

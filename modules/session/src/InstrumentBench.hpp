@@ -65,6 +65,8 @@ private:
     void distribute(const contracts::FullStream& stream);
     bool publishSpectra();
     void requestSpectra();
+    template <typename Instruments>
+    const typename Instruments::mapped_type* findActive(const Instruments& placed, const std::string& id) const;
 
     const contracts::IComponentResolver& resolver;
     contracts::ISimulator& simulator;
