@@ -26,7 +26,7 @@ Bring the simulated parts closer to real ones, and warn the user when a circuit 
 * *(empty)*
 
 ### In Progress
-* [TASK-026](../../tasks/sprint-05-real-component-limits/TASK-026-real-component-limits.md) — Add real component limits and overload warnings | owner: `claude`, then `antigravity` | status: `in-progress` (2026-12-24, @claude)
+* *(empty)*
 
 ### Audit
 * *(empty)*
@@ -35,7 +35,7 @@ Bring the simulated parts closer to real ones, and warn the user when a circuit 
 * *(empty)*
 
 ### Done
-* *(empty)*
+* [TASK-026](../../tasks/sprint-05-real-component-limits/TASK-026-real-component-limits.md) — Add real component limits and overload warnings | owner: `claude`, then `antigravity` | status: `done` (2026-12-24, @claude)
 
 ## Exit Criteria
 * [ ] All sprint tasks are `done` with passing tests and cross-agent audit
@@ -43,3 +43,4 @@ Bring the simulated parts closer to real ones, and warn the user when a circuit 
 
 ## Status Log
 * 2026-12-24 | active | @claude — Sprint created on `@developer` approval of `add-real-component-limits`
+* 2026-12-24 | active | @claude — `TASK-026` done on `@developer` order: PR #54 merged and `add-real-component-limits` archived. The circuits by hand and the audit of `docs/sync/030` are still open, so the sprint stays active

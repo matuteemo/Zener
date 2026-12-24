@@ -63,11 +63,11 @@ The main window SHALL drive every circuit edit, clear action, switch toggle and 
 - **THEN** the application reports a readable error naming the failure instead of failing silently
 
 ### Requirement: Component library panel
-The window SHALL offer all nineteen shipped components in a dockable library panel docked on the left by default, grouped under *Sources*, *Passives*, *Switches*, *Semiconductors* and *Instruments* with distinct symbol icons and names. The panel SHALL be closable, movable, floatable and toggleable from the header. Clicking an entry SHALL start placement, and all entries SHALL be disabled while simulating.
+The window SHALL offer all twenty-five shipped components in a dockable library panel docked on the left by default, grouped under *Sources*, *Passives*, *Switches*, *Semiconductors* and *Instruments* with distinct symbol icons and names. The panel SHALL be closable, movable, floatable and toggleable from the header. Clicking an entry SHALL start placement, and all entries SHALL be disabled while simulating.
 
 #### Scenario: Every component offered
 - **WHEN** the window opens with the default layout
-- **THEN** the component library panel is visible on the left side and contains all nineteen shipped components across the five categories, each with a non-empty icon matching its canvas symbol
+- **THEN** the component library panel is visible on the left side and contains all twenty-five shipped components across the five categories, each with a non-empty icon matching its canvas symbol
 
 #### Scenario: Close and reopen from header toggle
 - **WHEN** the user closes the component library panel and triggers the library toggle control
@@ -82,7 +82,7 @@ The window SHALL offer all nineteen shipped components in a dockable library pan
 - **THEN** one placement command is emitted for that component at the clicked grid point
 
 ### Requirement: Component library search
-The component library panel SHALL provide a text search input that filters entries by case-insensitive substring match against their display name. Categories with no matching entries SHALL be hidden while a filter is active. Clearing the search input SHALL restore all five categories and all nineteen components.
+The component library panel SHALL provide a text search input that filters entries by case-insensitive substring match against their display name. Categories with no matching entries SHALL be hidden while a filter is active. Clearing the search input SHALL restore all five categories and all twenty-five components.
 
 #### Scenario: Partial case-insensitive match
 - **WHEN** the user types `res` in the search input
@@ -94,7 +94,7 @@ The component library panel SHALL provide a text search input that filters entri
 
 #### Scenario: Search cleared
 - **WHEN** the user clears the search input after filtering
-- **THEN** all five categories and all nineteen components are visible again
+- **THEN** all five categories and all twenty-five components are visible again
 
 ### Requirement: Component drag and drop
 While the simulation is stopped, dragging a component from the library panel onto the canvas SHALL show a placement preview snapped to the closest grid point and, on drop, emit one placement command at that grid point with rotation 0 and an automatic reference. Drops outside the canvas or while the simulation is running or paused SHALL emit no command.

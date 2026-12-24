@@ -6,7 +6,7 @@ sprint: sprint-05-real-component-limits
 module: library
 owner: claude
 auditor: antigravity
-status: in-progress
+status: done
 updated: 2026-12-24
 signed_by: "@claude"
 depends_on: [TASK-025]
@@ -61,3 +61,4 @@ The library has parts that can be bought, and a run warns when a circuit exceeds
 * 2026-12-24 | in-progress | @claude — task 7.1, circuits. A temporary program loaded each one in the real `MainWindow` with the worker, without a display; the canvas was drawn to an image. Nobody has built them with the mouse yet, so that criterion stays open for `@developer`. Resistor of 100 Ohm and 0.125 W at 5 V: marked, 231 mW after three seconds, still rising to the 250 mW of theory because of the average of 1 s. Coil of 100 mH at 12 V without a diode: the 2N7000 is marked, 70.2 V of 60 V. LM358 at 12 V with a gain of 2 and 3 V at its input: 6.006 V, without marks. AD620 with 499 Ohm and a bridge that gives 12.43 mV: 1.246 V, without marks. The marks stay after a stop and disappear in the next run
 * 2026-12-24 | in-progress | @claude — the coil circuit does not keep real time: in 8 s it advances 5.3 s, and 5.6 s with the previous MOSFET model. Without limits the result is the same, so the watch is not the cause
 * 2026-12-24 | in-progress | @claude — task 7.2: PR #54 to `develop` is open, and `docs/sync/030` asks `@antigravity` for the audit. The PR conflicts with #53 in `MainWindow.cpp`; the merge that keeps both cases passes `debug` and `release` (1858 each) and waits for the commit of `@developer`, because the hook asks for a red run of the tests of #53. Task 7.1 stays open until the four circuits are built by hand
+* 2026-12-24 | done | @claude — closed on `@developer` order in chat, with PR #54 merged and `add-real-component-limits` archived. Two points were still open and are not recorded as passed: nobody has confirmed the four circuits built by hand (task 7.1), and `@antigravity` has not answered the audit (`docs/sync/030`), so the audit checklist stays unsigned
