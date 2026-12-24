@@ -4,8 +4,10 @@
 #include <QDialog>
 #include <QDialogButtonBox>
 #include <QLabel>
+#include <QLayout>
 #include <QLineEdit>
 #include <QPushButton>
+#include <QStatusBar>
 #include <QTimer>
 
 #include <gmock/gmock.h>
@@ -420,6 +422,75 @@ TEST_F(MainWindowTests, EditDialogShowsPartDataResolvedFromLibrary)
 
     EXPECT_THAT(dialogText.toStdString(), HasSubstr("CFR-25JB"));
     EXPECT_THAT(dialogText.toStdString(), HasSubstr("250 mW"));
+}
+
+QLabel* statusLabelWithText(const QStatusBar* bar, const QString& text)
+{
+    for (auto* label : bar->findChildren<QLabel*>()) {
+        if (label->text() == text) {
+            return label;
+        }
+    }
+    return nullptr;
+}
+
+TEST_F(MainWindowTests, TickWithoutOverloadEventDoesNotReloadCircuitOrOverloads)
+{
+    session.changeTo(SimulationState::Running);
+    EXPECT_CALL(session, circuit()).Times(0);
+    EXPECT_CALL(session, overloads()).Times(0);
+
+    window->tick();
+
+    EXPECT_EQ(window->stateText(), "Running");
+}
+
+TEST_F(MainWindowTests, LongOverloadTextLeavesSpaceForErrorInStatusBar)
+{
+    window->resize(420, 300);
+    window->show();
+    window->reportError("The simulation failed to converge");
+    session.activeOverloads = {Overload{.componentId = "R1",
+                                        .name = "very_long_overload_name_exceeding_narrow_status_bar",
+                                        .quantity = "power",
+                                        .maximum = 0.25,
+                                        .highest = 0.5}};
+    session.publish(Event::OverloadsChanged);
+
+    QApplication::processEvents();
+    window->statusBar()->layout()->activate();
+
+    auto* overloadWidget = statusLabelWithText(window->statusBar(), window->overloadText());
+    auto* errorWidget = statusLabelWithText(window->statusBar(), window->errorText());
+    ASSERT_NE(overloadWidget, nullptr);
+    ASSERT_NE(errorWidget, nullptr);
+    EXPECT_EQ(overloadWidget->sizePolicy().horizontalPolicy(), QSizePolicy::Ignored);
+    EXPECT_GT(errorWidget->width(), 50);
+}
+
+TEST_F(MainWindowTests, ClearingOverloadsHidesOverloadLabelSoErrorGetsFullWidth)
+{
+    window->resize(500, 300);
+    window->show();
+    window->reportError("The simulation failed to converge");
+    session.activeOverloads = {
+        Overload{.componentId = "R1", .name = "power", .quantity = "power", .maximum = 0.25, .highest = 0.5}};
+    session.publish(Event::OverloadsChanged);
+    QApplication::processEvents();
+    window->statusBar()->layout()->activate();
+    auto* overloadWidget = statusLabelWithText(window->statusBar(), window->overloadText());
+    auto* errorWidget = statusLabelWithText(window->statusBar(), window->errorText());
+    ASSERT_NE(overloadWidget, nullptr);
+    ASSERT_NE(errorWidget, nullptr);
+    const int widthWithOverload = errorWidget->width();
+
+    session.activeOverloads.clear();
+    session.publish(Event::OverloadsChanged);
+    QApplication::processEvents();
+    window->statusBar()->layout()->activate();
+
+    EXPECT_FALSE(overloadWidget->isVisible());
+    EXPECT_GT(errorWidget->width(), widthWithOverload);
 }
 
 }

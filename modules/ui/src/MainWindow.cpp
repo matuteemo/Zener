@@ -126,6 +126,7 @@ MainWindow::MainWindow(session::ISession& session, QWidget* parent)
             return;
         } else if (event == session::Event::SimulationStateChanged) {
             showSimulation();
+            showOverloads();
             refreshInstrumentSpectra();
             return;
         }
@@ -264,11 +265,13 @@ void MainWindow::openHelp()
 void MainWindow::addStatusLabels()
 {
     overloadLabel->setStyleSheet("color: #b4533c; font-weight: 600;");
+    overloadLabel->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
+    overloadLabel->setVisible(false);
     errorLabel->setStyleSheet("color: #b4533c");
     errorLabel->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
     statusBar()->addWidget(stateLabel);
     statusBar()->addWidget(speedLabel);
-    statusBar()->addWidget(overloadLabel);
+    statusBar()->addWidget(overloadLabel, 1);
     statusBar()->addWidget(errorLabel, 1);
 }
 
@@ -402,7 +405,6 @@ void MainWindow::showSimulation()
     errorLabel->setText(reportedError.isEmpty() ? QString::fromStdString(view.lastError) : reportedError);
     errorLabel->setToolTip(errorLabel->text());
     canvas->setSimulation(view);
-    showOverloads();
     showSamples();
     refreshInstruments();
 }
@@ -425,12 +427,14 @@ void MainWindow::showOverloads()
     if (details.isEmpty()) {
         overloadLabel->clear();
         overloadLabel->setToolTip({});
+        overloadLabel->setVisible(false);
         return;
     }
     overloadLabel->setText(affected.size() == 1
                                ? details.front()
                                : QString::number(affected.size()) + " components exceeded maximum ratings");
     overloadLabel->setToolTip(details.join('\n'));
+    overloadLabel->setVisible(true);
 }
 
 void MainWindow::syncInstrumentPanels()
