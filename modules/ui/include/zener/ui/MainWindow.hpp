@@ -17,9 +17,12 @@
 class QAction;
 class QComboBox;
 class QLabel;
+class QSettings;
 
 namespace zener::ui {
 
+class ComponentLibraryPanel;
+class HelpDialog;
 class MultimeterPanel;
 class OscilloscopePanel;
 class SchematicCanvas;
@@ -35,16 +38,18 @@ public:
 
     void tick();
     void reportError(const QString& message);
+    void saveLayoutState(QSettings& settings) const;
+    void restoreLayoutState(QSettings& settings);
     QString stateText() const;
     QString speedText() const;
     QString errorText() const;
 
 private:
-    void addSimulationActions();
-    void addComponentActions();
+    void addHeaderToolBar();
+    void addLibraryPanel();
     void addSignalPanel();
-    void addGesturePanel();
     void addStatusLabels();
+    void openHelp();
     void execute(const contracts::Command& command);
     void play();
     void clear();
@@ -65,6 +70,8 @@ private:
     SignalPlot* plot;
     QComboBox* selector;
     QComboBox* comparisonSelector;
+    ComponentLibraryPanel* libraryPanel{};
+    QPointer<HelpDialog> helpDialog;
     QAction* playAction{};
     QAction* pauseAction{};
     QAction* stopAction{};

@@ -6,9 +6,16 @@
 #include "ReferenceText.hpp"
 #include "References.hpp"
 
+#include <zener/ui/ComponentLibraryPanel.hpp>
+
 #include <QApplication>
+#include <QDragEnterEvent>
+#include <QDragLeaveEvent>
+#include <QDragMoveEvent>
+#include <QDropEvent>
 #include <QKeyEvent>
 #include <QLineF>
+#include <QMimeData>
 #include <QMouseEvent>
 #include <QPainter>
 #include <QSurfaceFormat>
@@ -34,6 +41,15 @@ std::string newUuid()
     return QUuid::createUuid().toString(QUuid::WithoutBraces).toStdString();
 }
 
+std::optional<std::string> droppedLibraryId(const QMimeData* mime)
+{
+    if (mime == nullptr || !mime->hasFormat(componentMimeType)) {
+        return std::nullopt;
+    }
+    const auto id = QString::fromUtf8(mime->data(componentMimeType)).toStdString();
+    return id.empty() ? std::nullopt : std::optional{id};
+}
+
 void extendTo(contracts::Point target, std::vector<contracts::Point>& path)
 {
     const auto last = path.back();
@@ -56,6 +72,7 @@ SchematicCanvas::SchematicCanvas(QWidget* parent)
     setFormat(surface);
     setMouseTracking(true);
     setFocusPolicy(Qt::StrongFocus);
+    setAcceptDrops(true);
 }
 
 void SchematicCanvas::setCircuit(contracts::Circuit circuit, contracts::CircuitNets nets)
@@ -116,11 +133,14 @@ void SchematicCanvas::draw(QPainter& painter) const
 
 void SchematicCanvas::drawPreview(QPainter& painter) const
 {
+    CircuitPainter circuitPainter(painter);
+    if (dragPreview) {
+        circuitPainter.drawComponentPreview(dragPreview->libraryId, gridPointAt(dragPreview->viewPosition), 0);
+    }
     if (!mouse) {
         return;
     }
     const auto point = gridPointAt(*mouse);
-    CircuitPainter circuitPainter(painter);
     if (const auto offset = dragOffset(); offset != contracts::Point{}) {
         circuitPainter.drawMovementPreview(shownCircuit, selected, offset);
     }
@@ -168,6 +188,7 @@ bool SchematicCanvas::isSimulating() const
 void SchematicCanvas::cancelGestures()
 {
     placement.reset();
+    dragPreview.reset();
     wirePoints.clear();
     pressed.reset();
     grabbed.reset();
@@ -483,6 +504,55 @@ void SchematicCanvas::finishWire()
     if (points.size() > 1) {
         emit commandReady(contracts::AddWire{.id = newUuid(), .points = points});
     }
+    update();
+}
+
+void SchematicCanvas::dragEnterEvent(QDragEnterEvent* event)
+{
+    if (!isSimulating() && droppedLibraryId(event->mimeData())) {
+        event->acceptProposedAction();
+        return;
+    }
+    event->ignore();
+}
+
+void SchematicCanvas::dragMoveEvent(QDragMoveEvent* event)
+{
+    const auto id = isSimulating() ? std::nullopt : droppedLibraryId(event->mimeData());
+    if (!id) {
+        dragPreview.reset();
+        event->ignore();
+        update();
+        return;
+    }
+    dragPreview = DragPreview{.libraryId = *id, .viewPosition = event->position()};
+    event->acceptProposedAction();
+    update();
+}
+
+void SchematicCanvas::dragLeaveEvent(QDragLeaveEvent* event)
+{
+    dragPreview.reset();
+    event->accept();
+    update();
+}
+
+void SchematicCanvas::dropEvent(QDropEvent* event)
+{
+    const auto id = isSimulating() ? std::nullopt : droppedLibraryId(event->mimeData());
+    dragPreview.reset();
+    if (!id) {
+        event->ignore();
+        update();
+        return;
+    }
+    emit commandReady(contracts::PlaceComponent{.id = newUuid(),
+                                                .reference = firstFreeReference(*id, shownCircuit),
+                                                .library_id = *id,
+                                                .position = gridPointAt(event->position()),
+                                                .rotation = 0});
+    setFocus();
+    event->acceptProposedAction();
     update();
 }
 

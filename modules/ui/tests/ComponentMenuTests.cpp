@@ -2,14 +2,20 @@
 #include "MainWindowFixture.hpp"
 
 #include <zener/library/ComponentLibrary.hpp>
+#include <zener/ui/ComponentLibraryPanel.hpp>
 #include <zener/ui/ParameterDialog.hpp>
+#include <zener/ui/UiIcons.hpp>
 
+#include <QImage>
 #include <QLabel>
-#include <QMenu>
+#include <QLineEdit>
+#include <QTreeWidget>
+#include <QTreeWidgetItem>
 
 #include <gmock/gmock.h>
 #include <gtest/gtest.h>
 
+#include <map>
 #include <string>
 #include <variant>
 #include <vector>
@@ -21,110 +27,242 @@ using ::testing::UnorderedElementsAre;
 using zener::contracts::Component;
 using zener::contracts::PlaceComponent;
 using zener::contracts::SimulationState;
+using zener::ui::componentIcon;
+using zener::ui::ComponentLibraryPanel;
 using zener::ui::ParameterDialog;
 using zener::ui::samples::at;
 using zener::ui::samples::FakeSession;
 using zener::ui::samples::MainWindowFixture;
 
-class ComponentMenuTests : public MainWindowFixture {
+constexpr int iconSampleSize = 24;
+
+QImage renderIcon(const QIcon& icon)
+{
+    return icon.pixmap(iconSampleSize, iconSampleSize).toImage().convertToFormat(QImage::Format_ARGB32);
+}
+
+bool isBlank(const QImage& image)
+{
+    if (image.isNull()) {
+        return true;
+    }
+    for (int y = 0; y < image.height(); ++y) {
+        for (int x = 0; x < image.width(); ++x) {
+            if (qAlpha(image.pixel(x, y)) != 0) {
+                return false;
+            }
+        }
+    }
+    return true;
+}
+
+class ComponentLibraryPanelTests : public MainWindowFixture {
 protected:
     void SetUp() override { ASSERT_NO_FATAL_FAILURE(open(session)); }
 
     void TearDown() override { window.reset(); }
 
-    QList<QAction*> actionsOf(const QString& title) const
+    ComponentLibraryPanel* libraryPanel() const { return window->findChild<ComponentLibraryPanel*>(); }
+
+    QTreeWidget* componentTree() const
     {
-        for (const auto* menu : window->findChildren<QMenu*>()) {
-            if (menu->title() == title) {
-                return menu->actions();
-            }
-        }
-        ADD_FAILURE() << "no menu " << title.toStdString();
-        return {};
+        auto* panel = libraryPanel();
+        return panel != nullptr ? panel->findChild<QTreeWidget*>() : nullptr;
     }
 
-    std::vector<std::string> placedFrom(const QString& title)
+    QLineEdit* searchInput() const
     {
-        session.executed.clear();
-        for (auto* action : actionsOf(title)) {
-            action->trigger();
-            click(at(-10, 8));
+        auto* panel = libraryPanel();
+        return panel != nullptr ? panel->findChild<QLineEdit*>() : nullptr;
+    }
+
+    QTreeWidgetItem* categoryNamed(const QString& title) const
+    {
+        auto* tree = componentTree();
+        if (tree == nullptr) {
+            return nullptr;
         }
-        std::vector<std::string> placed;
-        for (const auto& command : session.executed) {
-            if (const auto* placement = std::get_if<PlaceComponent>(&command)) {
-                placed.push_back(placement->library_id);
+        for (int index = 0; index < tree->topLevelItemCount(); ++index) {
+            auto* item = tree->topLevelItem(index);
+            if (item->text(0) == title) {
+                return item;
             }
         }
-        return placed;
+        return nullptr;
+    }
+
+    std::vector<QTreeWidgetItem*> allComponentItems() const
+    {
+        std::vector<QTreeWidgetItem*> found;
+        auto* tree = componentTree();
+        if (tree == nullptr) {
+            return found;
+        }
+        for (int top = 0; top < tree->topLevelItemCount(); ++top) {
+            auto* category = tree->topLevelItem(top);
+            for (int child = 0; child < category->childCount(); ++child) {
+                found.push_back(category->child(child));
+            }
+        }
+        return found;
+    }
+
+    QTreeWidgetItem* itemForLibraryId(const QString& libraryId) const
+    {
+        for (auto* item : allComponentItems()) {
+            if (item->data(0, Qt::UserRole).toString() == libraryId) {
+                return item;
+            }
+        }
+        return nullptr;
     }
 
     NiceMock<FakeSession> session;
 };
 
-TEST_F(ComponentMenuTests, SourcesMenuPlacesEverySource)
+TEST_F(ComponentLibraryPanelTests, PanelIsDockedLeftAndMovableByDefault)
 {
-    const auto placed = placedFrom("Sources");
+    auto* panel = libraryPanel();
+    ASSERT_NE(panel, nullptr);
+    window->show();
 
-    EXPECT_THAT(placed, UnorderedElementsAre("dc_source", "ac_source", "pulse_source", "ground"));
+    const auto features = panel->features();
+    EXPECT_TRUE(panel->isVisible());
+    EXPECT_EQ(window->dockWidgetArea(panel), Qt::LeftDockWidgetArea);
+    EXPECT_TRUE(features.testFlag(QDockWidget::DockWidgetClosable));
+    EXPECT_TRUE(features.testFlag(QDockWidget::DockWidgetMovable));
+    EXPECT_TRUE(features.testFlag(QDockWidget::DockWidgetFloatable));
 }
 
-TEST_F(ComponentMenuTests, SourcesMenuNamesTheKindOfEverySource)
+TEST_F(ComponentLibraryPanelTests, PanelListsAllCategoriesAndShippedComponents)
 {
-    QStringList names;
+    auto* tree = componentTree();
+    ASSERT_NE(tree, nullptr);
 
-    for (const auto* action : actionsOf("Sources")) {
-        names.append(action->text());
-    }
-
-    EXPECT_THAT(names, UnorderedElementsAre("DC source", "AC source", "Pulse source", "Ground"));
-}
-
-TEST_F(ComponentMenuTests, PassivesMenuPlacesEveryPassive)
-{
-    const auto placed = placedFrom("Passives");
-
-    EXPECT_THAT(placed, UnorderedElementsAre("resistor", "capacitor", "inductor", "potentiometer"));
-}
-
-TEST_F(ComponentMenuTests, SwitchesMenuPlacesEverySwitch)
-{
-    const auto placed = placedFrom("Switches");
-
-    EXPECT_THAT(placed, UnorderedElementsAre("switch", "push_button"));
-}
-
-TEST_F(ComponentMenuTests, SemiconductorsMenuPlacesEverySemiconductor)
-{
-    const auto placed = placedFrom("Semiconductors");
-
-    EXPECT_THAT(placed, UnorderedElementsAre("diode", "led", "npn", "pnp", "nmos", "pmos", "op_amp"));
-}
-
-TEST_F(ComponentMenuTests, InstrumentsMenuPlacesEveryInstrument)
-{
-    const auto placed = placedFrom("Instruments");
-
-    EXPECT_THAT(placed, UnorderedElementsAre("oscilloscope", "multimeter"));
-}
-
-class ComponentMenuStateTests : public ComponentMenuTests, public ::testing::WithParamInterface<SimulationState> {};
-
-TEST_P(ComponentMenuStateTests, ActiveSimulationDisablesEveryComponent)
-{
-    session.changeTo(GetParam());
-
-    for (const auto* title : {"Sources", "Passives", "Switches", "Semiconductors", "Instruments"}) {
-        for (const auto* action : actionsOf(title)) {
-            EXPECT_FALSE(action->isEnabled()) << action->text().toStdString();
+    std::map<QString, std::vector<std::string>> offered;
+    for (int top = 0; top < tree->topLevelItemCount(); ++top) {
+        auto* category = tree->topLevelItem(top);
+        for (int child = 0; child < category->childCount(); ++child) {
+            offered[category->text(0)].push_back(category->child(child)->data(0, Qt::UserRole).toString().toStdString());
         }
     }
+
+    EXPECT_THAT(offered["Sources"], UnorderedElementsAre("dc_source", "ac_source", "pulse_source", "ground"));
+    EXPECT_THAT(offered["Passives"], UnorderedElementsAre("resistor", "capacitor", "inductor", "potentiometer"));
+    EXPECT_THAT(offered["Switches"], UnorderedElementsAre("switch", "push_button"));
+    EXPECT_THAT(offered["Semiconductors"], UnorderedElementsAre("diode", "led", "npn", "pnp", "nmos", "pmos", "op_amp"));
+    EXPECT_THAT(offered["Instruments"], UnorderedElementsAre("oscilloscope", "multimeter"));
 }
 
-INSTANTIATE_TEST_SUITE_P(ActiveStates, ComponentMenuStateTests,
+TEST_F(ComponentLibraryPanelTests, ComponentIconsAreDistinctAndMatchSymbolIcons)
+{
+    const auto items = allComponentItems();
+    ASSERT_EQ(items.size(), 19U);
+
+    std::vector<QImage> rendered;
+    for (auto* item : items) {
+        const auto libraryId = item->data(0, Qt::UserRole).toString().toStdString();
+        const auto itemImage = renderIcon(item->icon(0));
+        const auto symbolImage = renderIcon(componentIcon(libraryId));
+        EXPECT_FALSE(isBlank(itemImage)) << libraryId;
+        EXPECT_EQ(itemImage, symbolImage) << libraryId;
+        for (const auto& previous : rendered) {
+            EXPECT_NE(itemImage, previous) << libraryId;
+        }
+        rendered.push_back(itemImage);
+    }
+}
+
+TEST_F(ComponentLibraryPanelTests, ClickingEntryStartsPlacement)
+{
+    auto* tree = componentTree();
+    ASSERT_NE(tree, nullptr);
+    auto* resistor = itemForLibraryId("resistor");
+    ASSERT_NE(resistor, nullptr);
+
+    emit tree->itemClicked(resistor, 0);
+    click(at(0, 10));
+
+    ASSERT_EQ(session.executed.size(), 1U);
+    ASSERT_TRUE(std::holds_alternative<PlaceComponent>(session.executed.front()));
+    EXPECT_EQ(std::get<PlaceComponent>(session.executed.front()).library_id, "resistor");
+}
+
+TEST_F(ComponentLibraryPanelTests, SearchFiltersCaseInsensitivelyAndHidesEmptyCategories)
+{
+    auto* search = searchInput();
+    ASSERT_NE(search, nullptr);
+    auto* passives = categoryNamed("Passives");
+    auto* sources = categoryNamed("Sources");
+    ASSERT_NE(passives, nullptr);
+    ASSERT_NE(sources, nullptr);
+
+    search->setText("RES");
+
+    EXPECT_FALSE(passives->isHidden());
+    EXPECT_TRUE(sources->isHidden());
+    auto* resistor = itemForLibraryId("resistor");
+    auto* capacitor = itemForLibraryId("capacitor");
+    ASSERT_NE(resistor, nullptr);
+    ASSERT_NE(capacitor, nullptr);
+    EXPECT_FALSE(resistor->isHidden());
+    EXPECT_TRUE(capacitor->isHidden());
+}
+
+TEST_F(ComponentLibraryPanelTests, SearchWithNoMatchHidesAllCategories)
+{
+    auto* search = searchInput();
+    auto* tree = componentTree();
+    ASSERT_NE(search, nullptr);
+    ASSERT_NE(tree, nullptr);
+
+    search->setText("zzznomatch");
+
+    for (int top = 0; top < tree->topLevelItemCount(); ++top) {
+        EXPECT_TRUE(tree->topLevelItem(top)->isHidden());
+    }
+}
+
+TEST_F(ComponentLibraryPanelTests, ClearingSearchRestoresEveryCategoryAndComponent)
+{
+    auto* search = searchInput();
+    auto* tree = componentTree();
+    ASSERT_NE(search, nullptr);
+    ASSERT_NE(tree, nullptr);
+
+    search->setText("led");
+    search->clear();
+
+    EXPECT_EQ(tree->topLevelItemCount(), 5);
+    for (int top = 0; top < tree->topLevelItemCount(); ++top) {
+        EXPECT_FALSE(tree->topLevelItem(top)->isHidden());
+    }
+    const auto items = allComponentItems();
+    ASSERT_EQ(items.size(), 19U);
+    for (auto* item : items) {
+        EXPECT_FALSE(item->isHidden()) << item->text(0).toStdString();
+    }
+}
+
+class ComponentLibraryStateTests : public ComponentLibraryPanelTests,
+                                   public ::testing::WithParamInterface<SimulationState> {};
+
+TEST_P(ComponentLibraryStateTests, ActiveSimulationDisablesEveryComponent)
+{
+    const auto items = allComponentItems();
+    ASSERT_EQ(items.size(), 19U);
+
+    session.changeTo(GetParam());
+
+    for (auto* item : items) {
+        EXPECT_FALSE(item->flags().testFlag(Qt::ItemIsEnabled)) << item->text(0).toStdString();
+    }
+}
+
+INSTANTIATE_TEST_SUITE_P(ActiveStates, ComponentLibraryStateTests,
                          ::testing::Values(SimulationState::Running, SimulationState::Paused));
 
-class ParameterLabelTests : public ComponentMenuTests, public ::testing::WithParamInterface<std::string> {};
+class ParameterLabelTests : public ComponentLibraryPanelTests, public ::testing::WithParamInterface<std::string> {};
 
 TEST_P(ParameterLabelTests, EveryParameterHasAReadableName)
 {
