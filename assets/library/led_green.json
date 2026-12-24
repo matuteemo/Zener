@@ -1,0 +1,40 @@
+{
+  "id": "led_green",
+  "pins": [
+    { "name": "anode", "position": { "x": -5080000, "y": 0 } },
+    { "name": "cathode", "position": { "x": 5080000, "y": 0 } }
+  ],
+  "parameters": {
+    "saturation_current": 5.1e-15,
+    "emission_coefficient": 4,
+    "series_resistance": 15,
+    "nominal_current": 0.02
+  },
+  "positive": ["saturation_current", "emission_coefficient", "series_resistance", "nominal_current"],
+  "model": [
+    "D{ref} {pin.anode} {ref}_k D{ref}_model",
+    "V{ref}_sense {ref}_k {pin.cathode} 0",
+    ".model D{ref}_model D(IS={param.saturation_current} N={param.emission_coefficient} RS={param.series_resistance})"
+  ],
+  "current": "V{ref}_sense",
+  "light": { "source": "V{ref}_sense", "nominal_current": 0.02 },
+  "part": {
+    "manufacturer": "Kingbright",
+    "number": "WP7113ZGC",
+    "package": "T-1 3/4",
+    "datasheet": "https://www.kingbrightusa.com/images/catalog/SPEC/WP7113ZGC.pdf"
+  },
+  "limits": [
+    { "name": "reverse_voltage", "quantity": "voltage", "pins": ["cathode", "anode"], "maximum": 5 },
+    { "name": "forward_current", "quantity": "current", "vector": "@d{ref}[id]", "maximum": 0.025 }
+  ],
+  "pads": [
+    { "pin": "cathode", "number": "1", "type": "passive" },
+    { "pin": "anode", "number": "2", "type": "passive" }
+  ],
+  "sources": [
+    { "subject": "limits", "origin": "datasheet" },
+    { "subject": "saturation_current, emission_coefficient and series_resistance", "origin": "fit" },
+    { "subject": "numbers of the pads", "origin": "assumption" }
+  ]
+}

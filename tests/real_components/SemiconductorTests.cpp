@@ -333,4 +333,96 @@ TEST_F(MosfetSwitchTests, BodyDiodeConductsFromSourceToDrain)
     EXPECT_LT(valueAt(voltage(2), settled), 0.8);
 }
 
+struct LedPoint {
+    std::string component;
+    double current;
+    double voltage;
+};
+
+void PrintTo(const LedPoint& point, std::ostream* output)
+{
+    *output << point.component;
+}
+
+class ColoredLedTests : public CircuitRun, public ::testing::WithParamInterface<LedPoint> {};
+
+TEST_P(ColoredLedTests, ForwardVoltageMatchesTheDataSheet)
+{
+    constexpr double supply = 12.0;
+    const double resistance = (supply - GetParam().voltage) / GetParam().current;
+    const std::vector<Part> parts{{"V1", "dc_source", {1, 0}, {{"voltage", supply}}},
+                                  {"R1", "resistor", {1, 2}, {{"resistance", resistance}}},
+                                  {"D1", GetParam().component, {2, 0}}};
+
+    ASSERT_NO_FATAL_FAILURE(run(parts, runSeconds));
+
+    EXPECT_NEAR(valueAt(current("D1"), settled), GetParam().current, 0.02 * GetParam().current);
+    EXPECT_NEAR(valueAt(voltage(2), settled), GetParam().voltage, 0.02 * GetParam().voltage);
+}
+
+INSTANTIATE_TEST_SUITE_P(EveryColor, ColoredLedTests,
+                         ::testing::Values(LedPoint{"led_red", 0.02, 1.85}, LedPoint{"led_yellow", 0.01, 1.95},
+                                           LedPoint{"led_green", 0.02, 3.3}, LedPoint{"led_blue", 0.02, 3.3},
+                                           LedPoint{"led_white", 0.02, 3.3}),
+                         [](const auto& tested) {
+                             auto name = tested.param.component;
+                             std::erase(name, '_');
+                             return name;
+                         });
+
+TEST_F(DiodeTests, BlueLedIsDimWhereARedOneIsBright)
+{
+    const std::vector<Part> parts{{"V1", "dc_source", {1, 0}, {{"voltage", 3.3}}},
+                                  {"R1", "resistor", {1, 2}, {{"resistance", 100.0}}},
+                                  {"D1", "led_red", {2, 0}},
+                                  {"R2", "resistor", {1, 3}, {{"resistance", 100.0}}},
+                                  {"D2", "led_blue", {3, 0}}};
+
+    ASSERT_NO_FATAL_FAILURE(run(parts, runSeconds));
+
+    EXPECT_GT(valueAt(current("D1"), settled), 3.0 * valueAt(current("D2"), settled));
+}
+
+class BreakdownTests : public CircuitRun {
+protected:
+    double baseVoltageOf(const std::string& transistor, double source)
+    {
+        const std::vector<Part> parts{{"V1", "dc_source", {1, 0}, {{"voltage", source}}},
+                                      {"R1", "resistor", {1, 2}},
+                                      {"Q1", transistor, {0, 2, 0}}};
+        run(parts, runSeconds);
+        return HasFatalFailure() ? std::nan("") : valueAt(voltage(2), settled);
+    }
+};
+
+TEST_F(BreakdownTests, CoilWithoutADiodeReachesTheBreakdownOfItsMosfet)
+{
+    const std::vector<Part> parts{
+        {"V1", "dc_source", {1, 0}, {{"voltage", 12.0}}},
+        {"L1", "inductor", {1, 2}, {{"inductance", 0.1}, {"series_resistance", 100.0}}},
+        {"V2", "pulse_source", {3, 0}, {{"high_voltage", 10.0}, {"high_time", 0.01}, {"low_time", 0.01}}},
+        {"M1", "nmos", {2, 3, 0}}};
+
+    ASSERT_NO_FATAL_FAILURE(run(parts, 0.05));
+
+    EXPECT_GT(highest(voltage(2)), 65.0);
+    EXPECT_LT(highest(voltage(2)), 75.0);
+}
+
+TEST_F(BreakdownTests, ReversedBaseOfAnNpnHoldsItsBreakdownVoltage)
+{
+    const double base = baseVoltageOf("npn", -12.0);
+
+    EXPECT_LT(base, -6.0);
+    EXPECT_GT(base, -7.0);
+}
+
+TEST_F(BreakdownTests, ReversedBaseOfAPnpHoldsItsBreakdownVoltage)
+{
+    const double base = baseVoltageOf("pnp", 12.0);
+
+    EXPECT_GT(base, 5.0);
+    EXPECT_LT(base, 6.0);
+}
+
 }

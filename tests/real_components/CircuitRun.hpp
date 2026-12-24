@@ -93,11 +93,12 @@ inline std::vector<double> risesThrough(const Trace& trace, double level)
 
 class CircuitRun : public ::testing::Test {
 protected:
-    void run(const std::vector<Part>& parts, double seconds, std::vector<InputChange> changes = {})
+    void run(const std::vector<Part>& parts, double seconds, std::vector<InputChange> changes = {},
+             double maximumStep = schematic::longestStep)
     {
         const auto circuit = connect(parts);
         nameNodes(parts, circuit);
-        sim::SimClient client{ZENER_SPICE_WORKER_PATH, schematic::compileNetlist(circuit, library)};
+        sim::SimClient client{ZENER_SPICE_WORKER_PATH, schematic::compileNetlist(circuit, library, maximumStep)};
         const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds{60};
         double reached = 0.0;
         while (reached < seconds && client.state() == sim::ipc::RunState::Running) {

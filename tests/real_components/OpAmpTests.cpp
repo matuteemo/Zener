@@ -75,10 +75,10 @@ TEST_F(OpAmpTests, OutputIsLimitedByItsSupplies)
     ASSERT_NO_FATAL_FAILURE(run(parts, 0.05));
 
     const auto settled = after(voltage(output), 0.02);
-    EXPECT_GT(highest(settled), 8.5);
-    EXPECT_LE(highest(settled), 9.0);
-    EXPECT_LT(lowest(settled), -8.5);
-    EXPECT_GE(lowest(settled), -9.0);
+    EXPECT_GT(highest(settled), 7.5);
+    EXPECT_LT(highest(settled), 8.0);
+    EXPECT_LT(lowest(settled), -8.0);
+    EXPECT_GT(lowest(settled), -8.5);
 }
 
 TEST_F(OpAmpTests, IdealAmplifierHasTheExactGain)
@@ -88,7 +88,12 @@ TEST_F(OpAmpTests, IdealAmplifierHasTheExactGain)
                                        {"bandwidth", 1e9},
                                        {"slew_rate", 1e9},
                                        {"input_offset_voltage", 0.0},
-                                       {"output_resistance", 1e-3}});
+                                       {"output_resistance", 1e-3},
+                                       {"source_drop", 0.0},
+                                       {"sink_drop", 0.0},
+                                       {"source_current", 1000.0},
+                                       {"sink_current", 1000.0},
+                                       {"quiescent_current", 0.0}});
 
     ASSERT_NO_FATAL_FAILURE(run(parts, 0.03));
 
@@ -163,8 +168,8 @@ TEST_P(OpAmpSupplyTests, OutputCurrentComesFromTheSupplyThatDrivesIt)
 }
 
 INSTANTIATE_TEST_SUITE_P(FollowerWithOneKiloohm, OpAmpSupplyTests,
-                         ::testing::Values(LoadCase{"DeliversCurrent", 5.0, 5e-3, 0.0},
-                                           LoadCase{"TakesCurrent", -5.0, 0.0, 5e-3}),
+                         ::testing::Values(LoadCase{"DeliversCurrent", 5.0, 5.35e-3, 0.35e-3},
+                                           LoadCase{"TakesCurrent", -5.0, 0.35e-3, 5.35e-3}),
                          [](const auto& tested) { return tested.param.name; });
 
 TEST_F(OpAmpTests, LoadLowersASupplyWithInternalResistance)
@@ -177,7 +182,7 @@ TEST_F(OpAmpTests, LoadLowersASupplyWithInternalResistance)
 
     ASSERT_NO_FATAL_FAILURE(run(parts, 0.02));
 
-    EXPECT_NEAR(valueAt(voltage(positiveSupply), 0.01), 8.5, 0.01);
+    EXPECT_NEAR(valueAt(voltage(positiveSupply), 0.01), 8.46, 0.01);
     EXPECT_NEAR(valueAt(voltage(output), 0.01), 5.0, 0.05);
 }
 
@@ -209,6 +214,64 @@ TEST_F(OpAmpTests, RelaxationOscillatorStartsByItselfAndKeepsItsFrequency)
     const auto rises = risesThrough(after(voltage(output), 0.05), 0.0);
     ASSERT_GE(rises.size(), 8U);
     EXPECT_NEAR(7.0 / (rises[7] - rises[0]), 45.5, 0.91);
+}
+
+class SingleSupplyOpAmpTests : public CircuitRun {
+protected:
+    static std::vector<Part> follower(double inputVoltage, Node out)
+    {
+        return {{"V1", "dc_source", {input, ground}, {{"voltage", inputVoltage}}},
+                {"V9", "dc_source", {positiveSupply, ground}},
+                {"U1", "op_amp", {input, out, out, positiveSupply, ground}}};
+    }
+};
+
+TEST_F(SingleSupplyOpAmpTests, OutputStaysBelowThePositiveSupply)
+{
+    auto parts = follower(4.8, output);
+    parts.push_back(resistor("R1", output, ground, 2e3));
+
+    ASSERT_NO_FATAL_FAILURE(run(parts, 0.02));
+
+    EXPECT_GT(valueAt(voltage(output), 0.01), 3.5);
+    EXPECT_LT(valueAt(voltage(output), 0.01), 4.0);
+}
+
+TEST_F(SingleSupplyOpAmpTests, ShortedOutputDeliversALimitedCurrent)
+{
+    const auto parts = follower(4.8, ground);
+
+    ASSERT_NO_FATAL_FAILURE(run(parts, 0.02));
+
+    EXPECT_GT(-valueAt(current("V9"), 0.01), 30e-3);
+    EXPECT_LT(-valueAt(current("V9"), 0.01), 60e-3);
+}
+
+TEST_F(SingleSupplyOpAmpTests, OutputThatTakesCurrentStaysAboveGround)
+{
+    auto parts = follower(0.05, output);
+    parts.push_back(resistor("R1", output, positiveSupply, 1e3));
+
+    ASSERT_NO_FATAL_FAILURE(run(parts, 0.02));
+
+    EXPECT_GT(valueAt(voltage(output), 0.01), 0.5);
+    EXPECT_LT(valueAt(voltage(output), 0.01), 1.0);
+}
+
+TEST_F(SingleSupplyOpAmpTests, ComparatorSwitchesBetweenItsLimits)
+{
+    const std::vector<Part> parts{
+        {"V1", "pulse_source", {input, ground}, {{"high_voltage", 9.0}, {"high_time", 5e-3}, {"low_time", 5e-3}}},
+        {"V9", "dc_source", {positiveSupply, ground}, {{"voltage", 12.0}}},
+        resistor("R1", positiveSupply, divider, 1e4),
+        resistor("R2", divider, ground, 1e4),
+        resistor("R3", output, ground, 1e4),
+        {"U1", "op_amp", {input, divider, output, positiveSupply, ground}}};
+
+    ASSERT_NO_FATAL_FAILURE(run(parts, 0.03));
+
+    EXPECT_GT(valueAt(voltage(output), 0.024), 10.0);
+    EXPECT_LT(valueAt(voltage(output), 0.029), 0.1);
 }
 
 }

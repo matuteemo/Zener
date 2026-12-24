@@ -8,11 +8,34 @@
   "parameters": {
     "threshold_voltage": 2.1,
     "transconductance": 0.256,
-    "drain_resistance": 1
+    "drain_resistance": 1,
+    "breakdown_voltage": 70
   },
-  "positive": ["threshold_voltage", "transconductance", "drain_resistance"],
+  "positive": ["threshold_voltage", "transconductance", "drain_resistance", "breakdown_voltage"],
   "model": [
-    "M{ref} {pin.drain} {pin.gate} {pin.source} {pin.source} M{ref}_model L=1e-6 W=1e-6",
-    ".model M{ref}_model NMOS(LEVEL=1 VTO={param.threshold_voltage} KP={param.transconductance} RD={param.drain_resistance} LAMBDA=0.01 IS=1e-14 CGSO=2e-5 CGDO=5e-6)"
+    "M{ref} {pin.drain} {pin.gate} {pin.source} M{ref}_model",
+    ".model M{ref}_model VDMOS(NCHAN VTO={param.threshold_voltage} KP={param.transconductance} RD={param.drain_resistance} LAMBDA=0.01 KSUBTHRES=0.1 BV={param.breakdown_voltage} IBV=1e-5 CGS=20p CGDMAX=5p CGDMIN=5p CJO=35p VJ=0.5 M=0.4 IS=1e-14 RB=0.2)"
+  ],
+  "part": {
+    "manufacturer": "onsemi",
+    "number": "2N7000",
+    "package": "TO-92",
+    "datasheet": "https://www.onsemi.com/download/data-sheet/pdf/2n7000-d.pdf"
+  },
+  "limits": [
+    { "name": "drain_source_voltage", "quantity": "voltage", "pins": ["drain", "source"], "maximum": 60 },
+    { "name": "gate_source_voltage", "quantity": "voltage", "pins": ["gate", "source"], "maximum": 20, "either_sign": true },
+    { "name": "drain_current", "quantity": "current", "vector": "@m{ref}[id]", "maximum": 0.2, "either_sign": true },
+    { "name": "power", "quantity": "power", "vector": "@m{ref}[p]", "maximum": 0.35 }
+  ],
+  "pads": [
+    { "pin": "source", "number": "1", "type": "passive" },
+    { "pin": "gate", "number": "2", "type": "input" },
+    { "pin": "drain", "number": "3", "type": "passive" }
+  ],
+  "sources": [
+    { "subject": "limits and order of the pads", "origin": "datasheet" },
+    { "subject": "model values", "origin": "fit" },
+    { "subject": "breakdown_voltage", "origin": "assumption" }
   ]
 }

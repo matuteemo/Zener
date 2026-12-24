@@ -1,0 +1,53 @@
+---
+id: TASK-026
+title: "Add real component limits and overload warnings"
+phase: mvp
+sprint: sprint-05-real-component-limits
+module: library
+owner: claude
+auditor: antigravity
+status: in-progress
+updated: 2026-12-24
+signed_by: "@claude"
+depends_on: [TASK-025]
+openspec: add-real-component-limits
+created: 2026-12-24
+---
+
+# TASK-026 — Add real component limits and overload warnings
+
+## Goal
+The library has parts that can be bought, and a run warns when a circuit exceeds the absolute maximum of one of them.
+
+## Scope
+* **In scope:** the OpenSpec change `add-real-component-limits`, in `openspec/changes/add-real-component-limits/`.
+* **Out of scope:** what its `proposal.md` leaves out.
+
+## Target Files
+* `assets/library/`, `specs/schemas/component.json`
+* `modules/{contracts,library,schematic,sim,session,ui}/`
+* `tests/real_components/`
+
+## Test First
+* Test files: those of tasks 2.1, 3.1, 4.1, 5.1 and 6.1 of the change
+* Verification command: `cmake --preset headless && cmake --build --preset headless && ctest --preset headless --output-on-failure`
+
+## Acceptance Criteria
+* [ ] Every scenario of the change has a test that passes
+* [ ] The five presets pass
+* [ ] An overloaded resistor, a coil without a diode, an LM358 at 12 V and an AD620 with a bridge work in the window of `zener`
+
+## Audit Checklist
+* [ ] Respects `docs/Proposal.md` phase scope and module dependency graph
+* [ ] Core modules remain Qt-free and encapsulated (`AGENTS.md` §3)
+* [ ] Tests written first and untouched to force a pass (`AGENTS.md` §4), with the exceptions that `@developer` approves in the log
+* [ ] Zero code comments (`AGENTS.md` §4)
+
+## Status Log
+* 2026-12-24 | in-progress | @claude — `@developer` approved the change in chat, after its four points were presented, and ordered to start. The fix of the solver tolerances is approved too, and goes before group 3 on its own branch
+* 2026-12-24 | in-progress | @claude — task 1.2: a live run of the `release` worker with one of each device streamed `@r[p]`, `@r[i]`, `@d[p]`, `@d[id]`, `@q[p]`, `@q[ic]` (NPN and PNP), and `@m[p]`, `@m[id]` (N and P channel, VDMOS), without dropped samples. The values agree with the currents of the sources. The collector current of the PNP is negative, so its limit needs both signs
+* 2026-12-24 | in-progress | @claude — tests of task 2.1 written, waiting for `@developer`. Under `headless`, the 15 cases of validation fail as expected. Another 16 cases pass from the start, because the code that reads and writes the format is generated from the schema: `SerializedDescriptorWithARealPartConformsToItsSchema`, `DescriptorWithARealPartReadsBackAsAnEqualValue`, `DescriptorWithoutARealPartReadsBackWithoutIt`, `RealPartIsResolvedAsWritten` and the twelve of `ElectricalTypeSurvivesARoundTrip`. The rest of `headless` passes and `debug` builds
+* 2026-12-24 | in-progress | @claude — `@developer` approved the tests of task 2.1 in chat, with the 16 cases that pass from the start and the rule that a limit has exactly two pins, now also in the spec of `library`. Task 2.3 is implemented, and the 1017 tests of `headless` pass
+* 2026-12-24 | in-progress | @claude — PR #52 (solver tolerance, `reltol=1e-5`) merged and brought to this branch. Tests of task 3.1 written, waiting for `@developer`: 121 cases fail under `headless`, among them the changed ones that the proposal lists. Three new tests pass from the start: `ShortedOutputDeliversALimitedCurrent`, `ComparatorSwitchesBetweenItsLimits` and `GenericLedHasNoPartAndNoLimits`. `IdealAmplifierHasTheExactGain` also passes with its new parameters. In a separate copy with trial models, the 1136 tests of `headless` without the timing ones pass
+* 2026-12-24 | in-progress | @claude — `@developer` approved the tests of task 3.1 in chat, with the changed values and the three that pass from the start, and ordered the models. Tasks 3.3 to 3.6 are implemented in `assets/library/`. Without the timing tests, `headless` (1136) and `asan` (1130) pass; the timing ones pass in `headless`. In `debug`, five cases of `EveryParameterHasAReadableName` fail until group 6 names the new parameters. In `tsan`, `PushButtonConductsWhileItIsClosed` failed once: it fails at times with and without the models (5 and 6 of 80 runs), because the run can end before its input change arrives
+* 2026-12-24 | in-progress | @claude — pads read from the data sheets, except the numbers of the diode and the LEDs, whose sheets do not number them (1 is the cathode, a convention). For the BS250P the sheet gives the order drain, gate, source without numbers. The model of `diode` keeps the values of a published Nexperia model, which `sources` does not state because the format has no such origin

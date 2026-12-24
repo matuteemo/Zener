@@ -135,4 +135,27 @@ inline ComponentDescriptor descriptorWithEveryField()
     return descriptor;
 }
 
+inline ComponentDescriptor descriptorWithARealPart()
+{
+    auto descriptor = plainDescriptor();
+    descriptor.part = Part{.manufacturer = "Acme",
+                           .number = "R-1000",
+                           .package = "Axial",
+                           .datasheet = "https://example.com/r-1000.pdf"};
+    descriptor.limits = {{{.name = "voltage",
+                           .quantity = "voltage",
+                           .pins = {{"1", "2"}},
+                           .maximum = 250.0,
+                           .either_sign = true},
+                          {.name = "power",
+                           .quantity = "power",
+                           .vector = "@r{ref}[p]",
+                           .maximum_parameter = "power_rating"}}};
+    descriptor.tolerances = {{"resistance", 0.05}};
+    descriptor.pads = {{{.pin = "1", .number = "1", .type = "passive"},
+                        {.pin = "2", .number = "2", .type = "passive"}}};
+    descriptor.sources = {{{.subject = "power_rating", .origin = "assumption"}}};
+    return descriptor;
+}
+
 }

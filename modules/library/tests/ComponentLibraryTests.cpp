@@ -242,4 +242,78 @@ INSTANTIATE_TEST_SUITE_P(
                           [](auto& broken) { broken.instrument->test_source = "V{pin.8}"; }, "pin.8"}),
     [](const auto& test) { return test.param.name; });
 
+class RealPartLibraryTests : public ComponentLibraryTests,
+                             public ::testing::WithParamInterface<InvalidDescriptor> {};
+
+ComponentDescriptor ratedLamp()
+{
+    auto descriptor = lamp();
+    descriptor.parameters["power_rating"] = 0.25;
+    descriptor.part = {.manufacturer = "Acme", .number = "L-1", .package = "Axial", .datasheet = "https://example.com"};
+    descriptor.limits = {{{.name = "voltage", .quantity = "voltage", .pins = {{"1", "2"}}, .maximum = 12.0},
+                          {.name = "power",
+                           .quantity = "power",
+                           .vector = "@r{ref}[p]",
+                           .maximum_parameter = "power_rating"}}};
+    descriptor.tolerances = {{"resistance", 0.05}};
+    descriptor.pads = {{{.pin = "1", .number = "1", .type = "passive"},
+                        {.pin = "2", .number = "2", .type = "passive"}}};
+    return descriptor;
+}
+
+TEST_F(ComponentLibraryTests, RealPartIsResolvedAsWritten)
+{
+    write("lamp.json", toJson(ratedLamp()));
+    const ComponentLibrary library{directory};
+
+    const auto resolved = library.resolve("lamp");
+
+    EXPECT_EQ(resolved, ratedLamp());
+}
+
+TEST_P(RealPartLibraryTests, InvalidPartDataFailsNamingTheFileAndTheCulprit)
+{
+    auto descriptor = ratedLamp();
+    write("lamp.json", toJson(descriptor));
+    const auto validMessage = loadingError();
+    GetParam().damage(descriptor);
+    write("lamp.json", toJson(descriptor));
+
+    const auto message = loadingError();
+
+    EXPECT_EQ(validMessage, "loaded");
+    EXPECT_THAT(message, HasSubstr("lamp.json"));
+    EXPECT_THAT(message, HasSubstr(GetParam().culprit));
+}
+
+INSTANTIATE_TEST_SUITE_P(
+    EveryRule, RealPartLibraryTests,
+    ::testing::Values(
+        InvalidDescriptor{"LimitWithoutAMeasurement", [](auto& broken) { broken.limits->front().pins.reset(); },
+                          "'voltage'"},
+        InvalidDescriptor{"LimitWithTwoMeasurements",
+                          [](auto& broken) { broken.limits->front().vector = "@r{ref}[i]"; }, "'voltage'"},
+        InvalidDescriptor{"LimitWithOnePin", [](auto& broken) { broken.limits->front().pins = {{"1"}}; },
+                          "'voltage'"},
+        InvalidDescriptor{"LimitWithoutAMaximum", [](auto& broken) { broken.limits->front().maximum.reset(); },
+                          "'voltage'"},
+        InvalidDescriptor{"LimitWithTwoMaximums",
+                          [](auto& broken) { broken.limits->front().maximum_parameter = "power_rating"; },
+                          "'voltage'"},
+        InvalidDescriptor{"MaximumOfZero", [](auto& broken) { broken.limits->front().maximum = 0.0; }, "'voltage'"},
+        InvalidDescriptor{"NegativeMaximum", [](auto& broken) { broken.limits->front().maximum = -12.0; },
+                          "'voltage'"},
+        InvalidDescriptor{"UnknownPinInALimit",
+                          [](auto& broken) { broken.limits->front().pins = {{"1", "colector"}}; }, "'colector'"},
+        InvalidDescriptor{"UnknownPinInAPad", [](auto& broken) { broken.pads->front().pin = "colector"; },
+                          "'colector'"},
+        InvalidDescriptor{"UnknownParameterInAMaximum",
+                          [](auto& broken) { broken.limits->back().maximum_parameter = "resistence"; },
+                          "'resistence'"},
+        InvalidDescriptor{"UnknownParameterInATolerance",
+                          [](auto& broken) { broken.tolerances = {{"resistence", 0.05}}; }, "'resistence'"},
+        InvalidDescriptor{"UnknownPlaceholderInAVector",
+                          [](auto& broken) { broken.limits->back().vector = "@r{pin.9}[p]"; }, "pin.9"}),
+    [](const auto& test) { return test.param.name; });
+
 }
