@@ -33,7 +33,8 @@ QString formatMetrics(const std::optional<calc::Metrics>& metrics, const QString
         return "No signal";
     }
     QString text = "RMS " + engineeringText(metrics->rms, unit) + " · Vpp " + engineeringText(metrics->peakToPeak, unit) +
-                   " · Mean " + engineeringText(metrics->mean, unit);
+                   " · Mean " + engineeringText(metrics->mean, unit) + "\nMin " +
+                   engineeringText(metrics->minimum, unit) + " · Max " + engineeringText(metrics->maximum, unit);
     if (metrics->frequency) {
         text += " · " + engineeringText(*metrics->frequency, "Hz");
     }
@@ -92,11 +93,9 @@ OscilloscopePanel::OscilloscopePanel(session::ISession& session, std::string com
     , cursorLabel(new QLabel(this))
     , spectrumInfoLabel(new QLabel(this))
 {
-    setWindowTitle("Oscilloscope — " + QString::fromStdString(id));
     setAttribute(Qt::WA_DeleteOnClose);
     buildLayout();
     connectControls();
-    refreshSources();
     refreshSettings();
     refresh();
     refreshSpectra();
@@ -177,7 +176,7 @@ void OscilloscopePanel::buildLayout()
         controls->addWidget(box, 0, static_cast<int>(index));
     }
 
-    auto* timebaseBox = new QGroupBox("Timebase & trigger", this);
+    auto* timebaseBox = new QGroupBox("Timebase and trigger", this);
     auto* timebaseForm = new QFormLayout(timebaseBox);
     timebaseForm->addRow("Time/div (s)", secondsPerDivision);
     timebaseForm->addRow("Delay (s)", delayField);
@@ -245,6 +244,7 @@ void OscilloscopePanel::refreshSettings()
     if (!settings) {
         return;
     }
+    refreshSources();
     loadChannel(0, settings->channel_1);
     loadChannel(1, settings->channel_2);
     {
@@ -276,6 +276,7 @@ void OscilloscopePanel::refreshSettings()
 
 void OscilloscopePanel::refreshSources()
 {
+    setWindowTitle(instrumentTitle(usedSession, "Oscilloscope", id));
     const auto settings = usedSession.oscilloscopeSettings(id);
     const auto circuit = usedSession.circuit();
     const auto nets = usedSession.nets();
@@ -337,7 +338,8 @@ void OscilloscopePanel::applySettings()
     settings->spectrum.enabled = spectrumEnabled->isChecked();
     settings->spectrum.points = spectrumPoints->currentData().toLongLong();
     if (!ok) {
-        errorLabel->setText("Enter valid numeric values");
+        lastError = "Enter valid numeric values";
+        errorLabel->setText(lastError);
         refreshSettings();
         return;
     }
@@ -355,12 +357,9 @@ void OscilloscopePanel::loadChannel(std::size_t index, const contracts::Oscillos
     const QSignalBlocker blockVolts(ch.voltsPerDivision);
     const QSignalBlocker blockPosition(ch.position);
     const QSignalBlocker blockBandwidth(ch.bandwidth);
-    const QSignalBlocker blockSource(ch.source);
     ch.voltsPerDivision->setText(formatNumber(channel.volts_per_division));
     ch.position->setText(formatNumber(channel.position));
     ch.bandwidth->setText(formatOptionalNumber(channel.bandwidth));
-    const auto current = std::ranges::find(ch.options, channel.source);
-    ch.source->setCurrentIndex(current == ch.options.end() ? 0 : static_cast<int>(current - ch.options.begin()));
 }
 
 bool OscilloscopePanel::readChannel(std::size_t index, contracts::OscilloscopeChannel& channel) const

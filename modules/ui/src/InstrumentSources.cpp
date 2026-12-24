@@ -13,6 +13,8 @@ namespace zener::ui {
 
 namespace {
 
+constexpr double rateTolerance = 1e-6;
+
 std::optional<std::string> pinNameOf(const contracts::Circuit& circuit, const SignalChoice::Pin& pin)
 {
     const auto component = std::ranges::find(circuit.components, pin.first, &contracts::Component::id);
@@ -113,9 +115,16 @@ std::optional<double> parseOptionalNumber(const QString& text, bool& ok)
     return value;
 }
 
+QString instrumentTitle(const session::ISession& session, const QString& kind, const std::string& id)
+{
+    const auto circuit = session.circuit();
+    const auto component = std::ranges::find(circuit.components, id, &contracts::Component::id);
+    return component == circuit.components.end() ? kind : kind + " — " + QString::fromStdString(component->reference);
+}
+
 QString rateWarning(double requestedRate, double effectiveRate)
 {
-    if (effectiveRate <= 0.0 || requestedRate <= effectiveRate) {
+    if (effectiveRate <= 0.0 || requestedRate <= effectiveRate * (1.0 + rateTolerance)) {
         return {};
     }
     return "Effective rate: " + engineeringText(effectiveRate, "S/s") + ", requested: " +

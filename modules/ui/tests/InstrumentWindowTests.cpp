@@ -158,6 +158,21 @@ TEST_F(InstrumentWindowTests, SpectrumReadyRefreshesOpenOscilloscopePanel)
     EXPECT_THAT(peak->text().toStdString(), HasSubstr("1 kHz"));
 }
 
+TEST_F(InstrumentWindowTests, PanelTitlesNameTheReferences)
+{
+    session.shownCircuit.components.at(session.shownCircuit.components.size() - 2).reference = "XSC7";
+    session.shownCircuit.components.back().reference = "XMM8";
+
+    doubleClick(scopePosition);
+    doubleClick(meterPosition);
+
+    const auto* scope = window->findChild<OscilloscopePanel*>();
+    const auto* meter = window->findChild<MultimeterPanel*>();
+    ASSERT_TRUE(scope != nullptr && meter != nullptr);
+    EXPECT_THAT(scope->windowTitle().toStdString(), HasSubstr("XSC7"));
+    EXPECT_THAT(meter->windowTitle().toStdString(), HasSubstr("XMM8"));
+}
+
 TEST_F(InstrumentWindowTests, DoubleClickingSameInstrumentReusesItsPanel)
 {
     doubleClick(scopePosition);

@@ -19,7 +19,7 @@ constexpr QColor backgroundColor(0xf5, 0xf4, 0xef);
 constexpr QColor gridColor(0xdc, 0xdb, 0xd3);
 constexpr QColor inkColor(0x2f, 0x34, 0x3b);
 constexpr std::array<QColor, 2> channelColors{QColor(0x2b, 0x6c, 0xb0), QColor(0xb8, 0x4a, 0x14)};
-constexpr QMarginsF plotMargins(56, 12, 16, 24);
+constexpr QMarginsF plotMargins(72, 12, 40, 24);
 constexpr int divisions = 4;
 
 }

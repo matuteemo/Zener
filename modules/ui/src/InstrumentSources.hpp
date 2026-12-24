@@ -6,6 +6,7 @@
 #include <QString>
 
 #include <optional>
+#include <string>
 #include <vector>
 
 namespace zener::ui {
@@ -23,6 +24,7 @@ int findSourceIndex(const std::vector<SourceEntry>& entries, const contracts::Ci
 QString formatNumber(double value);
 QString formatOptionalNumber(const std::optional<double>& value);
 std::optional<double> parseOptionalNumber(const QString& text, bool& ok);
+QString instrumentTitle(const session::ISession& session, const QString& kind, const std::string& id);
 QString rateWarning(double requestedRate, double effectiveRate);
 
 }

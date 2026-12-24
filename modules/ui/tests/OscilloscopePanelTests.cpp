@@ -280,6 +280,68 @@ TEST_F(OscilloscopePanelTests, DraggingTimeCursorsOneMillisecondApartShowsOneMsA
     EXPECT_TRUE(session.executed.empty());
 }
 
+TEST_F(OscilloscopePanelTests, TimeCursorsStayOnTheScreenDuringARun)
+{
+    auto* cursors = control<QCheckBox>("cursors_enabled");
+    auto* screen = panel->findChild<OscilloscopeScreen*>();
+    ASSERT_NE(cursors, nullptr);
+    ASSERT_NE(screen, nullptr);
+    cursors->setChecked(true);
+    const auto shownAtFirst = screen->toView(0, 0.0025, 0.0);
+    const auto target = screen->toView(0, 0.0065, 0.0);
+    ASSERT_TRUE(shownAtFirst && target);
+
+    view.start = 1.0;
+    view.end = 1.01;
+    view.triggerTime = 1.005;
+    panel->refresh();
+    dragOnScreen(*shownAtFirst, *target);
+
+    EXPECT_THAT(labelText("cursor_label").toStdString(), HasSubstr("1 ms"));
+}
+
+TEST_F(OscilloscopePanelTests, RateThatDiffersOnlyByRoundingShowsNoWarning)
+{
+    view.sampleRate = 1.0 / 20e-6 * (1.0 - 1e-12);
+
+    panel->refresh();
+
+    EXPECT_EQ(labelText("rate_notice_label"), "");
+}
+
+TEST_F(OscilloscopePanelTests, MetricsIncludeTheMinimumAndTheMaximum)
+{
+    view.channels[0].metrics = {.rms = 1.5, .minimum = -1.25, .maximum = 2.75, .peakToPeak = 4.0};
+
+    panel->refresh();
+
+    const auto metrics = labelText("ch1_metrics_label").toStdString();
+    EXPECT_THAT(metrics, HasSubstr("Min -1.25 V"));
+    EXPECT_THAT(metrics, HasSubstr("Max 2.75 V"));
+}
+
+TEST_F(OscilloscopePanelTests, InvalidTextKeepsItsErrorAfterARefresh)
+{
+    enterText("sample_rate", "abc");
+
+    panel->refresh();
+
+    EXPECT_NE(labelText("error_label"), "");
+    EXPECT_TRUE(session.executed.empty());
+}
+
+TEST_F(OscilloscopePanelTests, SourceOnAnotherPinOfItsNetIsKeptByOtherChanges)
+{
+    settings.channel_1.source = zener::contracts::ChannelSource{.component_id = "R1", .pin = "1"};
+    panel->refreshSources();
+    panel->refreshSettings();
+
+    enterText("ch1_volts_per_division", "2");
+
+    EXPECT_EQ(control<QComboBox>("ch1_source")->currentText(), "V(S1.2, R1.1)");
+    EXPECT_TRUE(settings.channel_1.source.has_value());
+}
+
 TEST_F(OscilloscopePanelTests, SpectrumDisplaysPeakFrequencyAndAmplitude)
 {
     settings.spectrum.enabled = true;

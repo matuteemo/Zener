@@ -48,13 +48,14 @@ private:
     void drawTrigger(QPainter& painter, const QRectF& area) const;
     void drawChannel(QPainter& painter, const QRectF& area, std::size_t channel) const;
     void drawCursors(QPainter& painter, const QRectF& area) const;
+    double cursorX(double timeCursor) const;
     DragTarget cursorAt(QPointF position) const;
 
     contracts::OscilloscopeSettings shownSettings{};
     instruments::OscilloscopeView shownView{};
     bool showCursors{false};
     bool cursorsInitialized{false};
-    std::array<double, 2> timeCursors{};
+    std::array<double, 2> timeCursors{0.25, 0.75};
     std::array<double, 2> valueCursors{};
     DragTarget dragging{DragTarget::None};
 };

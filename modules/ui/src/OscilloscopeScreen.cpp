@@ -121,7 +121,7 @@ QString OscilloscopeScreen::cursorReadoutText() const
     if (!showCursors) {
         return {};
     }
-    const auto dt = std::abs(timeCursors[1] - timeCursors[0]);
+    const auto dt = std::abs(timeCursors[1] - timeCursors[0]) * spanOf(shownSettings, shownView);
     const auto dv = std::abs(valueCursors[1] - valueCursors[0]);
     QString text = "Δt: " + engineeringText(dt, "s");
     if (dt > 0.0) {
@@ -174,13 +174,11 @@ void OscilloscopeScreen::mouseMoveEvent(QMouseEvent* event)
         return;
     }
     const auto area = plotArea();
-    const auto start = startOf(shownSettings, shownView);
-    const auto span = spanOf(shownSettings, shownView);
     const auto vdiv = voltsPerDivisionOf(shownSettings, 0);
     const auto divisions = static_cast<double>(verticalDivisionsOf(shownSettings));
     const auto clampedX = std::clamp(event->position().x(), area.left(), area.right());
     const auto clampedY = std::clamp(event->position().y(), area.top(), area.bottom());
-    const auto time = start + span * (clampedX - area.left()) / std::max(area.width(), 1.0);
+    const auto time = (clampedX - area.left()) / std::max(area.width(), 1.0);
     const auto value = ((area.center().y() - clampedY) / (std::max(area.height(), 1.0) / divisions) -
                         shownSettings.channel_1.position) *
                        vdiv;
@@ -214,11 +212,8 @@ void OscilloscopeScreen::ensureCursorsInitialized()
     if (cursorsInitialized) {
         return;
     }
-    const auto start = startOf(shownSettings, shownView);
-    const auto span = spanOf(shownSettings, shownView);
     const auto vdiv = voltsPerDivisionOf(shownSettings, 0);
     const auto centerValue = -shownSettings.channel_1.position * vdiv;
-    timeCursors = {start + 0.25 * span, start + 0.75 * span};
     valueCursors = {centerValue - vdiv, centerValue + vdiv};
     cursorsInitialized = true;
 }
@@ -298,15 +293,19 @@ void OscilloscopeScreen::drawCursors(QPainter& painter, const QRectF& area) cons
 {
     painter.setPen(QPen(cursorColor, 1, Qt::DashLine));
     for (const auto time : timeCursors) {
-        if (const auto point = toView(0, time, 0.0)) {
-            painter.drawLine(QPointF(point->x(), area.top()), QPointF(point->x(), area.bottom()));
-        }
+        painter.drawLine(QPointF(cursorX(time), area.top()), QPointF(cursorX(time), area.bottom()));
     }
     for (const auto value : valueCursors) {
         if (const auto point = toView(0, startOf(shownSettings, shownView), value)) {
             painter.drawLine(QPointF(area.left(), point->y()), QPointF(area.right(), point->y()));
         }
     }
+}
+
+double OscilloscopeScreen::cursorX(double timeCursor) const
+{
+    const auto area = plotArea();
+    return area.left() + area.width() * timeCursor;
 }
 
 OscilloscopeScreen::DragTarget OscilloscopeScreen::cursorAt(QPointF position) const
@@ -321,9 +320,7 @@ OscilloscopeScreen::DragTarget OscilloscopeScreen::cursorAt(QPointF position) co
     };
     const std::array timeTargets{DragTarget::TimeA, DragTarget::TimeB};
     for (std::size_t index = 0; index < timeCursors.size(); ++index) {
-        if (const auto point = toView(0, timeCursors[index], 0.0)) {
-            check(timeTargets[index], std::abs(position.x() - point->x()));
-        }
+        check(timeTargets[index], std::abs(position.x() - cursorX(timeCursors[index])));
     }
     const std::array valueTargets{DragTarget::ValueA, DragTarget::ValueB};
     for (std::size_t index = 0; index < valueCursors.size(); ++index) {

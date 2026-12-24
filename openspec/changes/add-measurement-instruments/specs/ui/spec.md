@@ -42,7 +42,7 @@ A double click on an instrument SHALL open its panel in any simulation state. Ea
 - **THEN** the panel shows the error and the previous value
 
 ### Requirement: Oscilloscope panel
-The panel SHALL show both channels on a grid with ten horizontal divisions and the chosen number of vertical ones, the place of the trigger and the metrics of each channel. It SHALL offer every setting of the oscilloscope.
+The panel SHALL show both channels on a grid with ten horizontal divisions and the chosen number of vertical ones, the place of the trigger and the metrics of each channel, with its minimum and maximum. It SHALL offer every setting of the oscilloscope.
 
 #### Scenario: Volts per division
 - **WHEN** a signal of 4 V from peak to peak is shown with 1 V per division, and then with 2 V per division
@@ -61,7 +61,7 @@ The panel SHALL show both channels on a grid with ten horizontal divisions and t
 - **THEN** the panel says so
 
 ### Requirement: Cursors
-The oscilloscope panel SHALL offer two time cursors and two value cursors that the user drags, and show the difference between them. Moving a cursor SHALL NOT emit a command.
+The oscilloscope panel SHALL offer two time cursors and two value cursors that the user drags, and show the difference between them. Moving a cursor SHALL NOT emit a command. The time cursors SHALL keep their place on the screen while the simulation runs.
 
 #### Scenario: One cycle
 - **WHEN** the time cursors are one cycle of a 1 kHz sine apart

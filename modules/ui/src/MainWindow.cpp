@@ -432,7 +432,6 @@ void MainWindow::refreshInstrumentSettings()
 {
     for (const auto& [id, panel] : oscilloscopePanels) {
         if (panel) {
-            panel->refreshSources();
             panel->refreshSettings();
             panel->refresh();
             panel->refreshSpectra();
@@ -440,7 +439,6 @@ void MainWindow::refreshInstrumentSettings()
     }
     for (const auto& [id, panel] : multimeterPanels) {
         if (panel) {
-            panel->refreshSources();
             panel->refreshSettings();
             panel->refresh();
         }

@@ -52,11 +52,9 @@ MultimeterPanel::MultimeterPanel(session::ISession& session, std::string compone
     , rateNoticeLabel(new QLabel(this))
     , errorLabel(new QLabel(this))
 {
-    setWindowTitle("Multimeter — " + QString::fromStdString(id));
     setAttribute(Qt::WA_DeleteOnClose);
     buildLayout();
     connectControls();
-    refreshSources();
     refreshSettings();
     refresh();
 }
@@ -150,6 +148,7 @@ void MultimeterPanel::refreshSettings()
 
 void MultimeterPanel::refreshSources()
 {
+    setWindowTitle(instrumentTitle(usedSession, "Multimeter", id));
     const auto settings = usedSession.multimeterSettings(id);
     const auto function = settings ? settings->function : std::string("voltage");
     const auto circuit = usedSession.circuit();
@@ -185,7 +184,8 @@ void MultimeterPanel::applySettings(bool resetSource)
                                : std::nullopt;
     }
     if (!rateOk || !bwOk) {
-        errorLabel->setText("Enter valid numeric values");
+        lastError = "Enter valid numeric values";
+        errorLabel->setText(lastError);
         refreshSettings();
         return;
     }
