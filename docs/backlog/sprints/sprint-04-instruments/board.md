@@ -26,7 +26,7 @@ Let the user measure a running circuit with an oscilloscope and a multimeter who
 * *(empty)*
 
 ### In Progress
-* [TASK-025](../../tasks/sprint-04-instruments/TASK-025-measurement-instruments.md) — Add the oscilloscope and the multimeter | owner: `claude`, then `antigravity` | status: `in-progress` (2026-12-23, @claude)
+* *(empty)*
 
 ### Audit
 * *(empty)*
@@ -35,7 +35,7 @@ Let the user measure a running circuit with an oscilloscope and a multimeter who
 * *(empty)*
 
 ### Done
-* *(empty)*
+* [TASK-025](../../tasks/sprint-04-instruments/TASK-025-measurement-instruments.md) — Add the oscilloscope and the multimeter | owner: `claude`, then `antigravity` | status: `done` (2026-12-23, @claude)
 
 ## Exit Criteria
 * [ ] All sprint tasks are `done` with passing tests and cross-agent audit
@@ -43,3 +43,4 @@ Let the user measure a running circuit with an oscilloscope and a multimeter who
 
 ## Status Log
 * 2026-12-23 | active | @claude — Sprint created on `@developer` approval of `add-measurement-instruments`
+* 2026-12-23 | active | @claude — `TASK-025` done: PR #45 merged and `add-measurement-instruments` archived on `@developer` order
