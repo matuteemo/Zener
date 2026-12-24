@@ -277,7 +277,7 @@ The client SHALL create the shared memory with a size that no process can change
 - **THEN** the client discards it and delivers the valid ones
 
 ### Requirement: Control protocol
-Control messages SHALL be JSON objects sent over a local socket: `start`, `pause`, `resume`, `set_input` and `stop` from the client, and `channels` and `error` from the worker. Malformed, unknown or incomplete messages MUST be rejected.
+Control messages SHALL be JSON objects sent over a local socket: `start`, `pause`, `resume`, `set_input`, `set_full_channels` and `stop` from the client, and `channels` and `error` from the worker. Malformed, unknown or incomplete messages MUST be rejected.
 
 #### Scenario: Round trip
 - **WHEN** a valid message of any type is sent
@@ -288,7 +288,7 @@ Control messages SHALL be JSON objects sent over a local socket: `start`, `pause
 - **THEN** it is rejected
 
 ### Requirement: Protocol version
-The `start` message SHALL carry the protocol version, the netlist, the execution mode and the channel selection. A peer that uses another version MUST be rejected.
+The `start` message SHALL carry the protocol version, the netlist, the execution mode, the channel selection, the interval of the reduced channels and the names of the full-rate ones. A peer that uses another version MUST be rejected.
 
 #### Scenario: Version mismatch
 - **WHEN** the worker receives a `start` message with another protocol version
@@ -345,3 +345,25 @@ The state and the speed that the client reports SHALL be those read by its last 
 #### Scenario: Speed after a failure
 - **WHEN** the client polls after its worker died
 - **THEN** the state is error and the speed is 0
+
+### Requirement: Reduced channels
+With an interval above 0, a live run SHALL stream the first sample of each interval of every selected channel, and every sample of the full-rate channels. With an interval of 0 it SHALL stream every sample.
+
+#### Scenario: Both rates
+- **WHEN** a run has an interval of 10 ms and one full-rate channel
+- **THEN** that channel has a sample for each step and the others have one for each 10 ms
+
+#### Scenario: Large circuit
+- **WHEN** a chain of 50 resistors runs with an interval of 10 ms and two full-rate channels, and the client reads every 16 ms
+- **THEN** no sample is dropped
+
+### Requirement: Full-rate channels during a run
+The client SHALL be able to replace the list of full-rate channels during a run, without restarting or pausing it.
+
+#### Scenario: Another channel
+- **WHEN** the list changes from one channel to another during a run
+- **THEN** the second one has a sample for each step from then on, and the first one has one for each interval
+
+#### Scenario: Unknown channel
+- **WHEN** the new list contains a name that the circuit does not have
+- **THEN** an error that names it is reported and the run continues
