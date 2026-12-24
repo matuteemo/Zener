@@ -16,6 +16,10 @@
 #include <string_view>
 #include <vector>
 
+class QDragEnterEvent;
+class QDragLeaveEvent;
+class QDragMoveEvent;
+class QDropEvent;
 class QPainter;
 
 namespace zener::ui {
@@ -47,11 +51,19 @@ protected:
     void keyPressEvent(QKeyEvent* event) override;
     void keyReleaseEvent(QKeyEvent* event) override;
     void focusOutEvent(QFocusEvent* event) override;
+    void dragEnterEvent(QDragEnterEvent* event) override;
+    void dragMoveEvent(QDragMoveEvent* event) override;
+    void dragLeaveEvent(QDragLeaveEvent* event) override;
+    void dropEvent(QDropEvent* event) override;
 
 private:
     struct Placement {
         std::string libraryId;
         std::int64_t rotation{};
+    };
+    struct DragPreview {
+        std::string libraryId;
+        QPointF viewPosition;
     };
     struct WireEnd {
         std::string wireId;
@@ -104,6 +116,7 @@ private:
     contracts::CircuitNets shownNets;
     session::SimulationView shownSimulation;
     std::optional<Placement> placement;
+    std::optional<DragPreview> dragPreview;
     std::vector<contracts::Point> wirePoints;
     std::set<std::string> selected;
     std::set<std::string> buttonsHeldWithMouse;

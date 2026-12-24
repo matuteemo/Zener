@@ -1,4 +1,6 @@
 add_library(ui STATIC
+    include/zener/ui/ComponentLibraryPanel.hpp
+    include/zener/ui/HelpDialog.hpp
     include/zener/ui/MainWindow.hpp
     include/zener/ui/MultimeterPanel.hpp
     include/zener/ui/OscilloscopePanel.hpp
@@ -7,10 +9,13 @@ add_library(ui STATIC
     include/zener/ui/SchematicCanvas.hpp
     include/zener/ui/SignalPlot.hpp
     include/zener/ui/SpectrumPlot.hpp
+    include/zener/ui/UiIcons.hpp
     src/CanvasOperation.cpp
     src/CircuitPainter.cpp
+    src/ComponentLibraryPanel.cpp
     src/EngineeringText.cpp
     src/Grid.cpp
+    src/HelpDialog.cpp
     src/HitTest.cpp
     src/InstrumentSources.cpp
     src/Junctions.cpp
@@ -28,6 +33,7 @@ add_library(ui STATIC
     src/SpectrumPlot.cpp
     src/SymbolDrawings.cpp
     src/Symbols.cpp
+    src/UiIcons.cpp
     src/WireEditing.cpp)
 set_target_properties(ui PROPERTIES AUTOMOC ON)
 set_source_files_properties(${CMAKE_CURRENT_BINARY_DIR}/ui_autogen/mocs_compilation.cpp PROPERTIES
@@ -39,6 +45,7 @@ target_link_libraries(ui PUBLIC session Qt6::OpenGLWidgets Qt6::Widgets PRIVATE 
 zener_add_gtest(WiringCanvasTests
     SOURCES
         tests/WiringCanvasDrawingTests.cpp
+        tests/WiringCanvasDragDropTests.cpp
         tests/WiringCanvasEditingTests.cpp
         tests/WiringCanvasOperationTests.cpp
         tests/WiringCanvasSelectionTests.cpp
@@ -62,7 +69,7 @@ zener_add_gtest(SignalPlotTests
 qt_import_plugins(SignalPlotTests INCLUDE Qt6::QOffscreenIntegrationPlugin)
 
 zener_add_gtest(MainWindowTests
-    SOURCES tests/ComparisonSelectorTests.cpp tests/MainWindowTests.cpp
+    SOURCES tests/ComparisonSelectorTests.cpp tests/MainWindowLayoutTests.cpp tests/MainWindowTests.cpp
     LIBRARIES ui GTest::gmock
     ENVIRONMENT QT_QPA_PLATFORM=offscreen DISPLAY= WAYLAND_DISPLAY=)
 qt_import_plugins(MainWindowTests INCLUDE Qt6::QOffscreenIntegrationPlugin)
