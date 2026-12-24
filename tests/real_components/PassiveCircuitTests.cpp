@@ -4,6 +4,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <numbers>
 #include <string>
 #include <vector>
 
@@ -68,6 +69,39 @@ TEST_F(PassiveCircuitTests, CoilSwitchedOffSettlesWithoutAFalseOscillation)
     EXPECT_LT(highest(after(coil, cut + 1e-3)), 1e-3);
     EXPECT_GT(zener::real_components::lowest(after(coil, cut + 1e-3)), -1e-3);
 }
+
+class ResonanceTests : public CircuitRun, public ::testing::WithParamInterface<double> {
+protected:
+    static constexpr double inductance = 0.01;
+    static constexpr double finalVoltage = 5.0;
+
+    static double capacitance()
+    {
+        const double angularFrequency = 2.0 * std::numbers::pi * GetParam();
+        return 1.0 / (angularFrequency * angularFrequency * inductance);
+    }
+
+    double envelopeAt(double time) const
+    {
+        const double impedance = std::sqrt(inductance / capacitance());
+        return std::hypot(valueAt(voltage(3), time) - finalVoltage, impedance * valueAt(current("L1"), time));
+    }
+};
+
+TEST_P(ResonanceTests, RingingDecaysWithItsTimeConstant)
+{
+    const std::vector<Part> parts{
+        {"V1", "pulse_source", {1, 0}, {{"high_voltage", finalVoltage}, {"high_time", 0.01}, {"low_time", 0.01}}},
+        {"R1", "resistor", {1, 2}, {{"resistance", 8.9}}},
+        {"L1", "inductor", {2, 3}, {{"inductance", inductance}, {"series_resistance", 1.0}}},
+        {"C1", "capacitor", {3, 0}, {{"capacitance", capacitance()}}}};
+
+    ASSERT_NO_FATAL_FAILURE(run(parts, 0.002));
+
+    EXPECT_NEAR(envelopeAt(0.0011) / envelopeAt(0.0001), std::exp(-0.5), 0.05 * std::exp(-0.5));
+}
+
+INSTANTIATE_TEST_SUITE_P(AudioFrequencies, ResonanceTests, ::testing::Values(3e3, 1e4, 2e4));
 
 TEST_F(PassiveCircuitTests, FilterAttenuatesASine)
 {
