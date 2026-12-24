@@ -2,9 +2,9 @@
 sprint: sprint-04-instruments
 title: "MVP Sprint 04 — Measurement Instruments"
 phase: mvp
-status: active
+status: done
 start_date: 2026-12-23
-end_date: null
+end_date: 2026-12-23
 updated: 2026-12-23
 signed_by: "@claude"
 ---
@@ -38,9 +38,10 @@ Let the user measure a running circuit with an oscilloscope and a multimeter who
 * [TASK-025](../../tasks/sprint-04-instruments/TASK-025-measurement-instruments.md) — Add the oscilloscope and the multimeter | owner: `claude`, then `antigravity` | status: `done` (2026-12-23, @claude)
 
 ## Exit Criteria
-* [ ] All sprint tasks are `done` with passing tests and cross-agent audit
-* [ ] Developer approval recorded
+* [x] All sprint tasks are `done` with passing tests and cross-agent audit
+* [x] Developer approval recorded
 
 ## Status Log
 * 2026-12-23 | active | @claude — Sprint created on `@developer` approval of `add-measurement-instruments`
 * 2026-12-23 | active | @claude — `TASK-025` done: PR #45 merged and `add-measurement-instruments` archived on `@developer` order
+* 2026-12-23 | done | @claude — Sprint closed on `@developer` order, with `docs/sync/027` resolved, `add-measurement-instruments` archived and PR #45 and PR #46 merged. The test results and their exceptions are in the log of `TASK-025`
