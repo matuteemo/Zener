@@ -12,6 +12,7 @@ public:
     void place(const contracts::PlaceComponent& placement);
     void add(const contracts::AddWire& addition);
     void move(const contracts::MoveElements& movement);
+    void move(const contracts::MoveWireEnd& movement);
     void remove(const contracts::DeleteElements& deletion);
     void change(const contracts::SetParameters& edition);
     void configure(const contracts::ConfigureOscilloscope& configuration);

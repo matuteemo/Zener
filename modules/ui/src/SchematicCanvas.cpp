@@ -49,19 +49,6 @@ std::optional<std::string> droppedLibraryId(const QMimeData* mime)
     const auto id = QString::fromUtf8(mime->data(componentMimeType)).toStdString();
     return id.empty() ? std::nullopt : std::optional{id};
 }
-
-void extendTo(contracts::Point target, std::vector<contracts::Point>& path)
-{
-    const auto last = path.back();
-    if (last == target) {
-        return;
-    }
-    if (last.x != target.x && last.y != target.y) {
-        path.push_back({.x = target.x, .y = last.y});
-    }
-    path.push_back(target);
-}
-
 }
 
 SchematicCanvas::SchematicCanvas(QWidget* parent)
@@ -144,6 +131,9 @@ void SchematicCanvas::drawPreview(QPainter& painter) const
     if (const auto offset = dragOffset(); offset != contracts::Point{}) {
         circuitPainter.drawMovementPreview(shownCircuit, selected, offset);
     }
+    if (draggedWireEnd) {
+        circuitPainter.drawWirePreview(pathToDraggedEnd());
+    }
     if (placement) {
         circuitPainter.drawComponentPreview(placement->libraryId, point, placement->rotation);
     } else if (!wirePoints.empty()) {
@@ -193,13 +183,14 @@ void SchematicCanvas::cancelGestures()
     pressed.reset();
     grabbed.reset();
     draggedReference.reset();
+    draggedWireEnd.reset();
     dragging = false;
     finishOperation();
 }
 
 std::optional<QRectF> SchematicCanvas::selectionBox() const
 {
-    if (!pressed || !dragging || !isIdle() || grabbed || draggedReference) {
+    if (!pressed || !dragging || !isIdle() || grabbed || draggedReference || draggedWireEnd) {
         return std::nullopt;
     }
     return QRectF(*pressed, *mouse).normalized();
@@ -262,6 +253,8 @@ void SchematicCanvas::mouseReleaseEvent(QMouseEvent* event)
         selectInside(*box, addToSelection);
     } else if (draggedReference) {
         moveReference();
+    } else if (draggedWireEnd) {
+        moveWireEnd();
     } else if (grabbed && isIdle()) {
         moveSelection();
     } else if (!dragging || !isIdle()) {
@@ -270,6 +263,7 @@ void SchematicCanvas::mouseReleaseEvent(QMouseEvent* event)
     pressed.reset();
     grabbed.reset();
     draggedReference.reset();
+    draggedWireEnd.reset();
     dragging = false;
     update();
 }
@@ -350,17 +344,24 @@ void SchematicCanvas::startDrag()
     if (!isIdle() || isSimulating()) {
         return;
     }
+    draggedWireEnd = selectedWireEndAt(gridPointAt(*pressed));
+    if (draggedWireEnd) {
+        return;
+    }
     draggedReference = referenceAt(sceneAt(*pressed), shownCircuit, QFontMetricsF(font()));
     if (draggedReference) {
         return;
     }
-    const auto component = componentAt(sceneAt(*pressed), shownCircuit);
-    if (!component) {
+    auto element = componentAt(sceneAt(*pressed), shownCircuit);
+    if (!element) {
+        element = wireToGrabAt(*pressed);
+    }
+    if (!element) {
         return;
     }
     grabbed = sceneAt(*pressed);
-    if (!selected.contains(*component)) {
-        selected = {*component};
+    if (!selected.contains(*element)) {
+        selected = {*element};
     }
 }
 
@@ -442,8 +443,8 @@ void SchematicCanvas::clickAt(QPointF viewPosition, bool addToSelection)
 void SchematicCanvas::selectAt(QPointF viewPosition)
 {
     selected.clear();
-    if (const auto component = selectableAt(viewPosition)) {
-        selected.insert(*component);
+    if (const auto element = selectableAt(viewPosition)) {
+        selected.insert(*element);
     }
 }
 
@@ -455,7 +456,10 @@ std::optional<std::string> SchematicCanvas::selectableAt(QPointF viewPosition) c
             return named;
         }
     }
-    return componentAt(place, shownCircuit);
+    if (auto component = componentAt(place, shownCircuit)) {
+        return component;
+    }
+    return wireToGrabAt(viewPosition);
 }
 
 void SchematicCanvas::toggleAt(QPointF viewPosition)

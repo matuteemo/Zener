@@ -65,6 +65,10 @@ private:
         std::string libraryId;
         QPointF viewPosition;
     };
+    struct WireEnd {
+        std::string wireId;
+        bool isFirst{};
+    };
 
     QTransform viewTransform() const;
     QPointF sceneAt(QPointF viewPosition) const;
@@ -89,6 +93,10 @@ private:
     contracts::Point dragOffset() const;
     void startDrag();
     void moveSelection();
+    std::optional<std::string> wireToGrabAt(QPointF viewPosition) const;
+    std::optional<WireEnd> selectedWireEndAt(contracts::Point point) const;
+    std::vector<contracts::Point> pathToDraggedEnd() const;
+    void moveWireEnd();
     contracts::Circuit circuitWithDraggedReference() const;
     void moveReference();
     void deleteSelection();
@@ -115,6 +123,7 @@ private:
     std::set<std::string> buttonsHeldWithKeyboard;
     std::optional<std::string> draggedWiper;
     std::optional<std::string> draggedReference;
+    std::optional<WireEnd> draggedWireEnd;
     std::optional<QPointF> mouse;
     std::optional<QPointF> pressed;
     std::optional<QPointF> grabbed;

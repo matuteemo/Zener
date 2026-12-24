@@ -67,10 +67,12 @@ inline std::ostream& operator<<(std::ostream& stream, const NamedCommand& sample
 
 inline std::vector<NamedCommand> everyCommand()
 {
-    static_assert(std::variant_size_v<Command> == 13);
+    static_assert(std::variant_size_v<Command> == 14);
     return {{"PlaceComponent", placeComponent()},
             {"AddWire", addWire()},
             {"MoveElements", moveElements()},
+            {"MoveWireEnd",
+             MoveWireEnd{.wire_id = wireId, .end = "last", .position = {.x = 5080000, .y = -2540000}}},
             {"DeleteElements", DeleteElements{.element_ids = {componentId, wireId}}},
             {"SetParameters", SetParameters{.component_id = componentId, .parameters = {{"resistance", 4700.0}}}},
             {"StartSimulation", StartSimulation{}},

@@ -77,6 +77,8 @@ void WiringWindow::apply(const zener::contracts::Command& command)
             schematic->add(*wire);
         } else if (const auto* movement = std::get_if<zener::contracts::MoveElements>(&command)) {
             schematic->move(*movement);
+        } else if (const auto* detachment = std::get_if<zener::contracts::MoveWireEnd>(&command)) {
+            schematic->move(*detachment);
         } else if (const auto* deletion = std::get_if<zener::contracts::DeleteElements>(&command)) {
             schematic->remove(*deletion);
         } else if (const auto* edition = std::get_if<zener::contracts::SetParameters>(&command)) {
