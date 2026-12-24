@@ -3,8 +3,12 @@
 #include <zener/contracts/Formats.hpp>
 #include <zener/instruments/Oscilloscope.hpp>
 
+#include <QElapsedTimer>
+#include <QFont>
+#include <QImage>
 #include <QPointF>
 #include <QRectF>
+#include <QSize>
 #include <QString>
 #include <QWidget>
 
@@ -26,6 +30,13 @@ public:
     void setView(const instruments::OscilloscopeView& view);
     void setCursorsVisible(bool visible);
     bool cursorsVisible() const;
+    void setStatsVisible(bool visible);
+    bool statsVisible() const;
+    void setDisplayHeld(bool held);
+    bool displayHeld() const;
+    void setStatsThrottleMilliseconds(int milliseconds);
+    QString statsOverlayText(std::size_t channel) const;
+    QRectF statsOverlayRect() const;
     QRectF plotArea() const;
     std::optional<QPointF> toView(std::size_t channel, double time, double value) const;
     QString cursorReadoutText() const;
@@ -43,21 +54,56 @@ protected:
 private:
     enum class DragTarget { None, TimeA, TimeB, ValueA, ValueB };
 
+    struct CacheKey {
+        QSize size{};
+        double devicePixelRatio{};
+        int verticalDivisions{};
+        QString spanLabel{};
+        double ch1VoltsPerDiv{};
+        double ch2VoltsPerDiv{};
+        QString ch1Unit{};
+        QString ch2Unit{};
+
+        bool operator==(const CacheKey&) const = default;
+    };
+
     void ensureCursorsInitialized();
+    void refreshDisplayedStats(bool force);
+    void ensureGraticuleCache(double devicePixelRatio) const;
+    void ensureOverlayCache(double devicePixelRatio) const;
+    void drawStaticBackdrop(QPainter& painter, const QRectF& area) const;
     void drawGrid(QPainter& painter, const QRectF& area) const;
     void drawTrigger(QPainter& painter, const QRectF& area) const;
     void drawChannel(QPainter& painter, const QRectF& area, std::size_t channel) const;
     void drawCursors(QPainter& painter, const QRectF& area) const;
+    void drawStatsOverlay(QPainter& painter) const;
+    void drawHoldBadge(QPainter& painter, const QRectF& area) const;
     double cursorX(double timeCursor) const;
     DragTarget cursorAt(QPointF position) const;
 
     contracts::OscilloscopeSettings shownSettings{};
     instruments::OscilloscopeView shownView{};
+    std::array<std::optional<calc::Metrics>, instruments::oscilloscopeChannels> displayedMetrics{};
+    std::array<QString, instruments::oscilloscopeChannels> displayedStatsText{};
+    QElapsedTimer statsClock{};
+    int statsThrottleMs{180};
+    bool hasDisplayedStats{false};
     bool showCursors{false};
+    bool showStats{true};
+    bool heldDisplay{false};
     bool cursorsInitialized{false};
     std::array<double, 2> timeCursors{0.25, 0.75};
     std::array<double, 2> valueCursors{};
+    QFont footerFont{};
+    QFont overlayFont{};
+    QFont holdFont{};
     DragTarget dragging{DragTarget::None};
+    mutable QImage graticuleCache{};
+    mutable CacheKey graticuleKey{};
+    mutable QImage overlayCache{};
+    mutable QSize overlayCacheSize{};
+    mutable double overlayCacheDpr{};
+    mutable bool overlayCacheDirty{true};
 };
 
 }

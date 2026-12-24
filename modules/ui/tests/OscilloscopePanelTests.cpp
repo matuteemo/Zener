@@ -3,15 +3,18 @@
 #include <zener/instruments/Settings.hpp>
 #include <zener/ui/OscilloscopePanel.hpp>
 #include <zener/ui/OscilloscopeScreen.hpp>
+#include <zener/ui/RotaryKnob.hpp>
 #include <zener/ui/SpectrumPlot.hpp>
 
+#include <QAbstractButton>
 #include <QApplication>
-#include <QCheckBox>
 #include <QComboBox>
 #include <QCoreApplication>
+#include <QKeyEvent>
 #include <QLabel>
 #include <QLineEdit>
 #include <QMouseEvent>
+#include <QTabWidget>
 
 #include <gmock/gmock.h>
 #include <gtest/gtest.h>
@@ -37,6 +40,7 @@ using zener::instruments::OscilloscopeView;
 using zener::session::ChannelSpectra;
 using zener::ui::OscilloscopePanel;
 using zener::ui::OscilloscopeScreen;
+using zener::ui::RotaryKnob;
 using zener::ui::SpectrumPlot;
 using zener::ui::samples::FakeSession;
 
@@ -67,7 +71,10 @@ protected:
             return session.nextResult;
         });
         panel = std::make_unique<OscilloscopePanel>(session, "XSC1");
-        panel->resize(900, 640);
+        panel->resize(1040, 620);
+        if (auto* screen = panel->findChild<OscilloscopeScreen*>()) {
+            screen->setStatsThrottleMilliseconds(0);
+        }
     }
 
     void dragOnScreen(QPointF from, QPointF to)
@@ -115,6 +122,43 @@ protected:
         ASSERT_NE(field, nullptr) << name;
         field->setText(text);
         emit field->editingFinished();
+    }
+
+    void editKnob(const char* name, const QString& text)
+    {
+        auto* knob = control<RotaryKnob>(name);
+        ASSERT_NE(knob, nullptr) << name;
+        const auto pos = knob->valueRect().center();
+        QMouseEvent press(QEvent::MouseButtonPress, pos, knob->mapToGlobal(pos), Qt::LeftButton, Qt::LeftButton,
+                          Qt::NoModifier);
+        QMouseEvent release(QEvent::MouseButtonRelease, pos, knob->mapToGlobal(pos), Qt::LeftButton, Qt::NoButton,
+                            Qt::NoModifier);
+        QCoreApplication::sendEvent(knob, &press);
+        QCoreApplication::sendEvent(knob, &release);
+        auto* editor = knob->findChild<QLineEdit*>();
+        ASSERT_NE(editor, nullptr) << name;
+        editor->setText(text);
+        QKeyEvent confirm(QEvent::KeyPress, Qt::Key_Return, Qt::NoModifier);
+        QCoreApplication::sendEvent(editor, &confirm);
+    }
+
+    void dragKnob(const char* name, double deltaY)
+    {
+        auto* knob = control<RotaryKnob>(name);
+        ASSERT_NE(knob, nullptr) << name;
+        const auto start = knob->dialRect().center();
+        const auto mid = start + QPointF(0.0, deltaY * 0.5);
+        const auto end = start + QPointF(0.0, deltaY);
+        QMouseEvent press(QEvent::MouseButtonPress, start, knob->mapToGlobal(start), Qt::LeftButton, Qt::LeftButton,
+                          Qt::NoModifier);
+        QMouseEvent move1(QEvent::MouseMove, mid, knob->mapToGlobal(mid), Qt::NoButton, Qt::LeftButton, Qt::NoModifier);
+        QMouseEvent move2(QEvent::MouseMove, end, knob->mapToGlobal(end), Qt::NoButton, Qt::LeftButton, Qt::NoModifier);
+        QMouseEvent release(QEvent::MouseButtonRelease, end, knob->mapToGlobal(end), Qt::LeftButton, Qt::NoButton,
+                            Qt::NoModifier);
+        QCoreApplication::sendEvent(knob, &press);
+        QCoreApplication::sendEvent(knob, &move1);
+        QCoreApplication::sendEvent(knob, &move2);
+        QCoreApplication::sendEvent(knob, &release);
     }
 
     NiceMock<FakeSession> session;
@@ -200,9 +244,9 @@ TEST_F(OscilloscopePanelTests, RejectedSettingShowsErrorAndPreviousValue)
     EXPECT_DOUBLE_EQ(field->text().toDouble(), 50000.0);
 }
 
-TEST_F(OscilloscopePanelTests, ChangingSettingEmitsConfigureOscilloscopeWithAllSettings)
+TEST_F(OscilloscopePanelTests, EditingKnobEmitsConfigureOscilloscopeWithAllSettings)
 {
-    enterText("ch2_volts_per_division", "2.5");
+    editKnob("ch2_volts_per_division", "2.5");
 
     ASSERT_EQ(session.executed.size(), 1U);
     ASSERT_TRUE(std::holds_alternative<ConfigureOscilloscope>(session.executed.front()));
@@ -212,57 +256,159 @@ TEST_F(OscilloscopePanelTests, ChangingSettingEmitsConfigureOscilloscopeWithAllS
     EXPECT_DOUBLE_EQ(command.settings.sample_rate, 50000.0);
 }
 
-TEST_F(OscilloscopePanelTests, ChannelSettingControlsAndMetricsExist)
+TEST_F(OscilloscopePanelTests, ChannelSettingKnobsAndControlsExist)
 {
-    EXPECT_NE(control<QLineEdit>("ch1_volts_per_division"), nullptr);
-    EXPECT_NE(control<QLineEdit>("ch1_position"), nullptr);
+    EXPECT_NE(control<RotaryKnob>("ch1_volts_per_division"), nullptr);
+    EXPECT_NE(control<RotaryKnob>("ch1_position"), nullptr);
     EXPECT_NE(control<QLineEdit>("ch1_bandwidth"), nullptr);
     EXPECT_NE(control<QComboBox>("ch1_source"), nullptr);
-    EXPECT_NE(control<QLabel>("ch1_metrics_label"), nullptr);
-    EXPECT_NE(control<QLineEdit>("ch2_volts_per_division"), nullptr);
-    EXPECT_NE(control<QLineEdit>("ch2_position"), nullptr);
+    EXPECT_NE(control<RotaryKnob>("ch2_volts_per_division"), nullptr);
+    EXPECT_NE(control<RotaryKnob>("ch2_position"), nullptr);
     EXPECT_NE(control<QLineEdit>("ch2_bandwidth"), nullptr);
     EXPECT_NE(control<QComboBox>("ch2_source"), nullptr);
-    EXPECT_NE(control<QLabel>("ch2_metrics_label"), nullptr);
 }
 
-TEST_F(OscilloscopePanelTests, TriggerTimebaseSpectrumAndCursorControlsExist)
+TEST_F(OscilloscopePanelTests, TriggerTimebaseHoldStatsSpectrumAndCursorControlsExist)
 {
     EXPECT_NE(control<QComboBox>("trigger_channel"), nullptr);
     EXPECT_NE(control<QComboBox>("trigger_slope"), nullptr);
-    EXPECT_NE(control<QLineEdit>("trigger_level"), nullptr);
+    EXPECT_NE(control<RotaryKnob>("trigger_level"), nullptr);
     EXPECT_NE(control<QComboBox>("trigger_mode"), nullptr);
-    EXPECT_NE(control<QLineEdit>("seconds_per_division"), nullptr);
-    EXPECT_NE(control<QLineEdit>("delay"), nullptr);
+    EXPECT_NE(control<RotaryKnob>("seconds_per_division"), nullptr);
+    EXPECT_NE(control<RotaryKnob>("delay"), nullptr);
     EXPECT_NE(control<QLineEdit>("vertical_divisions"), nullptr);
     EXPECT_NE(control<QLineEdit>("sample_rate"), nullptr);
-    EXPECT_NE(control<QCheckBox>("spectrum_enabled"), nullptr);
+    EXPECT_NE(control<QAbstractButton>("display_hold"), nullptr);
+    EXPECT_NE(control<QAbstractButton>("stats_enabled"), nullptr);
+    EXPECT_NE(control<QAbstractButton>("spectrum_enabled"), nullptr);
     EXPECT_NE(control<QComboBox>("spectrum_points"), nullptr);
-    EXPECT_NE(control<QCheckBox>("cursors_enabled"), nullptr);
+    EXPECT_NE(control<QAbstractButton>("cursors_enabled"), nullptr);
 }
 
-TEST_F(OscilloscopePanelTests, MetricsAreShownForEachChannel)
+TEST_F(OscilloscopePanelTests, MetricsAreShownInScreenOverlayForEachChannel)
 {
+    auto* screen = panel->findChild<OscilloscopeScreen*>();
+    ASSERT_NE(screen, nullptr);
     view.channels[0].columns = {Column{.lowest = -1.0, .highest = 1.0}};
     view.channels[0].metrics = {.rms = 0.707,
                                 .alternatingRms = 0.707,
                                 .mean = 0.0,
-                                .minimum = -1.0,
-                                .maximum = 1.0,
-                                .peakToPeak = 2.0,
+                                .minimum = -1.25,
+                                .maximum = 2.75,
+                                .peakToPeak = 4.0,
                                 .frequency = 1000.0,
                                 .period = 0.001};
 
     panel->refresh();
 
-    const auto metrics = labelText("ch1_metrics_label").toStdString();
+    const auto metrics = screen->statsOverlayText(0).toStdString();
     EXPECT_THAT(metrics, HasSubstr("1 kHz"));
-    EXPECT_THAT(metrics, HasSubstr("2 V"));
+    EXPECT_THAT(metrics, HasSubstr("4 V"));
+    EXPECT_THAT(metrics, HasSubstr("Min -1.25 V"));
+    EXPECT_THAT(metrics, HasSubstr("Max 2.75 V"));
+}
+
+TEST_F(OscilloscopePanelTests, StatsToggleHidesAndShowsOverlayWithoutEmittingCommand)
+{
+    auto* screen = panel->findChild<OscilloscopeScreen*>();
+    auto* toggle = control<QAbstractButton>("stats_enabled");
+    ASSERT_NE(screen, nullptr);
+    ASSERT_NE(toggle, nullptr);
+
+    toggle->setChecked(false);
+    const bool hiddenAfterOff = !screen->statsVisible();
+    toggle->setChecked(true);
+
+    EXPECT_TRUE(hiddenAfterOff);
+    EXPECT_TRUE(screen->statsVisible());
+    EXPECT_TRUE(session.executed.empty());
+}
+
+TEST_F(OscilloscopePanelTests, HoldFreezesDisplayedTraceAndMetricsWithoutCommand)
+{
+    auto* screen = panel->findChild<OscilloscopeScreen*>();
+    auto* hold = control<QAbstractButton>("display_hold");
+    ASSERT_NE(screen, nullptr);
+    ASSERT_NE(hold, nullptr);
+    view.channels[0].metrics = {.rms = 0.707, .mean = 0.0, .minimum = -1.0, .maximum = 1.0, .peakToPeak = 2.0};
+    panel->refresh();
+
+    hold->setChecked(true);
+    view.channels[0].metrics = {.rms = 2.121, .mean = 0.0, .minimum = -3.0, .maximum = 3.0, .peakToPeak = 6.0};
+    panel->refresh();
+
+    EXPECT_TRUE(screen->displayHeld());
+    EXPECT_THAT(screen->statsOverlayText(0).toStdString(), HasSubstr("2 V"));
+    EXPECT_TRUE(session.executed.empty());
+}
+
+TEST_F(OscilloscopePanelTests, HoldKeepsCursorsAndVerticalScalingInteractiveOnFrozenTrace)
+{
+    auto* screen = panel->findChild<OscilloscopeScreen*>();
+    auto* hold = control<QAbstractButton>("display_hold");
+    auto* cursors = control<QAbstractButton>("cursors_enabled");
+    ASSERT_NE(screen, nullptr);
+    ASSERT_NE(hold, nullptr);
+    ASSERT_NE(cursors, nullptr);
+    view.channels[0].metrics = {.rms = 0.707, .mean = 0.0, .minimum = -1.0, .maximum = 1.0, .peakToPeak = 2.0};
+    panel->refresh();
+    hold->setChecked(true);
+    cursors->setChecked(true);
+    const auto beforeHigh = screen->toView(0, 0.005, 1.0);
+    const auto initialFirst = screen->toView(0, 0.0025, 0.0);
+    const auto targetFirst = screen->toView(0, 0.0065, 0.0);
+    ASSERT_TRUE(beforeHigh && initialFirst && targetFirst);
+
+    dragOnScreen(*initialFirst, *targetFirst);
+    editKnob("ch1_volts_per_division", "2");
+    view.channels[0].metrics = {.rms = 2.121, .mean = 0.0, .minimum = -3.0, .maximum = 3.0, .peakToPeak = 6.0};
+    panel->refresh();
+    const auto afterHigh = screen->toView(0, 0.005, 1.0);
+
+    ASSERT_TRUE(afterHigh.has_value());
+    EXPECT_GT(afterHigh->y(), beforeHigh->y());
+    EXPECT_THAT(labelText("cursor_label").toStdString(), HasSubstr("1 ms"));
+    EXPECT_THAT(screen->statsOverlayText(0).toStdString(), HasSubstr("2 V"));
+}
+
+TEST_F(OscilloscopePanelTests, ReleasingHoldResumesLiveUpdatesImmediately)
+{
+    auto* screen = panel->findChild<OscilloscopeScreen*>();
+    auto* hold = control<QAbstractButton>("display_hold");
+    ASSERT_NE(screen, nullptr);
+    ASSERT_NE(hold, nullptr);
+    view.channels[0].metrics = {.rms = 0.707, .mean = 0.0, .minimum = -1.0, .maximum = 1.0, .peakToPeak = 2.0};
+    panel->refresh();
+    hold->setChecked(true);
+    view.channels[0].metrics = {.rms = 2.121, .mean = 0.0, .minimum = -3.0, .maximum = 3.0, .peakToPeak = 6.0};
+    panel->refresh();
+
+    hold->setChecked(false);
+
+    EXPECT_FALSE(screen->displayHeld());
+    EXPECT_THAT(screen->statsOverlayText(0).toStdString(), HasSubstr("6 V"));
+}
+
+TEST_F(OscilloscopePanelTests, DraggingKnobCoalescesLiveUpdatesIntoSingleCommit)
+{
+    dragKnob("ch1_position", -36.0);
+
+    ASSERT_EQ(session.executed.size(), 1U);
+    ASSERT_TRUE(std::holds_alternative<ConfigureOscilloscope>(session.executed.front()));
+    const auto& command = std::get<ConfigureOscilloscope>(session.executed.front());
+    EXPECT_GT(command.settings.channel_1.position, 0.0);
+}
+
+TEST_F(OscilloscopePanelTests, RefreshDoesNotQuerySpectraOnEveryFrame)
+{
+    EXPECT_CALL(session, oscilloscopeSpectra("XSC1")).Times(0);
+
+    panel->refresh();
 }
 
 TEST_F(OscilloscopePanelTests, DraggingTimeCursorsOneMillisecondApartShowsOneMsAndOneKhzWithoutCommand)
 {
-    auto* cursors = control<QCheckBox>("cursors_enabled");
+    auto* cursors = control<QAbstractButton>("cursors_enabled");
     auto* screen = panel->findChild<OscilloscopeScreen*>();
     ASSERT_NE(cursors, nullptr);
     ASSERT_NE(screen, nullptr);
@@ -282,7 +428,7 @@ TEST_F(OscilloscopePanelTests, DraggingTimeCursorsOneMillisecondApartShowsOneMsA
 
 TEST_F(OscilloscopePanelTests, TimeCursorsStayOnTheScreenDuringARun)
 {
-    auto* cursors = control<QCheckBox>("cursors_enabled");
+    auto* cursors = control<QAbstractButton>("cursors_enabled");
     auto* screen = panel->findChild<OscilloscopeScreen*>();
     ASSERT_NE(cursors, nullptr);
     ASSERT_NE(screen, nullptr);
@@ -309,17 +455,6 @@ TEST_F(OscilloscopePanelTests, RateThatDiffersOnlyByRoundingShowsNoWarning)
     EXPECT_EQ(labelText("rate_notice_label"), "");
 }
 
-TEST_F(OscilloscopePanelTests, MetricsIncludeTheMinimumAndTheMaximum)
-{
-    view.channels[0].metrics = {.rms = 1.5, .minimum = -1.25, .maximum = 2.75, .peakToPeak = 4.0};
-
-    panel->refresh();
-
-    const auto metrics = labelText("ch1_metrics_label").toStdString();
-    EXPECT_THAT(metrics, HasSubstr("Min -1.25 V"));
-    EXPECT_THAT(metrics, HasSubstr("Max 2.75 V"));
-}
-
 TEST_F(OscilloscopePanelTests, InvalidTextKeepsItsErrorAfterARefresh)
 {
     enterText("sample_rate", "abc");
@@ -330,13 +465,26 @@ TEST_F(OscilloscopePanelTests, InvalidTextKeepsItsErrorAfterARefresh)
     EXPECT_TRUE(session.executed.empty());
 }
 
+TEST_F(OscilloscopePanelTests, InvalidKnobInlineInputShowsErrorAndKeepsPreviousValue)
+{
+    editKnob("ch1_volts_per_division", "abc");
+
+    panel->refresh();
+
+    EXPECT_NE(labelText("error_label"), "");
+    EXPECT_TRUE(session.executed.empty());
+    const auto* knob = control<RotaryKnob>("ch1_volts_per_division");
+    ASSERT_NE(knob, nullptr);
+    EXPECT_DOUBLE_EQ(knob->value(), 1.0);
+}
+
 TEST_F(OscilloscopePanelTests, SourceOnAnotherPinOfItsNetIsKeptByOtherChanges)
 {
     settings.channel_1.source = zener::contracts::ChannelSource{.component_id = "R1", .pin = "1"};
     panel->refreshSources();
     panel->refreshSettings();
 
-    enterText("ch1_volts_per_division", "2");
+    editKnob("ch1_volts_per_division", "2");
 
     EXPECT_EQ(control<QComboBox>("ch1_source")->currentText(), "V(S1.2, R1.1)");
     EXPECT_TRUE(settings.channel_1.source.has_value());
@@ -376,6 +524,55 @@ TEST_F(OscilloscopePanelTests, SpectrumShowsResolutionDurationAndPointsInUse)
     EXPECT_THAT(info, HasSubstr("0.19 Hz"));
     EXPECT_THAT(info, HasSubstr("5.2 s"));
     EXPECT_THAT(info, HasSubstr("65536"));
+}
+
+TEST_F(OscilloscopePanelTests, DisplayUsesDedicatedOscilloscopeAndFftTabs)
+{
+    auto* tabs = control<QTabWidget>("display_tabs");
+    auto* screen = panel->findChild<OscilloscopeScreen*>();
+    auto* spectrum = panel->findChild<SpectrumPlot*>();
+
+    ASSERT_NE(tabs, nullptr);
+    ASSERT_NE(screen, nullptr);
+    ASSERT_NE(spectrum, nullptr);
+    EXPECT_EQ(tabs->count(), 2);
+    EXPECT_TRUE(tabs->widget(0)->isAncestorOf(screen));
+    EXPECT_TRUE(tabs->widget(1)->isAncestorOf(spectrum));
+}
+
+TEST_F(OscilloscopePanelTests, SwitchingToFftTabEnablesSpectrumAcquisition)
+{
+    auto* tabs = control<QTabWidget>("display_tabs");
+    ASSERT_NE(tabs, nullptr);
+    ASSERT_FALSE(settings.spectrum.enabled);
+
+    tabs->setCurrentIndex(1);
+
+    ASSERT_EQ(session.executed.size(), 1U);
+    ASSERT_TRUE(std::holds_alternative<ConfigureOscilloscope>(session.executed.front()));
+    EXPECT_TRUE(std::get<ConfigureOscilloscope>(session.executed.front()).settings.spectrum.enabled);
+}
+
+TEST_F(OscilloscopePanelTests, SpectrumScaleToggleSwitchesPlotAndPeakToDecibelsWithoutCommand)
+{
+    settings.spectrum.enabled = true;
+    spectra[0] = Spectrum{.points = 65536,
+                          .resolution = 50000.0 / 65536.0,
+                          .amplitudes = std::vector<double>(32769, 0.0),
+                          .highestPeak = zener::calc::Peak{.frequency = 1000.0, .amplitude = 0.1}};
+    panel->refreshSettings();
+    panel->refreshSpectra();
+    auto* dbToggle = control<QAbstractButton>("spectrum_db_scale");
+    auto* spectrum = panel->findChild<SpectrumPlot*>();
+    ASSERT_NE(dbToggle, nullptr);
+    ASSERT_NE(spectrum, nullptr);
+
+    dbToggle->setChecked(true);
+
+    EXPECT_EQ(spectrum->scale(), SpectrumPlot::Scale::Decibels);
+    EXPECT_THAT(labelText("ch1_peak_label").toStdString(), HasSubstr("-20.0 dB"));
+    EXPECT_THAT(labelText("ch1_peak_label").toStdString(), HasSubstr("1 kHz"));
+    EXPECT_TRUE(session.executed.empty());
 }
 
 }

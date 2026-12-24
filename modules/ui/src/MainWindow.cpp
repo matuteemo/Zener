@@ -124,6 +124,10 @@ MainWindow::MainWindow(session::ISession& session, QWidget* parent)
         } else if (event == session::Event::OverloadsChanged) {
             showOverloads();
             return;
+        } else if (event == session::Event::SimulationStateChanged) {
+            showSimulation();
+            refreshInstrumentSpectra();
+            return;
         }
         showSimulation();
     });
@@ -464,7 +468,6 @@ void MainWindow::refreshInstruments()
     for (const auto& [id, panel] : oscilloscopePanels) {
         if (panel) {
             panel->refresh();
-            panel->refreshSpectra();
         }
     }
     for (const auto& [id, panel] : multimeterPanels) {
