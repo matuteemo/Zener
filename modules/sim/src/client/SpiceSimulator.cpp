@@ -49,6 +49,23 @@ std::vector<std::string> channelsOf(const std::vector<contracts::FullSignal>& si
     return channels;
 }
 
+ipc::Quantity quantityOf(const std::string& name)
+{
+    if (name == "voltage") {
+        return ipc::Quantity::Voltage;
+    }
+    return name == "current" ? ipc::Quantity::Current : ipc::Quantity::Power;
+}
+
+ipc::Limit protocolLimit(const contracts::WatchedLimit& watched)
+{
+    return {.quantity = quantityOf(watched.quantity),
+            .signal = watched.signal,
+            .reference = watched.reference,
+            .maximum = watched.maximum,
+            .eitherSign = watched.eitherSign};
+}
+
 double bucketOf(double time)
 {
     return std::floor(time / bucketSeconds);
@@ -75,11 +92,17 @@ SpiceSimulator::~SpiceSimulator()
     SpiceSimulator::stop();
 }
 
+void SpiceSimulator::setLimits(const std::vector<contracts::WatchedLimit>& watched)
+{
+    limits.clear();
+    std::ranges::transform(watched, std::back_inserter(limits), protocolLimit);
+}
+
 void SpiceSimulator::start(const std::vector<std::string>& netlist)
 {
     auto launched = std::make_unique<SimClient>(
         workerPath, netlist, defaultRingCapacity, std::vector<std::string>{}, ipc::Mode::Accurate,
-        Streaming{.reducedInterval = bucketSeconds, .fullChannels = channelsOf(fullSignals)});
+        Streaming{.reducedInterval = bucketSeconds, .fullChannels = channelsOf(fullSignals)}, limits);
     stop();
     client = std::move(launched);
     pauseRequested = false;
@@ -133,6 +156,17 @@ void SpiceSimulator::setFullSignals(const std::vector<contracts::FullSignal>& ch
 contracts::FullStream SpiceSimulator::takeFullStream()
 {
     return std::exchange(stream, {});
+}
+
+std::vector<contracts::LimitExcess> SpiceSimulator::takeExcesses()
+{
+    std::vector<contracts::LimitExcess> excesses;
+    if (client) {
+        for (const auto& overload : client->takeOverloads()) {
+            excesses.push_back({.limit = overload.limit, .time = overload.timeSeconds, .value = overload.value});
+        }
+    }
+    return excesses;
 }
 
 void SpiceSimulator::advance()

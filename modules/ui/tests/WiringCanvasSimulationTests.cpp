@@ -1,5 +1,6 @@
 #include "GestureFixture.hpp"
 
+#include <gmock/gmock.h>
 #include <gtest/gtest.h>
 
 #include <map>
@@ -11,10 +12,13 @@
 
 namespace {
 
+using ::testing::HasSubstr;
+using ::testing::Not;
 using zener::contracts::Component;
 using zener::contracts::Point;
 using zener::contracts::SetSwitch;
 using zener::contracts::SimulationState;
+using zener::session::Overload;
 using zener::session::SimulationView;
 using zener::ui::SchematicCanvas;
 using zener::ui::samples::GestureFixture;
@@ -244,6 +248,57 @@ TEST_F(WiringCanvasSimulationTests, EditingWorksAgainAfterStop)
     press(Qt::Key_Delete);
 
     EXPECT_EQ(emitted<zener::contracts::DeleteElements>().size(), 1U);
+}
+
+TEST_F(WiringCanvasSimulationTests, OverloadedResistorIsMarkedInGrayscaleAndDescribesLimitNeutrally)
+{
+    const auto baselineGray = image().convertToFormat(QImage::Format_Grayscale8);
+    const Overload overload{.componentId = "R1",
+                            .name = "power",
+                            .quantity = "power",
+                            .maximum = 0.25,
+                            .highest = 0.5,
+                            .firstTime = 0.01};
+
+    canvas.setOverloads({overload});
+    const auto markedGray = image().convertToFormat(QImage::Format_Grayscale8);
+    const auto text = canvas.overloadText("R1").toStdString();
+    const auto lower = canvas.overloadText("R1").toLower().toStdString();
+
+    EXPECT_NE(markedGray, baselineGray);
+    EXPECT_THAT(text, HasSubstr("500 mW"));
+    EXPECT_THAT(text, HasSubstr("250 mW"));
+    EXPECT_THAT(lower, HasSubstr("exceeded"));
+    EXPECT_THAT(lower, Not(HasSubstr("destroyed")));
+    EXPECT_THAT(lower, Not(HasSubstr("burned")));
+    EXPECT_THAT(lower, Not(HasSubstr("damaged")));
+}
+
+TEST_F(WiringCanvasSimulationTests, ClearingOverloadsRemovesTheMarkFromTheCanvas)
+{
+    const auto baseline = image();
+    canvas.setOverloads({{.componentId = "R1", .name = "power", .quantity = "power", .maximum = 0.25, .highest = 0.5}});
+    const auto marked = image();
+
+    canvas.setOverloads({});
+
+    EXPECT_NE(marked, baseline);
+    EXPECT_EQ(image(), baseline);
+    EXPECT_TRUE(canvas.overloadText("R1").isEmpty());
+}
+
+TEST_F(WiringCanvasSimulationTests, OverloadForDeletedComponentIsIgnored)
+{
+    canvas.setOverloads({{.componentId = "R1", .name = "power", .quantity = "power", .maximum = 0.25, .highest = 0.5}});
+    const auto withExistingOnly = image();
+
+    canvas.setOverloads(
+        {{.componentId = "R1", .name = "power", .quantity = "power", .maximum = 0.25, .highest = 0.5},
+         {.componentId = "R99", .name = "power", .quantity = "power", .maximum = 0.25, .highest = 0.5}});
+
+    EXPECT_FALSE(canvas.overloadText("R1").isEmpty());
+    EXPECT_TRUE(canvas.overloadText("R99").isEmpty());
+    EXPECT_EQ(image(), withExistingOnly);
 }
 
 }

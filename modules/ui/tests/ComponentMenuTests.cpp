@@ -150,14 +150,16 @@ TEST_F(ComponentLibraryPanelTests, PanelListsAllCategoriesAndShippedComponents)
     EXPECT_THAT(offered["Sources"], UnorderedElementsAre("dc_source", "ac_source", "pulse_source", "ground"));
     EXPECT_THAT(offered["Passives"], UnorderedElementsAre("resistor", "capacitor", "inductor", "potentiometer"));
     EXPECT_THAT(offered["Switches"], UnorderedElementsAre("switch", "push_button"));
-    EXPECT_THAT(offered["Semiconductors"], UnorderedElementsAre("diode", "led", "npn", "pnp", "nmos", "pmos", "op_amp"));
+    EXPECT_THAT(offered["Semiconductors"],
+                UnorderedElementsAre("diode", "led", "led_red", "led_yellow", "led_green", "led_blue", "led_white",
+                                     "npn", "pnp", "nmos", "pmos", "op_amp", "instrumentation_amplifier"));
     EXPECT_THAT(offered["Instruments"], UnorderedElementsAre("oscilloscope", "multimeter"));
 }
 
 TEST_F(ComponentLibraryPanelTests, ComponentIconsAreDistinctAndMatchSymbolIcons)
 {
     const auto items = allComponentItems();
-    ASSERT_EQ(items.size(), 19U);
+    ASSERT_EQ(items.size(), 25U);
 
     std::vector<QImage> rendered;
     for (auto* item : items) {
@@ -238,7 +240,7 @@ TEST_F(ComponentLibraryPanelTests, ClearingSearchRestoresEveryCategoryAndCompone
         EXPECT_FALSE(tree->topLevelItem(top)->isHidden());
     }
     const auto items = allComponentItems();
-    ASSERT_EQ(items.size(), 19U);
+    ASSERT_EQ(items.size(), 25U);
     for (auto* item : items) {
         EXPECT_FALSE(item->isHidden()) << item->text(0).toStdString();
     }
@@ -250,7 +252,7 @@ class ComponentLibraryStateTests : public ComponentLibraryPanelTests,
 TEST_P(ComponentLibraryStateTests, ActiveSimulationDisablesEveryComponent)
 {
     const auto items = allComponentItems();
-    ASSERT_EQ(items.size(), 19U);
+    ASSERT_EQ(items.size(), 25U);
 
     session.changeTo(GetParam());
 
@@ -282,8 +284,10 @@ TEST_P(ParameterLabelTests, EveryParameterHasAReadableName)
 
 INSTANTIATE_TEST_SUITE_P(EveryComponentWithParameters, ParameterLabelTests,
                          ::testing::Values("dc_source", "ac_source", "pulse_source", "resistor", "capacitor",
-                                           "inductor", "potentiometer", "switch", "push_button", "diode", "led", "npn",
-                                           "pnp", "nmos", "pmos", "op_amp", "oscilloscope", "multimeter"),
+                                           "inductor", "potentiometer", "switch", "push_button", "diode", "led",
+                                           "led_red", "led_yellow", "led_green", "led_blue", "led_white", "npn", "pnp",
+                                           "nmos", "pmos", "op_amp", "instrumentation_amplifier", "oscilloscope",
+                                           "multimeter"),
                          [](const auto& tested) {
                              std::string name = tested.param;
                              std::erase(name, '_');

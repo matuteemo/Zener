@@ -105,11 +105,11 @@ SimClient::SimClient(Worker launched) : worker(std::move(launched)) {}
 
 SimClient::SimClient(const std::filesystem::path& executable, std::vector<std::string> netlist,
                      std::size_t ringCapacity, std::vector<std::string> selectedChannels, ipc::Mode mode,
-                     Streaming streaming)
+                     Streaming streaming, std::vector<ipc::Limit> limits)
     : SimClient(launch(executable, ringCapacity))
 {
     send(ipc::Start{std::move(netlist), std::move(selectedChannels), mode, streaming.reducedInterval,
-                    std::move(streaming.fullChannels)});
+                    std::move(streaming.fullChannels), std::move(limits)});
 }
 
 SimClient::~SimClient()
@@ -176,6 +176,11 @@ std::vector<ipc::StreamSample> SimClient::poll()
     return samples;
 }
 
+std::vector<ipc::Overload> SimClient::takeOverloads()
+{
+    return std::exchange(overloads, {});
+}
+
 ipc::RunState SimClient::state() const noexcept
 {
     return currentState;
@@ -224,6 +229,8 @@ void SimClient::receiveMessages()
         while (auto message = worker.control.tryReceive()) {
             if (auto* table = std::get_if<ipc::ChannelTable>(&*message)) {
                 channelTable = std::move(table->channels);
+            } else if (const auto* overload = std::get_if<ipc::Overload>(&*message)) {
+                overloads.push_back(*overload);
             } else if (auto* error = std::get_if<ipc::Error>(&*message)) {
                 errorText = std::move(error->message);
             } else {

@@ -1,6 +1,7 @@
 #include "SpiceWorkerEngine.hpp"
 
 #include "IsolatedDirectory.hpp"
+#include "LimitWatch.hpp"
 
 #include <ngspice/sharedspice.h>
 
@@ -126,6 +127,7 @@ struct LivePlayback {
     std::set<std::string, std::less<>> fullChannels{};
     double publishedInterval{-1.0};
     StreamLayout layout{};
+    LimitWatch limits{};
 };
 
 constexpr double rampStepSeconds = 2e-6;
@@ -249,6 +251,15 @@ StreamLayout layOut(const LivePlayback& playback, std::span<const pvecvalues> ve
     return layout;
 }
 
+void bindLimits(LivePlayback& playback, std::span<const pvecvalues> vectors)
+{
+    std::vector<std::string> names;
+    std::ranges::transform(vectors, std::back_inserter(names), &vecvalues::name);
+    if (const auto missing = playback.limits.bind(names); !missing.empty()) {
+        playback.live.reportError("the circuit has no signal named " + missing + " for a limit");
+    }
+}
+
 bool startsInterval(LivePlayback& playback, double time)
 {
     if (playback.reducedInterval <= 0.0) {
@@ -263,12 +274,16 @@ int onLiveData(pvecvaluesall data, int, int, void* userData)
     auto& playback = *static_cast<LivePlayback*>(userData);
     const std::span vectors(data->vecsa, static_cast<std::size_t>(data->veccount));
     if (playback.layout.every.empty()) {
+        bindLimits(playback, vectors);
         playback.layout = layOut(playback, vectors);
     }
     const auto& layout = playback.layout;
     const double time = layout.time ? vectors[*layout.time]->creal : 0.0;
     for (const auto& [position, id] : startsInterval(playback, time) ? layout.every : layout.full) {
         playback.live.publishSample({time, id, 0U, vectors[position]->creal});
+    }
+    for (const auto& overload : playback.limits.update(time, [&](std::size_t at) { return vectors[at]->creal; })) {
+        playback.live.publishOverload(overload);
     }
     for (const auto& input : playback.live.awaitInputs(time)) {
         applyInput(playback, input, time);
@@ -429,6 +444,7 @@ void simulateLive(LiveSession& live)
     playback.selection = comparableNames(request.channels);
     playback.reducedInterval = request.reducedInterval;
     playback.fullChannels = comparableNames(request.fullChannels);
+    playback.limits = LimitWatch{std::move(request.limits)};
     request.netlist.insert(request.netlist.begin() + 1, ".save none");
     if (playback.adaptsStep) {
         request.netlist.insert(request.netlist.begin() + 1, ".options reltol=1e-2");

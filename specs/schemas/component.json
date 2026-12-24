@@ -48,7 +48,28 @@
       "type": "array",
       "items": { "type": "string" }
     },
-    "instrument": { "$ref": "#/definitions/Instrument" }
+    "instrument": { "$ref": "#/definitions/Instrument" },
+    "part": { "$ref": "#/definitions/Part" },
+    "limits": {
+      "description": "Absolute maximums of the part.",
+      "type": "array",
+      "items": { "$ref": "#/definitions/Limit" }
+    },
+    "tolerances": {
+      "description": "Relative tolerance of each parameter: 0.05 is 5 %.",
+      "type": "object",
+      "additionalProperties": { "type": "number" }
+    },
+    "pads": {
+      "description": "Pad of the part that each pin uses.",
+      "type": "array",
+      "items": { "$ref": "#/definitions/Pad" }
+    },
+    "sources": {
+      "description": "Origin of the values of the descriptor.",
+      "type": "array",
+      "items": { "$ref": "#/definitions/Source" }
+    }
   },
   "required": ["id", "pins", "parameters", "model"],
   "additionalProperties": false,
@@ -93,6 +114,88 @@
         }
       },
       "required": ["kind", "voltages", "currents"],
+      "additionalProperties": false
+    },
+    "Part": {
+      "description": "Real part that the component represents.",
+      "type": "object",
+      "properties": {
+        "manufacturer": { "type": "string" },
+        "number": { "type": "string" },
+        "package": { "type": "string" },
+        "datasheet": {
+          "description": "Address of its data sheet.",
+          "type": "string"
+        }
+      },
+      "required": ["manufacturer", "number", "package", "datasheet"],
+      "additionalProperties": false
+    },
+    "Limit": {
+      "description": "Absolute maximum, in SI units. It has either pins or a vector, and either a maximum or a parameter for it.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "quantity": {
+          "type": "string",
+          "enum": ["voltage", "current", "power"]
+        },
+        "pins": {
+          "description": "Two pins: the measured voltage is the one of the first against the second.",
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "vector": {
+          "description": "Vector of ngspice that is measured.",
+          "type": "string"
+        },
+        "maximum": { "type": "number" },
+        "maximum_parameter": {
+          "description": "Parameter whose value is the maximum.",
+          "type": "string"
+        },
+        "either_sign": {
+          "description": "Whether the limit also applies to negative values.",
+          "type": "boolean"
+        }
+      },
+      "required": ["name", "quantity"],
+      "additionalProperties": false
+    },
+    "Pad": {
+      "type": "object",
+      "properties": {
+        "pin": { "type": "string" },
+        "number": {
+          "description": "Number of the pad in the package, as its data sheet writes it.",
+          "type": "string"
+        },
+        "type": {
+          "description": "Electrical type of the pin.",
+          "type": "string",
+          "enum": [
+            "input", "output", "bidirectional", "tri_state", "passive", "free", "unspecified",
+            "power_in", "power_out", "open_collector", "open_emitter", "no_connect"
+          ]
+        }
+      },
+      "required": ["pin", "number", "type"],
+      "additionalProperties": false
+    },
+    "Source": {
+      "type": "object",
+      "properties": {
+        "subject": {
+          "description": "Parameter, limit or other value that it describes.",
+          "type": "string"
+        },
+        "origin": {
+          "description": "Value of the data sheet, own fit to it or assumption.",
+          "type": "string",
+          "enum": ["datasheet", "fit", "assumption"]
+        }
+      },
+      "required": ["subject", "origin"],
       "additionalProperties": false
     },
     "Light": {

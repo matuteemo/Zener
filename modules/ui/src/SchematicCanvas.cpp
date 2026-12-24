@@ -3,6 +3,7 @@
 #include "CircuitPainter.hpp"
 #include "Grid.hpp"
 #include "HitTest.hpp"
+#include "OverloadText.hpp"
 #include "ReferenceText.hpp"
 #include "References.hpp"
 
@@ -87,6 +88,24 @@ void SchematicCanvas::setSimulation(session::SimulationView simulation)
     update();
 }
 
+void SchematicCanvas::setOverloads(std::vector<session::Overload> overloads)
+{
+    if (overloads == shownOverloads) {
+        return;
+    }
+    shownOverloads = std::move(overloads);
+    update();
+}
+
+QString SchematicCanvas::overloadText(const std::string& componentId) const
+{
+    if (std::ranges::find(shownCircuit.components, componentId, &contracts::Component::id)
+        == shownCircuit.components.end()) {
+        return {};
+    }
+    return formatComponentOverloads(componentId, shownOverloads);
+}
+
 void SchematicCanvas::startPlacement(std::string libraryId)
 {
     if (isSimulating()) {
@@ -111,6 +130,7 @@ void SchematicCanvas::draw(QPainter& painter) const
     painter.setTransform(viewTransform(), true);
     circuitPainter.drawSelection(shownCircuit, selected);
     circuitPainter.drawCircuit(circuitWithDraggedReference(), shownNets, shownSimulation);
+    circuitPainter.drawOverloads(shownCircuit, shownOverloads);
     drawPreview(painter);
     painter.restore();
     if (const auto box = selectionBox()) {
@@ -223,6 +243,11 @@ void SchematicCanvas::mouseMoveEvent(QMouseEvent* event)
         movement += event->position() - *mouse;
     }
     mouse = event->position();
+    const auto hovered = componentAt(sceneAt(*mouse), shownCircuit);
+    const auto tip = hovered ? overloadText(*hovered) : QString{};
+    if (toolTip() != tip) {
+        setToolTip(tip);
+    }
     update();
 }
 

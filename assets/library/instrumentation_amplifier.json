@@ -1,0 +1,72 @@
+{
+  "id": "instrumentation_amplifier",
+  "pins": [
+    { "name": "non_inverting", "position": { "x": -7620000, "y": 5080000 } },
+    { "name": "inverting", "position": { "x": -7620000, "y": -5080000 } },
+    { "name": "gain_1", "position": { "x": -7620000, "y": -2540000 } },
+    { "name": "gain_2", "position": { "x": -7620000, "y": 2540000 } },
+    { "name": "output", "position": { "x": 7620000, "y": 0 } },
+    { "name": "reference", "position": { "x": 5080000, "y": 10160000 } },
+    { "name": "positive_supply", "position": { "x": 0, "y": -10160000 } },
+    { "name": "negative_supply", "position": { "x": 0, "y": 10160000 } }
+  ],
+  "parameters": {
+    "gain_bandwidth": 12000000.0,
+    "output_bandwidth": 1000000.0,
+    "slew_rate": 1200000.0,
+    "input_offset_voltage": 3e-05,
+    "output_offset_voltage": 0.0004,
+    "input_resistance": 10000000000.0,
+    "output_current": 0.018,
+    "source_drop": 1.2,
+    "sink_drop": 1.1,
+    "quiescent_current": 0.0009
+  },
+  "positive": ["gain_bandwidth", "output_bandwidth", "slew_rate", "input_resistance", "output_current"],
+  "open_pins": ["gain_1", "gain_2"],
+  "model": [
+    "R{ref}_non_inverting {pin.non_inverting} 0 {param.input_resistance}",
+    "R{ref}_inverting {pin.inverting} 0 {param.input_resistance}",
+    "B{ref}_input 0 {ref}_x I=1e-9*6.283185307*{param.gain_bandwidth}*(V({pin.non_inverting},{pin.inverting})+{param.input_offset_voltage}-V({pin.gain_1},{pin.gain_2}))",
+    "C{ref}_input {ref}_x 0 1e-9",
+    "R{ref}_pole {ref}_x 0 1e9",
+    "B{ref}_clamp {ref}_x 0 I=max(V({ref}_x)-40,0)-max(-40-V({ref}_x),0)",
+    "B{ref}_first {ref}_a 0 V=(V({pin.non_inverting})+V({pin.inverting})+V({ref}_x))/2",
+    "B{ref}_second {ref}_b 0 V=(V({pin.non_inverting})+V({pin.inverting})-V({ref}_x))/2",
+    "R{ref}_first {ref}_a {pin.gain_1} 24.7k",
+    "R{ref}_second {ref}_b {pin.gain_2} 24.7k",
+    "R{ref}_reference {pin.reference} {ref}_a 20k",
+    "B{ref}_slew 0 {ref}_y I={param.slew_rate}*1e-9*tanh(6.283185307*{param.output_bandwidth}*(V({pin.reference})+V({ref}_x)+{param.output_offset_voltage}-V({ref}_y))/{param.slew_rate})",
+    "C{ref}_slew {ref}_y 0 1e-9",
+    "R{ref}_slew {ref}_y 0 1e12",
+    "B{ref}_limit {ref}_o 0 V=min(max(V({ref}_y),V({pin.negative_supply})+{param.sink_drop}),max(V({pin.positive_supply})-{param.source_drop},V({pin.negative_supply})+{param.sink_drop}))",
+    "B{ref}_source {pin.positive_supply} {ref}_k I={param.output_current}*tanh(max(V({ref}_o,{ref}_k),0)/({param.output_current}*10))",
+    "B{ref}_sink {ref}_k {pin.negative_supply} I={param.output_current}*tanh(max(V({ref}_k,{ref}_o),0)/({param.output_current}*10))",
+    "B{ref}_quiescent {pin.positive_supply} {pin.negative_supply} I={param.quiescent_current}*tanh(max(V({pin.positive_supply},{pin.negative_supply}),0))",
+    "V{ref}_sense {ref}_k {pin.output} 0"
+  ],
+  "part": {
+    "manufacturer": "Analog Devices",
+    "number": "AD620",
+    "package": "DIP-8",
+    "datasheet": "https://www.sparkfun.com/datasheets/Components/AD620.pdf"
+  },
+  "limits": [
+    { "name": "supply_voltage", "quantity": "voltage", "pins": ["positive_supply", "negative_supply"], "maximum": 36 },
+    { "name": "differential_voltage", "quantity": "voltage", "pins": ["non_inverting", "inverting"], "maximum": 25, "either_sign": true }
+  ],
+  "pads": [
+    { "pin": "gain_1", "number": "1", "type": "passive" },
+    { "pin": "inverting", "number": "2", "type": "input" },
+    { "pin": "non_inverting", "number": "3", "type": "input" },
+    { "pin": "negative_supply", "number": "4", "type": "power_in" },
+    { "pin": "reference", "number": "5", "type": "input" },
+    { "pin": "output", "number": "6", "type": "output" },
+    { "pin": "positive_supply", "number": "7", "type": "power_in" },
+    { "pin": "gain_2", "number": "8", "type": "passive" }
+  ],
+  "sources": [
+    { "subject": "limits, pads, gain resistors, offsets and output swing", "origin": "datasheet" },
+    { "subject": "bandwidths", "origin": "fit" }
+  ]
+}

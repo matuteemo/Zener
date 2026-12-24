@@ -31,6 +31,7 @@ target_link_libraries(sim PUBLIC contracts sim_ipc PRIVATE zener_options)
 
 add_library(sim_worker STATIC
     src/worker/InputSchedule.cpp
+    src/worker/LimitWatch.cpp
     src/worker/LiveSession.cpp
     src/worker/RunWorker.cpp
     src/worker/SpiceWorkerEngine.cpp)
@@ -108,6 +109,8 @@ zener_add_wall_clock_test(WallClockMeasurementTests measurement)
 zener_add_wall_clock_test(LiveChannelTests)
 zener_add_wall_clock_test(LiveMemoryTests timing)
 zener_add_wall_clock_test(InputTransitionTests)
+zener_add_wall_clock_test(OverloadTests)
+zener_add_wall_clock_test(OverloadTimingTests timing)
 zener_add_wall_clock_test(RealTimeModeTests)
 zener_add_wall_clock_test(ReducedChannelTests)
 zener_add_wall_clock_test(WorkerIsolationTests)

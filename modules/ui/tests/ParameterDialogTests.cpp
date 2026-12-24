@@ -7,6 +7,7 @@
 #include <QPushButton>
 #include <QStringList>
 
+#include <gmock/gmock.h>
 #include <gtest/gtest.h>
 
 #include <array>
@@ -14,10 +15,15 @@
 #include <optional>
 #include <ostream>
 #include <string>
+#include <vector>
 
 namespace {
 
+using ::testing::HasSubstr;
 using zener::contracts::Component;
+using zener::contracts::ComponentDescriptor;
+using zener::contracts::Limit;
+using zener::contracts::Part;
 using zener::contracts::SetParameters;
 using zener::ui::ParameterDialog;
 
@@ -106,6 +112,18 @@ INSTANTIATE_TEST_SUITE_P(
                       ShownParameter{"emission_coefficient", 2.0, "2", "Emission coefficient"},
                       ShownParameter{"series_resistance", 2.0, "2", "Series resistance (Ω)"},
                       ShownParameter{"nominal_current", 0.02, "0.02", "Nominal current (A)"},
+                      ShownParameter{"power_rating", 0.25, "0.25", "Power rating (W)"},
+                      ShownParameter{"voltage_rating", 50.0, "50", "Voltage rating (V)"},
+                      ShownParameter{"emitter_base_breakdown", 6.0, "6", "Emitter-base breakdown voltage (V)"},
+                      ShownParameter{"source_drop", 1.3, "1.3", "Output source drop (V)"},
+                      ShownParameter{"sink_drop", 0.65, "0.65", "Output sink drop (V)"},
+                      ShownParameter{"source_current", 0.04, "0.04", "Output source current (A)"},
+                      ShownParameter{"sink_current", 0.02, "0.02", "Output sink current (A)"},
+                      ShownParameter{"quiescent_current", 0.00035, "0.00035", "Quiescent current (A)"},
+                      ShownParameter{"gain_bandwidth", 12e6, "1.2e+07", "Gain-bandwidth product (Hz)"},
+                      ShownParameter{"output_bandwidth", 1e6, "1e+06", "Output bandwidth (Hz)"},
+                      ShownParameter{"output_current", 0.018, "0.018", "Output current (A)"},
+                      ShownParameter{"output_offset_voltage", 0.0004, "4e-04", "Output offset voltage (V)"},
                       ShownParameter{"gain_of_the_future", 3.0, "3", "gain_of_the_future"}),
     [](const auto& tested) {
         auto name = tested.param.parameter;
@@ -184,5 +202,49 @@ INSTANTIATE_TEST_SUITE_P(EveryKind, InvalidTextDialogTests,
                                            InvalidText{"Prefix", "4.7k"}, InvalidText{"NotANumber", "nan"},
                                            InvalidText{"Infinity", "inf"}, InvalidText{"TooLarge", "1e999"}),
                          [](const auto& tested) { return tested.param.name; });
+
+TEST_F(ParameterDialogTests, DialogWithPartDescriptorShowsPartNumberAndFixedLimits)
+{
+    const ComponentDescriptor descriptor{
+        .id = "op_amp",
+        .part = Part{.manufacturer = "Texas Instruments",
+                     .number = "LM358",
+                     .package = "DIP-8",
+                     .datasheet = "https://www.ti.com/lit/ds/symlink/lm358.pdf"},
+        .limits = std::vector<Limit>{Limit{.name = "supply_voltage", .quantity = "voltage", .maximum = 32.0}}};
+    const auto component = componentWith({{"gain", 100000.0}});
+
+    const ParameterDialog dialog(component, descriptor);
+    const auto joined = labelsOf(dialog).join("\n").toStdString();
+
+    EXPECT_THAT(joined, HasSubstr("LM358"));
+    EXPECT_THAT(joined, HasSubstr("32 V"));
+}
+
+TEST_F(ParameterDialogTests, DialogWithParameterBackedLimitShowsCurrentComponentRating)
+{
+    const ComponentDescriptor descriptor{
+        .id = "resistor",
+        .part = Part{.manufacturer = "Yageo", .number = "CFR-25JB", .package = "Axial", .datasheet = "https://example.invalid"},
+        .limits = std::vector<Limit>{Limit{.name = "power", .quantity = "power", .maximum_parameter = "power_rating"}}};
+    const auto component = componentWith({{"resistance", 1000.0}, {"power_rating", 0.25}});
+
+    const ParameterDialog dialog(component, descriptor);
+    const auto joined = labelsOf(dialog).join("\n").toStdString();
+
+    EXPECT_THAT(joined, HasSubstr("CFR-25JB"));
+    EXPECT_THAT(joined, HasSubstr("250 mW"));
+}
+
+TEST_F(ParameterDialogTests, DialogWithoutLimitsStatesComponentHasNoRatings)
+{
+    const ComponentDescriptor descriptor{.id = "led"};
+    const auto component = componentWith({{"nominal_current", 0.02}});
+
+    const ParameterDialog dialog(component, descriptor);
+    const auto joined = labelsOf(dialog).join("\n").toLower().toStdString();
+
+    EXPECT_THAT(joined, HasSubstr("no ratings"));
+}
 
 }

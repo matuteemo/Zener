@@ -2,6 +2,7 @@
 
 #include <zener/contracts/Formats.hpp>
 #include <zener/contracts/IComponentResolver.hpp>
+#include <zener/contracts/WatchedLimit.hpp>
 
 #include <cstddef>
 #include <map>
@@ -19,5 +20,7 @@ std::set<std::size_t> findGroundedNets(const contracts::Circuit& circuit, const 
 std::vector<std::string> compileNetlist(const contracts::Circuit& circuit,
                                         const contracts::IComponentResolver& resolver,
                                         double maximumStep = longestStep);
+std::vector<contracts::WatchedLimit> compileLimits(const contracts::Circuit& circuit,
+                                                   const contracts::IComponentResolver& resolver);
 
 }

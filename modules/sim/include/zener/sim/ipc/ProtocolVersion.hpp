@@ -5,7 +5,7 @@
 
 namespace zener::sim::ipc {
 
-inline constexpr std::uint32_t protocolVersion = 3;
+inline constexpr std::uint32_t protocolVersion = 4;
 
 class ProtocolMismatch : public std::runtime_error {
 public:

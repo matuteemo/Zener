@@ -30,6 +30,7 @@ CommandResult Session::execute(const contracts::Command& command)
 void Session::advance()
 {
     content->simulator.advance();
+    content->collectOverloads();
     content->publishStateChange();
     content->advanceInstruments();
 }
@@ -63,6 +64,11 @@ SimulationView Session::simulation() const
         }
     }
     return view;
+}
+
+std::vector<Overload> Session::overloads() const
+{
+    return content->overloads();
 }
 
 std::optional<std::vector<Sample>> Session::samples(const Signal& signal) const

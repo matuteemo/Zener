@@ -5,6 +5,7 @@
 #include <zener/schematic/Schematic.hpp>
 #include <zener/session/Session.hpp>
 
+#include <cstddef>
 #include <functional>
 #include <map>
 #include <memory>
@@ -42,6 +43,8 @@ struct Session::Content {
 
     void publishStateChange();
     void advanceInstruments();
+    void collectOverloads();
+    std::vector<Overload> overloads() const;
     const contracts::Component* findComponent(const std::string& id) const;
     std::optional<std::vector<Sample>> samplesOf(const NetVoltage& voltage) const;
     std::optional<std::vector<Sample>> samplesOf(const ComponentCurrent& current) const;
@@ -58,6 +61,9 @@ struct Session::Content {
     std::vector<std::weak_ptr<const Listener>> listeners{};
 
 private:
+    std::vector<contracts::WatchedLimit> limits{};
+    std::map<std::size_t, contracts::LimitExcess> excesses{};
+
     template <typename Configuration, typename Settings>
     void configure(const Configuration& command, const Settings& currentSettings);
     void requireSource(const std::optional<contracts::ChannelSource>& source) const;

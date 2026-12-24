@@ -85,4 +85,11 @@ TEST(ContractsConformanceTests, SerializedDescriptorWithEveryFieldConformsToItsS
     expectConforms("component.json", text);
 }
 
+TEST(ContractsConformanceTests, SerializedDescriptorWithARealPartConformsToItsSchema)
+{
+    const auto text = toJson(samples::descriptorWithARealPart());
+
+    expectConforms("component.json", text);
+}
+
 }

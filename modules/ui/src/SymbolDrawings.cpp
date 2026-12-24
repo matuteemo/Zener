@@ -6,32 +6,64 @@
 #include <QPolygonF>
 #include <QRadialGradient>
 
+#include <algorithm>
+
 namespace zener::ui {
 
 namespace {
 
 constexpr QColor lightColor(0xd9, 0x77, 0x24);
+constexpr QColor redLedColor(0xc9, 0x3b, 0x32);
+constexpr QColor yellowLedColor(0xd4, 0xb1, 0x2a);
+constexpr QColor greenLedColor(0x38, 0x94, 0x54);
+constexpr QColor blueLedColor(0x34, 0x78, 0xc6);
+constexpr QColor whiteLedColor(0xf8, 0xfa, 0xfd);
+constexpr QColor whiteHaloColor(0xd8, 0xe4, 0xf0);
 constexpr double haloRadius = 26;
 constexpr double haloOpacity = 0.45;
 constexpr double arrowLength = 7;
 constexpr double arrowAngle = 28;
 
-QColor lightWithOpacity(double opacity)
+QColor withOpacity(QColor color, double opacity)
 {
-    auto color = lightColor;
     color.setAlphaF(static_cast<float>(opacity));
     return color;
 }
 
-void drawHalo(QPainter& painter, double brightness)
+void drawHalo(QPainter& painter, const QColor& color, double brightness)
 {
     QRadialGradient halo(QPointF(0, 0), haloRadius);
-    halo.setColorAt(0, lightWithOpacity(haloOpacity * brightness));
-    halo.setColorAt(1, lightWithOpacity(0));
+    halo.setColorAt(0, withOpacity(color, haloOpacity * brightness));
+    halo.setColorAt(1, withOpacity(color, 0));
     painter.save();
     painter.setPen(Qt::NoPen);
     painter.setBrush(halo);
     painter.drawEllipse(QPointF(0, 0), haloRadius, haloRadius);
+    painter.restore();
+}
+
+void drawLedArrows(QPainter& painter)
+{
+    for (const double start : {-8.0, 6.0}) {
+        const QPointF tip(start + 8, -23);
+        painter.drawLine(QPointF(start, -13), tip);
+        painter.drawPolyline(QPolygonF{tip + QPointF(-5, 1), tip, tip + QPointF(-1, 5)});
+    }
+}
+
+void drawColoredLed(QPainter& painter, const SymbolState& state, const QColor& color, const QColor& haloColor,
+                    double offAlpha)
+{
+    painter.save();
+    if (state.brightness > 0) {
+        drawHalo(painter, haloColor, state.brightness);
+        painter.setBrush(withOpacity(color, std::max(offAlpha, state.brightness)));
+    } else {
+        painter.setBrush(withOpacity(color, offAlpha));
+    }
+    drawDiode(painter, state);
+    painter.setBrush(Qt::NoBrush);
+    drawLedArrows(painter);
     painter.restore();
 }
 
@@ -166,15 +198,36 @@ void drawDiode(QPainter& painter, const SymbolState&)
 void drawLed(QPainter& painter, const SymbolState& state)
 {
     if (state.brightness > 0) {
-        drawHalo(painter, state.brightness);
-        painter.setBrush(lightWithOpacity(state.brightness));
+        drawHalo(painter, lightColor, state.brightness);
+        painter.setBrush(withOpacity(lightColor, state.brightness));
     }
     drawDiode(painter, state);
-    for (const double start : {-8.0, 6.0}) {
-        const QPointF tip(start + 8, -23);
-        painter.drawLine(QPointF(start, -13), tip);
-        painter.drawPolyline(QPolygonF{tip + QPointF(-5, 1), tip, tip + QPointF(-1, 5)});
-    }
+    drawLedArrows(painter);
+}
+
+void drawLedRed(QPainter& painter, const SymbolState& state)
+{
+    drawColoredLed(painter, state, redLedColor, redLedColor, 0.35);
+}
+
+void drawLedYellow(QPainter& painter, const SymbolState& state)
+{
+    drawColoredLed(painter, state, yellowLedColor, yellowLedColor, 0.42);
+}
+
+void drawLedGreen(QPainter& painter, const SymbolState& state)
+{
+    drawColoredLed(painter, state, greenLedColor, greenLedColor, 0.35);
+}
+
+void drawLedBlue(QPainter& painter, const SymbolState& state)
+{
+    drawColoredLed(painter, state, blueLedColor, blueLedColor, 0.35);
+}
+
+void drawLedWhite(QPainter& painter, const SymbolState& state)
+{
+    drawColoredLed(painter, state, whiteLedColor, whiteHaloColor, 0.85);
 }
 
 void drawNpn(QPainter& painter, const SymbolState&)
@@ -202,6 +255,24 @@ void drawOpAmp(QPainter& painter, const SymbolState&)
     painter.drawPolygon(QPolygonF{{-40, -40}, {-40, 40}, {40, 0}});
     painter.drawLine(QPointF(-33, -20), QPointF(-25, -20));
     drawPlus(painter, {-29, 20}, 4);
+}
+
+void drawInstrumentationAmplifier(QPainter& painter, const SymbolState&)
+{
+    painter.drawPolygon(QPolygonF{{-40, -52}, {-40, 52}, {44, 0}});
+    painter.drawLine(QPointF(-35, -40), QPointF(-27, -40));
+    drawPlus(painter, {-31, 40}, 4);
+    painter.drawLine(QPointF(-40, -20), QPointF(-30, -20));
+    painter.drawLine(QPointF(-40, 20), QPointF(-30, 20));
+    painter.drawLine(QPointF(-30, -20), QPointF(-30, 20));
+    painter.drawLine(QPointF(40, 40), QPointF(14, 19));
+    painter.save();
+    auto font = painter.font();
+    font.setPixelSize(10);
+    painter.setFont(font);
+    painter.drawText(QRectF(-27, -8, 22, 16), Qt::AlignLeft | Qt::AlignVCenter, "Rg");
+    painter.drawText(QRectF(12, 28, 26, 14), Qt::AlignCenter, "Ref");
+    painter.restore();
 }
 
 void drawOscilloscope(QPainter& painter, const SymbolState&)

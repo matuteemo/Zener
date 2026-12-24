@@ -31,6 +31,17 @@ protected:
     void open(session::ISession& session)
     {
         window = std::make_unique<MainWindow>(session);
+        attachWindow();
+    }
+
+    void open(session::ISession& session, const contracts::IComponentResolver& library)
+    {
+        window = std::make_unique<MainWindow>(session, library);
+        attachWindow();
+    }
+
+    void attachWindow()
+    {
         window->resize(1200, 750);
         canvas = window->findChild<SchematicCanvas*>();
         plot = window->findChild<SignalPlot*>();

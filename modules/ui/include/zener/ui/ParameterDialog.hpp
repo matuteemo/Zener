@@ -18,10 +18,13 @@ class ParameterDialog : public QDialog {
 
 public:
     explicit ParameterDialog(const contracts::Component& component, QWidget* parent = nullptr);
+    ParameterDialog(const contracts::Component& component, const contracts::ComponentDescriptor& descriptor,
+                    QWidget* parent = nullptr);
 
     std::optional<contracts::SetParameters> command() const;
 
 private:
+    void buildForm(const contracts::Component& component, const contracts::ComponentDescriptor* descriptor);
     void updateAccept();
 
     std::string componentId;

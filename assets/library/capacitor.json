@@ -4,12 +4,22 @@
     { "name": "1", "position": { "x": -5080000, "y": 0 } },
     { "name": "2", "position": { "x": 5080000, "y": 0 } }
   ],
-  "parameters": { "capacitance": 1e-06, "leakage_resistance": 100000000.0 },
-  "positive": ["capacitance", "leakage_resistance"],
+  "parameters": {
+    "capacitance": 1e-06,
+    "leakage_resistance": 100000000.0,
+    "voltage_rating": 25
+  },
+  "positive": ["capacitance", "leakage_resistance", "voltage_rating"],
   "model": [
     "C{ref} {pin.1} {ref}_k {param.capacitance}",
     "R{ref}_leakage {pin.1} {ref}_k {param.leakage_resistance}",
     "V{ref}_sense {ref}_k {pin.2} 0"
   ],
-  "current": "V{ref}_sense"
+  "current": "V{ref}_sense",
+  "limits": [
+    { "name": "voltage", "quantity": "voltage", "pins": ["1", "2"], "maximum_parameter": "voltage_rating", "either_sign": true }
+  ],
+  "sources": [
+    { "subject": "voltage_rating", "origin": "assumption" }
+  ]
 }

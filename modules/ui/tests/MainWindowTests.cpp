@@ -3,6 +3,7 @@
 
 #include <QDialog>
 #include <QDialogButtonBox>
+#include <QLabel>
 #include <QLineEdit>
 #include <QPushButton>
 #include <QTimer>
@@ -20,8 +21,14 @@ namespace {
 
 using ::testing::HasSubstr;
 using ::testing::NiceMock;
+using ::testing::Not;
+using ::testing::Return;
 using ::testing::UnorderedElementsAre;
+using zener::contracts::ComponentDescriptor;
 using zener::contracts::DeleteElements;
+using zener::contracts::IComponentResolver;
+using zener::contracts::Limit;
+using zener::contracts::Part;
 using zener::contracts::PauseSimulation;
 using zener::contracts::PlaceComponent;
 using zener::contracts::ResumeSimulation;
@@ -31,6 +38,7 @@ using zener::contracts::SimulationState;
 using zener::contracts::StartSimulation;
 using zener::contracts::StopSimulation;
 using zener::session::Event;
+using zener::session::Overload;
 using zener::session::Sample;
 using zener::ui::samples::at;
 using zener::ui::samples::FakeSession;
@@ -40,6 +48,25 @@ using zener::ui::samples::switchBody;
 const std::vector<Sample> sourceHistory{{.time = 0, .value = 5}, {.time = 1, .value = 5}};
 const std::vector<Sample> middleHistory{{.time = 0, .value = 5}, {.time = 1, .value = 4.8}};
 const std::vector<Sample> ledHistory{{.time = 0, .value = 0}, {.time = 1, .value = 12.75e-3}};
+
+class MockComponentResolver : public IComponentResolver {
+public:
+    MOCK_METHOD(std::optional<ComponentDescriptor>, resolve, (std::string_view), (const, override));
+};
+
+QString collectModalLabelText()
+{
+    auto* dialog = qobject_cast<QDialog*>(QApplication::activeModalWidget());
+    if (dialog == nullptr) {
+        return {};
+    }
+    QStringList texts;
+    for (const auto* label : dialog->findChildren<QLabel*>()) {
+        texts.append(label->text());
+    }
+    dialog->reject();
+    return texts.join("\n");
+}
 
 class MainWindowTests : public MainWindowFixture {
 protected:
@@ -340,6 +367,59 @@ TEST_F(MainWindowTests, ClickOnASwitchDuringARunGoesThroughTheSession)
 
     ASSERT_TRUE(lastExecutedIs<SetSwitch>());
     EXPECT_TRUE(std::get<SetSwitch>(session.executed.back()).closed);
+}
+
+TEST_F(MainWindowTests, OverloadsChangedEventMarksCanvasAndClearsOnNewRun)
+{
+    session.activeOverloads = {
+        Overload{.componentId = "R1", .name = "power", .quantity = "power", .maximum = 0.25, .highest = 0.5}};
+
+    session.publish(Event::OverloadsChanged);
+    const auto canvasText = canvas->overloadText("R1").toStdString();
+    const auto summary = window->overloadText().toStdString();
+    const auto summaryLower = window->overloadText().toLower().toStdString();
+    session.activeOverloads.clear();
+    session.changeTo(SimulationState::Running);
+
+    EXPECT_THAT(canvasText, HasSubstr("500 mW"));
+    EXPECT_THAT(canvasText, HasSubstr("250 mW"));
+    EXPECT_THAT(summary, HasSubstr("R1"));
+    EXPECT_THAT(summaryLower, HasSubstr("exceeded"));
+    EXPECT_THAT(summaryLower, Not(HasSubstr("destroyed")));
+    EXPECT_TRUE(canvas->overloadText("R1").isEmpty());
+    EXPECT_TRUE(window->overloadText().isEmpty());
+}
+
+TEST_F(MainWindowTests, DeletedOverloadedComponentIsIgnoredByWindow)
+{
+    session.activeOverloads = {
+        Overload{.componentId = "R1", .name = "power", .quantity = "power", .maximum = 0.25, .highest = 0.5}};
+    session.publish(Event::OverloadsChanged);
+    const auto beforeDeletion = window->overloadText();
+
+    session.removeComponent("R1", {{0, 1}, {1}, {0, 4}, {6, 1}}, 1);
+
+    EXPECT_FALSE(beforeDeletion.isEmpty());
+    EXPECT_TRUE(canvas->overloadText("R1").isEmpty());
+    EXPECT_TRUE(window->overloadText().isEmpty());
+}
+
+TEST_F(MainWindowTests, EditDialogShowsPartDataResolvedFromLibrary)
+{
+    MockComponentResolver resolver;
+    const ComponentDescriptor resistor{
+        .id = "resistor",
+        .part = Part{.manufacturer = "Yageo", .number = "CFR-25JB", .package = "Axial", .datasheet = "https://example.invalid"},
+        .limits = std::vector<Limit>{Limit{.name = "power", .quantity = "power", .maximum = 0.25}}};
+    EXPECT_CALL(resolver, resolve("resistor")).WillOnce(Return(resistor));
+    ASSERT_NO_FATAL_FAILURE(open(session, resolver));
+    QString dialogText;
+    QTimer::singleShot(0, window.get(), [&dialogText] { dialogText = collectModalLabelText(); });
+
+    emit canvas->editRequested("R1");
+
+    EXPECT_THAT(dialogText.toStdString(), HasSubstr("CFR-25JB"));
+    EXPECT_THAT(dialogText.toStdString(), HasSubstr("250 mW"));
 }
 
 }

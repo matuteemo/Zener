@@ -35,6 +35,7 @@ public:
         ON_CALL(*this, circuit()).WillByDefault([this] { return shownCircuit; });
         ON_CALL(*this, nets()).WillByDefault([this] { return shownNets; });
         ON_CALL(*this, simulation()).WillByDefault([this] { return view; });
+        ON_CALL(*this, overloads()).WillByDefault([this] { return activeOverloads; });
         ON_CALL(*this, samples(_)).WillByDefault([this](const session::Signal& signal) { return historyOf(signal); });
         ON_CALL(*this, subscribe(_)).WillByDefault([this](std::function<void(const session::Event&)> listener) {
             const auto shared = std::make_shared<std::function<void(const session::Event&)>>(std::move(listener));
@@ -49,6 +50,7 @@ public:
     MOCK_METHOD(contracts::Circuit, circuit, (), (const, override));
     MOCK_METHOD(contracts::CircuitNets, nets, (), (const, override));
     MOCK_METHOD(session::SimulationView, simulation, (), (const, override));
+    MOCK_METHOD(std::vector<session::Overload>, overloads, (), (const, override));
     MOCK_METHOD(std::optional<std::vector<session::Sample>>, samples, (const session::Signal&), (const, override));
     MOCK_METHOD(std::optional<contracts::OscilloscopeSettings>, oscilloscopeSettings, (const std::string&),
                 (const, override));
@@ -88,6 +90,7 @@ public:
     std::vector<contracts::Command> executed;
     session::CommandResult nextResult;
     session::SimulationView view{.switchClosed = {{"S1", false}}, .brightness = {{"D1", 0.0}}};
+    std::vector<session::Overload> activeOverloads;
     contracts::Circuit shownCircuit;
     contracts::CircuitNets shownNets;
     std::size_t groundNet{1};

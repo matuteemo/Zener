@@ -9,11 +9,36 @@
     "current_gain": 200,
     "saturation_current": 6.734e-15,
     "early_voltage": 74.03,
-    "knee_current": 0.06678
+    "knee_current": 0.06678,
+    "emitter_base_breakdown": 6
   },
-  "positive": ["current_gain", "saturation_current", "early_voltage", "knee_current"],
+  "positive": ["current_gain", "saturation_current", "early_voltage", "knee_current", "emitter_base_breakdown"],
   "model": [
     "Q{ref} {pin.collector} {pin.base} {pin.emitter} Q{ref}_model",
-    ".model Q{ref}_model NPN(IS={param.saturation_current} BF={param.current_gain} VAF={param.early_voltage} IKF={param.knee_current} RB=10 RC=1 BR=0.7371 CJE=4.493e-12 MJE=0.2593 CJC=3.638e-12 MJC=0.3085 TF=3.012e-10 TR=2.395e-7)"
+    ".model Q{ref}_model NPN(IS={param.saturation_current} BF={param.current_gain} VAF={param.early_voltage} IKF={param.knee_current} RB=10 RC=1 BR=0.7371 CJE=4.493e-12 MJE=0.2593 CJC=3.638e-12 MJC=0.3085 TF=3.012e-10 TR=2.395e-7)",
+    "D{ref}_breakdown {pin.base} {pin.emitter} D{ref}_model",
+    ".model D{ref}_model D(IS=1e-20 BV={param.emitter_base_breakdown} IBV=1e-5)"
+  ],
+  "part": {
+    "manufacturer": "onsemi",
+    "number": "2N3904",
+    "package": "TO-92",
+    "datasheet": "https://www.onsemi.com/pdf/datasheet/pzt3904-d.pdf"
+  },
+  "limits": [
+    { "name": "collector_emitter_voltage", "quantity": "voltage", "pins": ["collector", "emitter"], "maximum": 40 },
+    { "name": "emitter_base_voltage", "quantity": "voltage", "pins": ["emitter", "base"], "maximum": 6 },
+    { "name": "collector_current", "quantity": "current", "vector": "@q{ref}[ic]", "maximum": 0.2, "either_sign": true },
+    { "name": "power", "quantity": "power", "vector": "@q{ref}[p]", "maximum": 0.625 }
+  ],
+  "pads": [
+    { "pin": "emitter", "number": "1", "type": "passive" },
+    { "pin": "base", "number": "2", "type": "input" },
+    { "pin": "collector", "number": "3", "type": "passive" }
+  ],
+  "sources": [
+    { "subject": "limits, emitter_base_breakdown and pads", "origin": "datasheet" },
+    { "subject": "model values, from an older Fairchild sheet", "origin": "datasheet" },
+    { "subject": "current_gain", "origin": "assumption" }
   ]
 }

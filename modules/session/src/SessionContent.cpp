@@ -82,13 +82,17 @@ void Session::Content::apply(const contracts::StartSimulation&)
 {
     requireInactive();
     const auto netlist = compile();
+    auto watched = schematic::compileLimits(schematic.circuit(), resolver);
     bench.prepareRun(schematic.circuit());
+    simulator.setLimits(watched);
     try {
         simulator.start(netlist);
     } catch (const std::system_error& error) {
         bench.stop();
         throw Rejection{"simulator_unavailable", error.what()};
     }
+    limits = std::move(watched);
+    excesses.clear();
     for (const auto& component : schematic.circuit().components) {
         if (closedSwitches.contains(component.id)) {
             operate(component, true);
@@ -234,6 +238,33 @@ void Session::Content::advanceInstruments()
     if (bench.advance()) {
         publish(Event::SpectrumReady);
     }
+}
+
+void Session::Content::collectOverloads()
+{
+    const auto reported = simulator.takeExcesses();
+    for (const auto& excess : reported) {
+        const auto known = excesses.try_emplace(excess.limit, excess).first;
+        known->second.value = std::max(known->second.value, excess.value);
+    }
+    if (!reported.empty()) {
+        publish(Event::OverloadsChanged);
+    }
+}
+
+std::vector<Overload> Session::Content::overloads() const
+{
+    std::vector<Overload> found;
+    for (const auto& [index, excess] : excesses) {
+        const auto& limit = limits.at(index);
+        found.push_back({.componentId = limit.componentId,
+                         .name = limit.name,
+                         .quantity = limit.quantity,
+                         .maximum = limit.maximum,
+                         .highest = excess.value,
+                         .firstTime = excess.time});
+    }
+    return found;
 }
 
 std::optional<std::vector<Sample>> Session::Content::samplesOf(const NetVoltage& voltage) const

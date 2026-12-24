@@ -1,5 +1,6 @@
 #pragma once
 
+#include <zener/contracts/IComponentResolver.hpp>
 #include <zener/session/ISession.hpp>
 
 #include <QList>
@@ -34,6 +35,7 @@ class MainWindow : public QMainWindow {
 
 public:
     explicit MainWindow(session::ISession& session, QWidget* parent = nullptr);
+    MainWindow(session::ISession& session, const contracts::IComponentResolver& library, QWidget* parent = nullptr);
     ~MainWindow() override;
 
     void tick();
@@ -43,6 +45,7 @@ public:
     QString stateText() const;
     QString speedText() const;
     QString errorText() const;
+    QString overloadText() const;
 
 private:
     void addHeaderToolBar();
@@ -59,6 +62,7 @@ private:
     void fill(QComboBox& list, std::optional<std::size_t> current) const;
     void choose(int item, std::optional<std::size_t>& choice);
     void showSimulation();
+    void showOverloads();
     void showSamples();
     void syncInstrumentPanels();
     void refreshInstruments();
@@ -66,6 +70,7 @@ private:
     void refreshInstrumentSpectra();
 
     session::ISession& usedSession;
+    const contracts::IComponentResolver* usedLibrary{};
     SchematicCanvas* canvas;
     SignalPlot* plot;
     QComboBox* selector;
@@ -78,6 +83,7 @@ private:
     QList<QAction*> editingActions;
     QLabel* stateLabel;
     QLabel* speedLabel;
+    QLabel* overloadLabel;
     QLabel* errorLabel;
     QString reportedError;
     std::vector<SignalChoice> choices;

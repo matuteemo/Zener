@@ -319,4 +319,63 @@ INSTANTIATE_TEST_SUITE_P(
         InvalidChoice{"Function", [] { return writeMultimeter("capacitance"); }, "'function'"}),
     [](const auto& test) { return test.param.name; });
 
+TEST(ContractsJsonTests, DescriptorWithARealPartReadsBackAsAnEqualValue)
+{
+    const auto descriptor = samples::descriptorWithARealPart();
+
+    const auto readBack = readComponentDescriptor(toJson(descriptor));
+
+    EXPECT_EQ(readBack, descriptor);
+}
+
+TEST(ContractsJsonTests, DescriptorWithoutARealPartReadsBackWithoutIt)
+{
+    const auto readBack = readComponentDescriptor(toJson(samples::plainDescriptor()));
+
+    EXPECT_FALSE(readBack.part.has_value());
+    EXPECT_FALSE(readBack.limits.has_value());
+    EXPECT_FALSE(readBack.tolerances.has_value());
+    EXPECT_FALSE(readBack.pads.has_value());
+    EXPECT_FALSE(readBack.sources.has_value());
+}
+
+class ContractsPadTypeTests : public ::testing::TestWithParam<std::string> {};
+
+TEST_P(ContractsPadTypeTests, ElectricalTypeSurvivesARoundTrip)
+{
+    auto descriptor = samples::descriptorWithARealPart();
+    descriptor.pads->front().type = GetParam();
+
+    const auto readBack = readComponentDescriptor(toJson(descriptor));
+
+    EXPECT_EQ(readBack, descriptor);
+}
+
+INSTANTIATE_TEST_SUITE_P(EveryElectricalType, ContractsPadTypeTests,
+                         ::testing::Values("input", "output", "bidirectional", "tri_state", "passive", "free",
+                                           "unspecified", "power_in", "power_out", "open_collector",
+                                           "open_emitter", "no_connect"),
+                         [](const auto& test) { return test.param; });
+
+std::string writeRealPart(const std::function<void(zener::contracts::ComponentDescriptor&)>& change)
+{
+    auto descriptor = samples::descriptorWithARealPart();
+    change(descriptor);
+    return toJson(descriptor);
+}
+
+INSTANTIATE_TEST_SUITE_P(
+    RealPartChoices, ContractsChoiceTests,
+    ::testing::Values(
+        InvalidChoice{"ElectricalType",
+                      [] { return writeRealPart([](auto& part) { part.pads->front().type = "supply"; }); },
+                      "'type'"},
+        InvalidChoice{"Quantity",
+                      [] { return writeRealPart([](auto& part) { part.limits->front().quantity = "heat"; }); },
+                      "'quantity'"},
+        InvalidChoice{"Origin",
+                      [] { return writeRealPart([](auto& part) { part.sources->front().origin = "rumor"; }); },
+                      "'origin'"}),
+    [](const auto& test) { return test.param.name; });
+
 }

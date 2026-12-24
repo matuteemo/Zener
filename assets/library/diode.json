@@ -16,5 +16,25 @@
     "V{ref}_sense {ref}_k {pin.cathode} 0",
     ".model D{ref}_model D(IS={param.saturation_current} N={param.emission_coefficient} RS={param.series_resistance} BV={param.breakdown_voltage} IBV=1e-6 CJO=7.048e-13 TT=3.48e-9)"
   ],
-  "current": "V{ref}_sense"
+  "current": "V{ref}_sense",
+  "part": {
+    "manufacturer": "Vishay",
+    "number": "1N4148",
+    "package": "DO-35",
+    "datasheet": "https://www.vishay.com/docs/81857/1n4148.pdf"
+  },
+  "limits": [
+    { "name": "reverse_voltage", "quantity": "voltage", "pins": ["cathode", "anode"], "maximum": 75 },
+    { "name": "forward_current", "quantity": "current", "vector": "@d{ref}[id]", "maximum": 0.2 },
+    { "name": "power", "quantity": "power", "vector": "@d{ref}[p]", "maximum": 0.5 }
+  ],
+  "pads": [
+    { "pin": "cathode", "number": "1", "type": "passive" },
+    { "pin": "anode", "number": "2", "type": "passive" }
+  ],
+  "sources": [
+    { "subject": "reverse_voltage and power", "origin": "datasheet" },
+    { "subject": "forward_current, from the onsemi sheet", "origin": "datasheet" },
+    { "subject": "numbers of the pads", "origin": "assumption" }
+  ]
 }

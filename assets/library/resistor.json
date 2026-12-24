@@ -4,11 +4,17 @@
     { "name": "1", "position": { "x": -5080000, "y": 0 } },
     { "name": "2", "position": { "x": 5080000, "y": 0 } }
   ],
-  "parameters": { "resistance": 1000 },
-  "positive": ["resistance"],
+  "parameters": { "resistance": 1000, "power_rating": 0.25 },
+  "positive": ["resistance", "power_rating"],
   "model": [
     "R{ref} {pin.1} {ref}_k {param.resistance}",
     "V{ref}_sense {ref}_k {pin.2} 0"
   ],
-  "current": "V{ref}_sense"
+  "current": "V{ref}_sense",
+  "limits": [
+    { "name": "power", "quantity": "power", "vector": "@r{ref}[p]", "maximum_parameter": "power_rating" }
+  ],
+  "sources": [
+    { "subject": "power_rating", "origin": "assumption" }
+  ]
 }

@@ -208,10 +208,10 @@ INSTANTIATE_TEST_SUITE_P(CompleteLibrary, PositiveParameterOfShippedLibraryTests
                                            ShippedParameter{"pmos", "transconductance", 0.056},
                                            ShippedParameter{"pmos", "drain_resistance", 1.3},
                                            ShippedParameter{"op_amp", "gain", 1e5},
-                                           ShippedParameter{"op_amp", "bandwidth", 1e6},
-                                           ShippedParameter{"op_amp", "slew_rate", 5e5},
+                                           ShippedParameter{"op_amp", "bandwidth", 7e5},
+                                           ShippedParameter{"op_amp", "slew_rate", 3e5},
                                            ShippedParameter{"op_amp", "input_resistance", 1e9},
-                                           ShippedParameter{"op_amp", "output_resistance", 100.0}),
+                                           ShippedParameter{"op_amp", "output_resistance", 40.0}),
                          [](const auto& tested) {
                              auto name = tested.param.component + tested.param.name;
                              std::erase(name, '_');
@@ -230,12 +230,12 @@ TEST_F(DefaultsOfShippedComponentLibraryTests, OnlyThePotentiometerDeclaresAWipe
     EXPECT_TRUE(pushButton->control.has_value());
 }
 
-TEST_F(DefaultsOfShippedComponentLibraryTests, OpAmpHasTwoMillivoltsOfOffset)
+TEST_F(DefaultsOfShippedComponentLibraryTests, OpAmpHasTheOffsetOfAnLm358)
 {
     const auto amplifier = library.resolve("op_amp");
 
     ASSERT_TRUE(amplifier.has_value());
-    EXPECT_DOUBLE_EQ(amplifier->parameters.at("input_offset_voltage"), 2e-3);
+    EXPECT_DOUBLE_EQ(amplifier->parameters.at("input_offset_voltage"), 3e-3);
 }
 
 INSTANTIATE_TEST_SUITE_P(
@@ -273,6 +273,59 @@ TEST_F(DefaultsOfShippedComponentLibraryTests, InstrumentsDeclareTheirSignals)
     EXPECT_EQ(multimeter->instrument->voltages.size(), 1U);
     EXPECT_EQ(multimeter->instrument->currents.size(), 2U);
     EXPECT_TRUE(multimeter->instrument->test_source.has_value());
+}
+
+INSTANTIATE_TEST_SUITE_P(
+    RealParts, ShippedComponentLibraryTests,
+    ::testing::Values(
+        ShippedComponent{"led_red", {{"anode", {-5080000, 0}}, {"cathode", {5080000, 0}}}},
+        ShippedComponent{"led_yellow", {{"anode", {-5080000, 0}}, {"cathode", {5080000, 0}}}},
+        ShippedComponent{"led_green", {{"anode", {-5080000, 0}}, {"cathode", {5080000, 0}}}},
+        ShippedComponent{"led_blue", {{"anode", {-5080000, 0}}, {"cathode", {5080000, 0}}}},
+        ShippedComponent{"led_white", {{"anode", {-5080000, 0}}, {"cathode", {5080000, 0}}}},
+        ShippedComponent{"instrumentation_amplifier",
+                         {{"non_inverting", {-7620000, 5080000}},
+                          {"inverting", {-7620000, -5080000}},
+                          {"gain_1", {-7620000, -2540000}},
+                          {"gain_2", {-7620000, 2540000}},
+                          {"output", {7620000, 0}},
+                          {"reference", {5080000, 10160000}},
+                          {"positive_supply", {0, -10160000}},
+                          {"negative_supply", {0, 10160000}}}}),
+    [](const auto& tested) {
+        auto name = tested.param.id;
+        std::erase(name, '_');
+        return name;
+    });
+
+INSTANTIATE_TEST_SUITE_P(
+    RealParts, PositiveParameterOfShippedLibraryTests,
+    ::testing::Values(ShippedParameter{"resistor", "power_rating", 0.25},
+                      ShippedParameter{"capacitor", "voltage_rating", 25.0},
+                      ShippedParameter{"npn", "emitter_base_breakdown", 6.0},
+                      ShippedParameter{"pnp", "emitter_base_breakdown", 5.0},
+                      ShippedParameter{"nmos", "breakdown_voltage", 70.0},
+                      ShippedParameter{"pmos", "breakdown_voltage", 45.0},
+                      ShippedParameter{"op_amp", "source_current", 0.04},
+                      ShippedParameter{"op_amp", "sink_current", 0.02},
+                      ShippedParameter{"instrumentation_amplifier", "gain_bandwidth", 12e6},
+                      ShippedParameter{"instrumentation_amplifier", "output_bandwidth", 1e6},
+                      ShippedParameter{"instrumentation_amplifier", "slew_rate", 1.2e6},
+                      ShippedParameter{"instrumentation_amplifier", "input_resistance", 1e10},
+                      ShippedParameter{"instrumentation_amplifier", "output_current", 0.018}),
+    [](const auto& tested) {
+        auto name = tested.param.component + tested.param.name;
+        std::erase(name, '_');
+        return name;
+    });
+
+TEST_F(DefaultsOfShippedComponentLibraryTests, OnlyTheGainPinsOfTheInstrumentationAmplifierCanBeOpen)
+{
+    const auto amplifier = library.resolve("instrumentation_amplifier");
+
+    ASSERT_TRUE(amplifier.has_value());
+    ASSERT_TRUE(amplifier->open_pins.has_value());
+    EXPECT_EQ(*amplifier->open_pins, (std::vector<std::string>{"gain_1", "gain_2"}));
 }
 
 }

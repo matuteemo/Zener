@@ -56,6 +56,15 @@ void LiveSession::publishChannels(const ChannelTable& table)
     }
 }
 
+void LiveSession::publishOverload(const Overload& overload)
+{
+    try {
+        send(overload);
+    } catch (const std::exception& error) {
+        fail(error.what());
+    }
+}
+
 void LiveSession::publishSample(const StreamSample& sample) noexcept
 {
     ring.push(sample);

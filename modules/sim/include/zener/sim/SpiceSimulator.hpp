@@ -22,6 +22,7 @@ public:
     explicit SpiceSimulator(std::filesystem::path worker);
     ~SpiceSimulator() override;
 
+    void setLimits(const std::vector<contracts::WatchedLimit>& watched) override;
     void start(const std::vector<std::string>& netlist) override;
     void pause() override;
     void resume() override;
@@ -30,6 +31,7 @@ public:
     void setFullSignals(const std::vector<contracts::FullSignal>& chosen) override;
     void advance() override;
     contracts::FullStream takeFullStream() override;
+    std::vector<contracts::LimitExcess> takeExcesses() override;
 
     contracts::SimulationState state() const override;
     double percentRealTime() const override;
@@ -51,6 +53,7 @@ private:
     std::unique_ptr<SimClient> client;
     std::unordered_map<std::uint32_t, History> histories;
     std::vector<contracts::FullSignal> fullSignals;
+    std::vector<ipc::Limit> limits;
     contracts::FullStream stream;
     std::uint64_t knownDrops{0};
     bool pauseRequested{false};

@@ -22,9 +22,11 @@ using zener::ui::samples::GestureFixture;
 using zener::ui::samples::gridPoint;
 
 const std::vector<std::string> everyComponent{
-    "dc_source", "ac_source",   "pulse_source", "ground", "resistor", "capacitor", "inductor",
-    "potentiometer", "switch",  "push_button",  "diode",  "led",      "npn",       "pnp",
-    "nmos",      "pmos",        "op_amp",       "oscilloscope",       "multimeter"};
+    "dc_source", "ac_source",  "pulse_source", "ground",   "resistor",  "capacitor",
+    "inductor",  "potentiometer", "switch",    "push_button", "diode",  "led",
+    "led_red",   "led_yellow", "led_green",    "led_blue", "led_white", "npn",
+    "pnp",       "nmos",       "pmos",         "op_amp",   "instrumentation_amplifier",
+    "oscilloscope",            "multimeter"};
 
 std::string withoutUnderscores(std::string text)
 {
@@ -167,11 +169,60 @@ INSTANTIATE_TEST_SUITE_P(EveryNewComponent, ReferenceCanvasTests,
                          ::testing::Values(ReferenceCase{"ac_source", "V1"}, ReferenceCase{"pulse_source", "V1"},
                                            ReferenceCase{"capacitor", "C1"}, ReferenceCase{"inductor", "L1"},
                                            ReferenceCase{"potentiometer", "RV1"}, ReferenceCase{"push_button", "S1"},
-                                           ReferenceCase{"diode", "D1"}, ReferenceCase{"npn", "Q1"},
-                                           ReferenceCase{"pnp", "Q1"}, ReferenceCase{"nmos", "Q1"},
-                                           ReferenceCase{"pmos", "Q1"}, ReferenceCase{"op_amp", "U1"},
+                                           ReferenceCase{"diode", "D1"}, ReferenceCase{"led_red", "D1"},
+                                           ReferenceCase{"led_yellow", "D1"}, ReferenceCase{"led_green", "D1"},
+                                           ReferenceCase{"led_blue", "D1"}, ReferenceCase{"led_white", "D1"},
+                                           ReferenceCase{"npn", "Q1"}, ReferenceCase{"pnp", "Q1"},
+                                           ReferenceCase{"nmos", "Q1"}, ReferenceCase{"pmos", "Q1"},
+                                           ReferenceCase{"op_amp", "U1"},
+                                           ReferenceCase{"instrumentation_amplifier", "U1"},
                                            ReferenceCase{"oscilloscope", "XSC1"},
                                            ReferenceCase{"multimeter", "XMM1"}),
                          [](const auto& tested) { return withoutUnderscores(tested.param.libraryId); });
+
+TEST_F(ShippedComponentCanvasTests, BlueLedLightsUpBlueWhenCarryingNominalCurrent)
+{
+    const auto circuit = circuitWith("led_blue");
+    const auto id = circuit.components.front().id;
+    show(circuit);
+    const auto unlit = image();
+
+    canvas.setSimulation({.state = zener::contracts::SimulationState::Running, .brightness = {{id, 1.0}}});
+    const auto lit = image();
+    const auto color = lit.pixelColor((canvas.toView(gridPoint(0, 0)) + QPointF(-3, 2)).toPoint());
+
+    EXPECT_NE(lit, unlit);
+    EXPECT_GT(color.blueF(), color.redF() + 0.1);
+    EXPECT_GT(color.blueF(), color.greenF() + 0.05);
+}
+
+TEST_F(ShippedComponentCanvasTests, ColoredLedsLightUpInDistinctExpectedColors)
+{
+    const auto litColorOf = [this](const std::string& libraryId) {
+        const auto circuit = circuitWith(libraryId);
+        const auto id = circuit.components.front().id;
+        show(circuit);
+        canvas.setSimulation({.state = zener::contracts::SimulationState::Running, .brightness = {{id, 1.0}}});
+        return image().pixelColor((canvas.toView(gridPoint(0, 0)) + QPointF(-3, 2)).toPoint());
+    };
+
+    const auto red = litColorOf("led_red");
+    const auto yellow = litColorOf("led_yellow");
+    const auto green = litColorOf("led_green");
+    const auto blue = litColorOf("led_blue");
+    const auto white = litColorOf("led_white");
+
+    EXPECT_GT(red.redF(), red.greenF() + 0.15);
+    EXPECT_GT(red.redF(), red.blueF() + 0.15);
+    EXPECT_GT(yellow.redF(), yellow.blueF() + 0.2);
+    EXPECT_GT(yellow.greenF(), yellow.blueF() + 0.15);
+    EXPECT_GT(green.greenF(), green.redF() + 0.15);
+    EXPECT_GT(green.greenF(), green.blueF() + 0.1);
+    EXPECT_GT(blue.blueF(), blue.redF() + 0.15);
+    EXPECT_GT(blue.blueF(), blue.greenF() + 0.05);
+    EXPECT_GT(white.redF(), 0.8);
+    EXPECT_GT(white.greenF(), 0.8);
+    EXPECT_GT(white.blueF(), 0.8);
+}
 
 }
