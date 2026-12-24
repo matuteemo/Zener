@@ -131,4 +131,15 @@ TEST(CyclesTests, NumericalNoiseHasNoCycles)
     EXPECT_FALSE(metrics->frequency.has_value());
 }
 
+TEST(CyclesTests, NumericalNoiseAroundZeroHasNoCycles)
+{
+    const auto samples = trace(sine(1e-17, 1000.0), 50e3, 0.01);
+
+    const auto metrics = measureWholeCycles(samples);
+
+    ASSERT_TRUE(metrics.has_value());
+    EXPECT_NEAR(metrics->mean, 0.0, 1e-15);
+    EXPECT_FALSE(metrics->frequency.has_value());
+}
+
 }

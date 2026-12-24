@@ -12,6 +12,7 @@ using contracts::Sample;
 using Samples = std::span<const Sample>;
 
 constexpr double constantRatio = 1e-6;
+constexpr double smallestVariation = 1e-12;
 constexpr double hysteresis = 0.1;
 
 struct Range {
@@ -23,6 +24,12 @@ Range rangeOf(Samples samples)
 {
     const auto [lowest, highest] = std::ranges::minmax_element(samples, {}, &Sample::value);
     return {lowest->value, highest->value};
+}
+
+bool isConstant(const Range& range)
+{
+    const double scale = std::max(std::abs(range.lowest), std::abs(range.highest));
+    return range.highest - range.lowest <= std::max(constantRatio * scale, smallestVariation);
 }
 
 double crossingTime(const Sample& before, const Sample& after, double level)
@@ -107,10 +114,11 @@ std::optional<Cycles> findCycles(Samples samples)
     if (samples.empty()) {
         return std::nullopt;
     }
-    const auto [lowest, highest] = rangeOf(samples);
-    if (highest - lowest <= constantRatio * std::max(std::abs(lowest), std::abs(highest))) {
+    const auto range = rangeOf(samples);
+    if (isConstant(range)) {
         return std::nullopt;
     }
+    const auto [lowest, highest] = range;
     const double middle = std::midpoint(lowest, highest);
     const double armingLevel = middle - hysteresis * (highest - lowest);
     std::optional<Cycles> cycles;
