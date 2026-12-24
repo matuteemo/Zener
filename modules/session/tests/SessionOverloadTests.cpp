@@ -9,6 +9,7 @@ namespace zener::session::samples {
 
 namespace {
 
+using contracts::DeleteElements;
 using contracts::StartSimulation;
 using contracts::StopSimulation;
 using contracts::WatchedLimit;
@@ -79,6 +80,29 @@ TEST_F(SessionOverloadTests, OnlyAnAdvanceWithOverloadsPublishesTheirEvent)
     EXPECT_THAT(events, ElementsAre(Event::OverloadsChanged));
 }
 
+TEST_F(SessionOverloadTests, RepeatedValuePublishesNoEvent)
+{
+    report(0.7, 0.3);
+    std::vector<Event> events;
+    const auto subscription = record(events);
+
+    report(0.8, 0.3);
+
+    EXPECT_THAT(events, IsEmpty());
+}
+
+TEST_F(SessionOverloadTests, ReportOfAnUnknownLimitIsIgnored)
+{
+    std::vector<Event> events;
+    const auto subscription = record(events);
+    simulator.overloads = {{.limit = simulator.limits.size(), .time = 0.7, .value = 0.3}};
+
+    session->advance();
+
+    EXPECT_THAT(events, IsEmpty());
+    EXPECT_THAT(session->overloads(), IsEmpty());
+}
+
 TEST_F(SessionOverloadTests, ListenerFindsTheOverloadOfItsEvent)
 {
     std::vector<Overload> found;
@@ -96,6 +120,17 @@ TEST_F(SessionOverloadTests, OverloadsStayAfterAStop)
     ASSERT_TRUE(accepts(StopSimulation{}));
 
     EXPECT_THAT(session->overloads(), ElementsAre(overloadOf(0.3, 0.7)));
+}
+
+TEST_F(SessionOverloadTests, DeletedComponentHasNoOverloads)
+{
+    report(0.7, 0.3);
+    ASSERT_EQ(session->overloads().size(), 1U);
+    ASSERT_TRUE(accepts(StopSimulation{}));
+
+    ASSERT_TRUE(accepts(DeleteElements{.element_ids = {uuid(added)}}));
+
+    EXPECT_THAT(session->overloads(), IsEmpty());
 }
 
 TEST_F(SessionOverloadTests, NewRunHasNoOverloads)

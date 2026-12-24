@@ -125,6 +125,16 @@ TEST_F(OverloadTests, NegativeValueExceedsOnlyALimitOfEitherSign)
     EXPECT_EQ(overloadedLimits(), std::set<std::uint32_t>{1U});
 }
 
+TEST_F(OverloadTests, AlternatingCurrentExceedsOnlyALimitOfEitherSign)
+{
+    watch({"V1 a 0 SIN(0 2 1k)", "R1 a 0 1", ".save @r1[i]"},
+          {{.quantity = Quantity::Current, .signal = "@r1[i]", .maximum = 1.0},
+           {.quantity = Quantity::Current, .signal = "@r1[i]", .maximum = 1.0, .eitherSign = true}},
+          0.1);
+
+    EXPECT_EQ(overloadedLimits(), std::set<std::uint32_t>{1U});
+}
+
 TEST_F(OverloadTests, NumberedNodeIsWatched)
 {
     watch({"V1 1 0 10", "R1 1 0 1k"},
