@@ -114,16 +114,12 @@ protected:
         nameNodes(parts, circuit);
         sim::SimClient client{ZENER_SPICE_WORKER_PATH, schematic::compileNetlist(circuit, library, maximumStep),
                               ringCapacity};
-        const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds{60};
-        double reached = 0.0;
+        const auto deadline = Clock::now() + std::chrono::seconds{60};
         while (reached < seconds && client.state() == sim::ipc::RunState::Running) {
-            ASSERT_LT(std::chrono::steady_clock::now(), deadline) << "only " << reached << " s were simulated";
-            for (const auto& sample : client.poll()) {
-                traces[nameOf(client, sample.channelId)].push_back({.time = sample.simTimeSeconds, .value = sample.value});
-                reached = std::max(reached, sample.simTimeSeconds);
-            }
+            ASSERT_LT(Clock::now(), deadline) << "only " << reached << " s were simulated";
+            collect(client);
             while (!changes.empty() && changes.front().time <= reached) {
-                client.setInput(changes.front().source, changes.front().value);
+                ASSERT_NO_FATAL_FAILURE(apply(client, changes.front(), deadline));
                 changes.erase(changes.begin());
             }
             std::this_thread::sleep_for(std::chrono::milliseconds{1});
@@ -147,12 +143,55 @@ protected:
     const Trace& current(const std::string& reference) const { return find({currentSources.at(reference) + "#branch"}); }
 
 private:
+    using Clock = std::chrono::steady_clock;
+
     static constexpr std::size_t ringCapacity = 8 * sim::defaultRingCapacity;
 
     static std::string nameOf(const sim::SimClient& client, std::uint32_t channelId)
     {
         const auto channel = std::ranges::find(client.channels(), channelId, &sim::ipc::Channel::id);
         return channel == client.channels().end() ? std::string{} : channel->name;
+    }
+
+    void collect(sim::SimClient& client)
+    {
+        for (const auto& sample : client.poll()) {
+            const double time = sample.simTimeSeconds - removedDelay;
+            traces[nameOf(client, sample.channelId)].push_back({.time = time, .value = sample.value});
+            reached = std::max(reached, time);
+        }
+    }
+
+    void collectWhile(sim::SimClient& client, sim::ipc::RunState state, Clock::time_point deadline)
+    {
+        while (client.state() == state) {
+            ASSERT_LT(Clock::now(), deadline) << "the worker did not pause or resume after " << reached << " s";
+            std::this_thread::sleep_for(std::chrono::milliseconds{1});
+            collect(client);
+        }
+    }
+
+    void apply(sim::SimClient& client, const InputChange& change, Clock::time_point deadline)
+    {
+        client.pause();
+        ASSERT_NO_FATAL_FAILURE(collectWhile(client, sim::ipc::RunState::Running, deadline));
+        removeSamplesAfter(change.time);
+        client.setInput(change.source, change.value);
+        client.resume();
+        ASSERT_NO_FATAL_FAILURE(collectWhile(client, sim::ipc::RunState::Paused, deadline));
+    }
+
+    void removeSamplesAfter(double time)
+    {
+        const double paused = reached;
+        for (auto& [channel, trace] : traces) {
+            const auto last = std::ranges::find_if(trace, [time](const auto& sample) { return sample.time >= time; });
+            if (last != trace.end()) {
+                reached = last->time;
+                trace.erase(last + 1, trace.end());
+            }
+        }
+        removedDelay += paused - reached;
     }
 
     const Trace& find(const std::vector<std::string>& names) const
@@ -210,6 +249,8 @@ private:
 
     const library::ComponentLibrary library{ZENER_COMPONENTS_DIR};
     std::map<std::string, Trace> traces;
+    double reached{0.0};
+    double removedDelay{0.0};
     std::map<Node, std::string> nodeNames;
     std::map<std::string, std::string> currentSources;
 };
