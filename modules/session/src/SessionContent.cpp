@@ -242,12 +242,16 @@ void Session::Content::advanceInstruments()
 
 void Session::Content::collectOverloads()
 {
-    const auto reported = simulator.takeExcesses();
-    for (const auto& excess : reported) {
-        const auto known = excesses.try_emplace(excess.limit, excess).first;
+    bool changed = false;
+    for (const auto& excess : simulator.takeExcesses()) {
+        if (excess.limit >= limits.size()) {
+            continue;
+        }
+        const auto [known, isNew] = excesses.try_emplace(excess.limit, excess);
+        changed = changed || isNew || excess.value > known->second.value;
         known->second.value = std::max(known->second.value, excess.value);
     }
-    if (!reported.empty()) {
+    if (changed) {
         publish(Event::OverloadsChanged);
     }
 }
@@ -316,7 +320,7 @@ void Session::Content::edit(const std::string& code, const std::function<void()>
         throw Rejection{code, error.what()};
     }
     if (schematic.circuit() != before) {
-        forgetDeletedInputs();
+        forgetDeletedComponents();
         publish(Event::CircuitChanged);
     }
 }
@@ -391,11 +395,12 @@ void Session::Content::operate(const Component& component, bool closed)
     }
 }
 
-void Session::Content::forgetDeletedInputs()
+void Session::Content::forgetDeletedComponents()
 {
     const auto isDeleted = [&](const std::string& id) { return findComponent(id) == nullptr; };
     std::erase_if(closedSwitches, isDeleted);
     std::erase_if(movedWipers, [&](const auto& moved) { return isDeleted(moved.first); });
+    std::erase_if(excesses, [&](const auto& known) { return isDeleted(limits.at(known.first).componentId); });
 }
 
 void Session::Content::publish(Event event) const

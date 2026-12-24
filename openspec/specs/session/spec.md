@@ -342,7 +342,7 @@ The session SHALL reject a `move_wire_end` command that the circuit does not acc
 - **THEN** it is rejected with the code `simulation_active`
 
 ### Requirement: Overloads of a run
-The session SHALL return the overloads of the current run: the component, the name and quantity of the limit, its maximum, the highest value and the time when it was first exceeded. They SHALL stay after the overload ends, and the run SHALL continue.
+The session SHALL return the overloads of the current run: the component, the name and quantity of the limit, its maximum, the highest value and the time when it was first exceeded. They SHALL stay after the overload ends, and the run SHALL continue. Deleting a component SHALL remove its overloads. A report of a limit that the run does not watch SHALL be ignored.
 
 #### Scenario: Overloaded resistor
 - **WHEN** a resistor of 100 Ohm and 0.125 W is fed with 5 V for 5 s
@@ -364,6 +364,14 @@ The session SHALL return the overloads of the current run: the component, the na
 - **WHEN** the run is stopped
 - **THEN** its overloads are still returned
 
+#### Scenario: Deleted component
+- **WHEN** a component with an overload is deleted after the run is stopped
+- **THEN** its overload is no longer returned
+
+#### Scenario: Report of an unknown limit
+- **WHEN** the simulator reports a limit that the run does not watch
+- **THEN** there are no overloads and the event is not published
+
 #### Scenario: New run
 - **WHEN** a simulation is started after a run with overloads
 - **THEN** there are no overloads
@@ -374,6 +382,10 @@ The session SHALL notify its subscribers when an overload appears or its highest
 #### Scenario: Event of an overload
 - **WHEN** a limit is exceeded during a run
 - **THEN** a subscriber receives the event and finds the overload in its query
+
+#### Scenario: Repeated value
+- **WHEN** an overload is reported again without a higher value
+- **THEN** that event is not published
 
 #### Scenario: Run without overloads
 - **WHEN** every component stays inside its limits

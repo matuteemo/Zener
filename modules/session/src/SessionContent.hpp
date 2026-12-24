@@ -76,7 +76,7 @@ private:
     std::optional<std::string> wiperOf(const contracts::Component& component) const;
     void operate(const contracts::Component& component, bool closed);
     void sendWiperOf(const contracts::Component& component);
-    void forgetDeletedInputs();
+    void forgetDeletedComponents();
     void publish(Event event) const;
 };
 

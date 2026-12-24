@@ -357,6 +357,17 @@ INSTANTIATE_TEST_SUITE_P(EveryElectricalType, ContractsPadTypeTests,
                                            "open_emitter", "no_connect"),
                          [](const auto& test) { return test.param; });
 
+TEST(ContractsJsonTests, UnknownElectricalTypeIsRejectedWhenRead)
+{
+    const std::string known = "\"passive\"";
+    auto text = toJson(samples::descriptorWithARealPart());
+    text.replace(text.find(known), known.size(), "\"supply\"");
+
+    const auto message = rejectionOf([&] { readComponentDescriptor(text); });
+
+    EXPECT_THAT(message, HasSubstr("'type'"));
+}
+
 std::string writeRealPart(const std::function<void(zener::contracts::ComponentDescriptor&)>& change)
 {
     auto descriptor = samples::descriptorWithARealPart();
