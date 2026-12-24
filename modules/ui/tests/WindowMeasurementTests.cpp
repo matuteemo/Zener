@@ -1,6 +1,9 @@
 #include "FakeSession.hpp"
 #include "MainWindowFixture.hpp"
 
+#include <zener/instruments/Settings.hpp>
+#include <zener/ui/OscilloscopeScreen.hpp>
+
 #include <QImage>
 #include <QPainter>
 
@@ -79,6 +82,43 @@ TEST_F(WindowMeasurementTests, FrameWithAFullGraphStaysWithinItsLimit)
     std::cout << "p99 tick " << percentile99(ticks) << " ms, p99 drawing " << percentile99(drawings) << " ms\n";
     EXPECT_EQ(plot->samples().size(), points);
     EXPECT_LT(percentile99(ticks), limitMilliseconds);
+}
+
+TEST_F(WindowMeasurementTests, OscilloscopeScreenWithOverlayStaysWithinFrameBudget)
+{
+    zener::ui::OscilloscopeScreen screen;
+    screen.resize(680, 380);
+    const auto settings = zener::instruments::defaultOscilloscope();
+    zener::instruments::OscilloscopeView view{.start = 0.0, .end = 0.01, .triggerTime = 0.005, .sampleRate = 50e3};
+    view.channels[0].columns.resize(points);
+    view.channels[1].columns.resize(points);
+    for (std::size_t col = 0; col < points; ++col) {
+        const double phase = 0.04 * static_cast<double>(col);
+        view.channels[0].columns[col] = zener::instruments::Column{.lowest = std::sin(phase) - 0.05,
+                                                                   .highest = std::sin(phase) + 0.05};
+        view.channels[1].columns[col] = zener::instruments::Column{.lowest = 0.8 * std::cos(phase) - 0.05,
+                                                                   .highest = 0.8 * std::cos(phase) + 0.05};
+    }
+    view.channels[0].metrics = {.rms = 0.707, .mean = 0.0, .minimum = -1.0, .maximum = 1.0, .peakToPeak = 2.0, .frequency = 1000.0};
+    view.channels[1].metrics = {.rms = 0.566, .mean = 0.0, .minimum = -0.8, .maximum = 0.8, .peakToPeak = 1.6, .frequency = 1000.0};
+    screen.setSettings(settings);
+    screen.setStatsVisible(true);
+    std::vector<double> drawings;
+
+    for (std::size_t frame = 0; frame < frames; ++frame) {
+        view.start = 0.001 * static_cast<double>(frame);
+        view.end = view.start + 0.01;
+        view.triggerTime = view.start + 0.005;
+        const auto start = std::chrono::steady_clock::now();
+        screen.setView(view);
+        drawOnce(screen);
+        const auto drawn = std::chrono::steady_clock::now();
+        drawings.push_back(std::chrono::duration<double, std::milli>(drawn - start).count());
+    }
+
+    const double p99 = percentile99(drawings);
+    std::cout << "oscilloscope screen p99 setView+draw " << p99 << " ms\n";
+    EXPECT_LT(p99, limitMilliseconds);
 }
 
 }

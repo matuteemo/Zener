@@ -6,6 +6,7 @@ add_library(ui STATIC
     include/zener/ui/OscilloscopePanel.hpp
     include/zener/ui/OscilloscopeScreen.hpp
     include/zener/ui/ParameterDialog.hpp
+    include/zener/ui/RotaryKnob.hpp
     include/zener/ui/SchematicCanvas.hpp
     include/zener/ui/SignalPlot.hpp
     include/zener/ui/SpectrumPlot.hpp
@@ -27,6 +28,7 @@ add_library(ui STATIC
     src/ParameterDialog.cpp
     src/ReferenceText.cpp
     src/References.cpp
+    src/RotaryKnob.cpp
     src/SchematicCanvas.cpp
     src/SignalChoices.cpp
     src/SignalPlot.cpp
@@ -106,6 +108,8 @@ zener_add_gtest(InstrumentUiTests
         tests/InstrumentWindowTests.cpp
         tests/MultimeterPanelTests.cpp
         tests/OscilloscopePanelTests.cpp
+        tests/OscilloscopeScreenTests.cpp
+        tests/RotaryKnobTests.cpp
     LIBRARIES ui GTest::gmock
     ENVIRONMENT QT_QPA_PLATFORM=offscreen DISPLAY= WAYLAND_DISPLAY=)
 qt_import_plugins(InstrumentUiTests INCLUDE Qt6::QOffscreenIntegrationPlugin)

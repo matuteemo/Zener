@@ -181,4 +181,14 @@ TEST_F(InstrumentWindowTests, DoubleClickingSameInstrumentReusesItsPanel)
     EXPECT_EQ(window->findChildren<OscilloscopePanel*>().size(), 1);
 }
 
+TEST_F(InstrumentWindowTests, RunningTicksDoNotQuerySpectraWithoutSpectrumEvent)
+{
+    session.changeTo(SimulationState::Running);
+    doubleClick(scopePosition);
+    EXPECT_CALL(session, oscilloscopeSpectra("XSC1")).Times(0);
+
+    window->tick();
+    window->tick();
+}
+
 }

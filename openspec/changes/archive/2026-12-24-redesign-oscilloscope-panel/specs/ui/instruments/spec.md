@@ -1,0 +1,96 @@
+# Spec Delta
+
+## MODIFIED Requirements
+
+### Requirement: Oscilloscope panel
+The panel SHALL use a dark matte slate instrument layout (including its spectrum plot when visible) with subtle hardware depth, muted non-neon channel colors, and monospace numerical readouts. It SHALL place the waveform screen on the left and grouped controls (timebase, trigger, channels, and acquisition) on the right, show both channels on a 10-by-N grid with the trigger marker and statistics overlay, and offer every oscilloscope setting.
+
+#### Scenario: Volts per division
+- **WHEN** a signal of 4 V from peak to peak is shown with 1 V per division, and then with 2 V per division
+- **THEN** it covers four divisions, and then two
+
+#### Scenario: Source list
+- **WHEN** the user opens the source of a channel
+- **THEN** it offers its wired pin and the same nets and currents as the signal selector
+
+#### Scenario: Rate for the next run
+- **WHEN** the chosen sample rate is higher than the effective one
+- **THEN** the panel shows both and says that the rate needs a new run and can slow it
+
+#### Scenario: Incomplete view
+- **WHEN** the view is incomplete or has no trigger
+- **THEN** the panel says so
+
+#### Scenario: Dark matte benchtop palette without neon colors
+- **WHEN** the oscilloscope panel renders its screen and spectrum plot
+- **THEN** it uses a dark matte slate surface, muted non-neon channel colors, and monospace typography for numerical readouts
+
+### Requirement: Spectrum display
+The oscilloscope panel SHALL present the spectrum analyzer in a dedicated **FFT** tab separate from the time-domain **Oscilloscope** tab, with the frequency and amplitude of the highest peak, the selectable number of points, the resolution and signal duration needed, and a local toggle to switch the vertical magnitude scale and peak readout between linear units and decibels (`dB`).
+
+#### Scenario: Peak
+- **WHEN** a sine of 1 V and 1 kHz is observed and the spectrum is shown
+- **THEN** the panel shows a peak of 1 V at 1 kHz
+
+#### Scenario: Number of points
+- **WHEN** the user chooses 262144 points at 50 kS/s
+- **THEN** the panel shows a resolution of 0.19 Hz and 5.2 s of signal, and says how many points are in use while the capture fills
+
+#### Scenario: Dedicated FFT tab enables spectrum acquisition
+- **WHEN** the user switches from the Oscilloscope tab to the FFT tab while spectrum acquisition is off
+- **THEN** the dedicated FFT plot is shown at full display height and spectrum acquisition is enabled
+
+#### Scenario: Decibel scale toggle
+- **WHEN** the user toggles the FFT scale to `dB` on a spectrum containing a 1 V peak at 1 kHz
+- **THEN** the spectrum plot uses logarithmic decibel spacing (`20 log10`), the peak readout displays `dB`, and no session command is emitted
+
+## ADDED Requirements
+
+### Requirement: Rotary knob controls
+The panel SHALL provide reusable rotary knobs for `V/div`, `Position`, `Time/div`, `Delay`, and `Trigger level`. Each knob SHALL adjust via vertical mouse drag and wheel, apply finer steps with `Shift`, reset on double click, and open exact numeric editing when clicking its readout. Changes SHALL update the display in real time and emit session commands without interfering with the simulation loop.
+
+#### Scenario: Vertical drag and Shift fine adjustment
+- **WHEN** the user drags a rotary knob upward normally, and then drags upward the same distance while holding `Shift`
+- **THEN** both gestures increase the value, and the `Shift` gesture produces a smaller change than the normal drag
+
+#### Scenario: Scroll wheel steps and decade progression
+- **WHEN** the user scrolls upward one step on a `V/div` or `Time/div` knob from `1 V/div` or `1 ms/div`
+- **THEN** the value advances along the 1-2-5 decade sequence to `2 V/div` or `2 ms/div` and emits a configuration command
+
+#### Scenario: Double click resets to default
+- **WHEN** the user changes a channel position knob to `1.5` divisions and then double clicks the knob
+- **THEN** the value resets to `0` divisions and emits a configuration command
+
+#### Scenario: Click on value readout edits exact number
+- **WHEN** the user clicks the value readout of a knob, enters an exact numeric value (such as `2.5` or `500m`), and confirms
+- **THEN** the knob updates to that exact value and emits a configuration command; invalid text or a rejected command displays the error and restores the previous value
+
+### Requirement: Statistics overlay
+The oscilloscope screen SHALL render a compact, semi-transparent statistics overlay anchored in the top-right corner of the plot area showing per-channel `Vpp`, `RMS`, `Min`, `Max`, `Mean`, and `Frequency` (using the channel's unit, `V` or `A`, and monospace formatting). The user SHALL be able to toggle the overlay's visibility without emitting a session command, and dragging cursors SHALL remain unobstructed.
+
+#### Scenario: Metrics shown in overlay
+- **WHEN** channel 1 receives a 1 kHz sine wave with `Vpp = 2 V`, `RMS = 0.707 V`, `Mean = 0 V`, `Min = -1 V`, and `Max = 1 V`
+- **THEN** the overlay displays `Vpp`, `RMS`, `Min`, `Max`, `Mean`, and `Frequency` for channel 1 with engineering units
+
+#### Scenario: Toggle statistics overlay visibility
+- **WHEN** the user toggles the statistics overlay control off and then back on
+- **THEN** the overlay hides and reappears without emitting any session command
+
+#### Scenario: Cursors remain interactive with overlay visible
+- **WHEN** cursors and the statistics overlay are both enabled and the user drags a cursor on the screen
+- **THEN** the cursor moves and updates its readout without being blocked by the overlay
+
+### Requirement: Display hold
+The oscilloscope panel SHALL provide a local Hold toggle that freezes the displayed waveforms, trigger marker, statistics overlay, and spectrum without pausing the simulation or emitting a session command. While held, the panel SHALL indicate the held state and keep cursors, the statistics toggle, and vertical scaling (`V/div`, `Position`) interactive on the frozen trace; releasing Hold SHALL immediately resume live updates.
+
+#### Scenario: Freeze live waveform without pausing simulation
+- **WHEN** the user enables Hold during a running simulation and new samples arrive on subsequent ticks
+- **THEN** the screen keeps displaying the frozen trace and metrics, indicates the held state, and emits no session command
+
+#### Scenario: Inspect frozen trace with cursors and vertical controls
+- **WHEN** Hold is active and the user drags time cursors or adjusts a channel's `V/div` or `Position` knob
+- **THEN** the cursor readout updates and the frozen trace rescales or shifts vertically on screen without replacing the captured view
+
+#### Scenario: Resume live updates
+- **WHEN** the user disables Hold after newer simulation frames have arrived
+- **THEN** the screen and statistics overlay immediately update to the latest live view
