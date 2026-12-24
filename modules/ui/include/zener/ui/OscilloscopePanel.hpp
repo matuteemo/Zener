@@ -10,14 +10,17 @@
 #include <string>
 #include <vector>
 
-class QCheckBox;
 class QComboBox;
 class QLabel;
 class QLineEdit;
+class QPushButton;
+class QTabWidget;
+class QTimer;
 
 namespace zener::ui {
 
 class OscilloscopeScreen;
+class RotaryKnob;
 class SpectrumPlot;
 
 class OscilloscopePanel : public QWidget {
@@ -35,45 +38,63 @@ public:
 
 private:
     struct ChannelControls {
-        QLineEdit* voltsPerDivision{};
-        QLineEdit* position{};
+        RotaryKnob* voltsPerDivision{};
+        RotaryKnob* position{};
         QLineEdit* bandwidth{};
         QComboBox* source{};
-        QLabel* metrics{};
         QLabel* peak{};
         std::vector<std::optional<contracts::ChannelSource>> options{};
     };
 
     void buildLayout();
+    void applyTheme();
     void connectControls();
     void applySettings();
+    void scheduleLiveApply();
+    void commitPendingSettings();
+    void setDisplayHeld(bool held);
+    void setSpectrumDecibels(bool enabled);
     void loadChannel(std::size_t index, const contracts::OscilloscopeChannel& channel);
     bool readChannel(std::size_t index, contracts::OscilloscopeChannel& channel) const;
+    bool readAllSettings(contracts::OscilloscopeSettings& settings) const;
+    void updateDynamicKnobSteps(const contracts::OscilloscopeSettings& settings);
     void updateNotices(const contracts::OscilloscopeSettings& settings, const instruments::OscilloscopeView& view);
     void updateSpectrumInfo(const contracts::OscilloscopeSettings& settings, double sampleRate);
+    void updateSpectrumPeaks();
     void updateCursorText();
 
     session::ISession& usedSession;
     std::string id;
+    QTabWidget* displayTabs{};
     OscilloscopeScreen* screen{};
     SpectrumPlot* spectrumPlot{};
     std::array<ChannelControls, 2> channels{};
+    std::array<QString, 2> channelUnits{"V", "V"};
     QComboBox* triggerChannel{};
     QComboBox* triggerSlope{};
-    QLineEdit* triggerLevel{};
+    RotaryKnob* triggerLevel{};
     QComboBox* triggerMode{};
-    QLineEdit* secondsPerDivision{};
-    QLineEdit* delayField{};
+    RotaryKnob* secondsPerDivision{};
+    RotaryKnob* delayKnob{};
     QLineEdit* verticalDivisions{};
     QLineEdit* sampleRateField{};
-    QCheckBox* spectrumEnabled{};
+    QPushButton* holdButton{};
+    QPushButton* cursorsButton{};
+    QPushButton* spectrumButton{};
+    QPushButton* spectrumDbButton{};
+    QPushButton* statsButton{};
     QComboBox* spectrumPoints{};
-    QCheckBox* cursorsEnabled{};
+    QLabel* titleBadge{};
     QLabel* noticeLabel{};
     QLabel* rateNoticeLabel{};
     QLabel* errorLabel{};
     QLabel* cursorLabel{};
     QLabel* spectrumInfoLabel{};
+    QTimer* liveApplyTimer{};
+    session::ChannelSpectra cachedSpectra{};
+    double lastEffectiveRate{0.0};
+    bool displayHeld{false};
+    bool applyingSettings{false};
     QString lastError;
 };
 
