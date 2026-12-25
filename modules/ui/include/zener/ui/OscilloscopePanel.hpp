@@ -42,6 +42,8 @@ private:
         RotaryKnob* position{};
         QLineEdit* bandwidth{};
         QComboBox* source{};
+        QPushButton* visible{};
+        QLabel* peakTag{};
         QLabel* peak{};
         std::vector<std::optional<contracts::ChannelSource>> options{};
     };
@@ -53,6 +55,7 @@ private:
     void scheduleLiveApply();
     void commitPendingSettings();
     void setDisplayHeld(bool held);
+    void setChannelVisible(std::size_t index, bool visible);
     void setSpectrumDecibels(bool enabled);
     void setSpectrumSides(bool twoSided);
     void setSpectrumMagnitude(bool power);
@@ -64,6 +67,7 @@ private:
     void updateSpectrumInfo(const contracts::OscilloscopeSettings& settings, double sampleRate);
     void updateSpectrumLimits(const contracts::OscilloscopeSettings& settings);
     void updateSpectrumPeaks();
+    void updateSpectrumPlot(const contracts::OscilloscopeSettings& settings);
     void updateCursorText();
 
     session::ISession& usedSession;

@@ -78,6 +78,17 @@ The oscilloscope screen SHALL render a compact, semi-transparent statistics over
 - **WHEN** cursors and the statistics overlay are both enabled and the user drags a cursor on the screen
 - **THEN** the cursor moves and updates its readout without being blocked by the overlay
 
+### Requirement: Channel visibility
+The oscilloscope panel SHALL offer a toggle for each channel that shows or hides it, also while the display is on hold. Both channels SHALL be visible when the panel opens. The toggle SHALL NOT emit a command nor change the capture or the trigger. A hidden channel SHALL have no trace, statistics, scale label, spectrum or peak readout. The value cursors SHALL use the scale and unit of channel 1, or those of channel 2 when it is the only visible one.
+
+#### Scenario: Hide a channel
+- **WHEN** the user hides channel 1 while the trigger is on it
+- **THEN** only channel 2 is shown, in the waveform and in the spectrum, and its trace keeps the same trigger
+
+#### Scenario: Cursors on the visible channel
+- **WHEN** only channel 2 is visible and it measures a current
+- **THEN** the value cursors keep their place on the screen and show their difference in amperes, with the scale of channel 2
+
 ### Requirement: Display hold
 The oscilloscope panel SHALL provide a local Hold toggle that freezes the displayed waveforms, trigger marker, statistics overlay, and spectrum without pausing the simulation or emitting a session command. While held, the panel SHALL indicate the held state and keep cursors, the statistics toggle, and vertical scaling (`V/div`, `Position`) interactive on the frozen trace; releasing Hold SHALL immediately resume live updates.
 

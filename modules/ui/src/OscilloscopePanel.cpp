@@ -253,6 +253,14 @@ void OscilloscopePanel::buildLayout()
     headerBar->addWidget(holdButton);
     headerBar->addWidget(cursorsButton);
     headerBar->addWidget(statsButton);
+    for (std::size_t index = 0; index < channels.size(); ++index) {
+        const auto number = index + 1;
+        auto*& button = channels[index].visible;
+        button = makeToggleButton(QString("CH%1").arg(number), QString("ch%1_visible").arg(number), this);
+        button->setToolTip(QString("Show channel %1").arg(number));
+        button->setChecked(true);
+        headerBar->addWidget(button);
+    }
     headerBar->addStretch(1);
     headerBar->addWidget(noticeLabel);
     root->addLayout(headerBar);
@@ -332,9 +340,9 @@ void OscilloscopePanel::buildLayout()
         ch.bandwidth->setObjectName(prefix + "bandwidth");
         ch.source->setObjectName(prefix + "source");
         ch.peak->setObjectName(prefix + "peak_label");
-        auto* peakTag = new QLabel(QString("CH%1 Peak:").arg(index + 1), fftTab);
-        peakTag->setStyleSheet(QString("color: %1; font-weight: 600;").arg(accent.name()));
-        peakRow->addWidget(peakTag);
+        ch.peakTag = new QLabel(QString("CH%1 Peak:").arg(index + 1), fftTab);
+        ch.peakTag->setStyleSheet(QString("color: %1; font-weight: 600;").arg(accent.name()));
+        peakRow->addWidget(ch.peakTag);
         peakRow->addWidget(ch.peak, 1);
     }
     fftLayout->addLayout(peakRow);
@@ -424,6 +432,7 @@ void OscilloscopePanel::applyTheme()
         "QPushButton:hover { background: #333941; }"
         "QPushButton:checked { background: #293a4b; border: 1px solid #5b9bd5; color: #e2ebf4; }"
         "QPushButton#display_hold:checked { background: #463721; border: 1px solid #c89a4b; color: #ecd092; }"
+        "QPushButton#ch2_visible:checked { background: #46341f; border: 1px solid #d1944c; color: #f0dcc4; }"
         "QComboBox, QLineEdit { background: #181b1f; color: #dce4ec; border: 1px solid #363e48; "
         "border-radius: 3px; padding: 3px 6px; }"
         "QComboBox:focus, QLineEdit:focus { border: 1px solid #5b9bd5; }"
@@ -446,7 +455,10 @@ void OscilloscopePanel::connectControls()
         errorLabel->setText(lastError);
     };
 
-    for (auto& ch : channels) {
+    for (std::size_t index = 0; index < channels.size(); ++index) {
+        auto& ch = channels[index];
+        connect(ch.visible, &QPushButton::toggled, this,
+                [this, index](bool visible) { setChannelVisible(index, visible); });
         connect(ch.voltsPerDivision, &RotaryKnob::valueChanged, this, live);
         connect(ch.voltsPerDivision, &RotaryKnob::valueCommitted, this, apply);
         connect(ch.voltsPerDivision, &RotaryKnob::invalidInput, this, invalidKnob);
@@ -557,7 +569,7 @@ void OscilloscopePanel::refreshSettings()
     }
     channelUnits[0] = unitOf(settings->channel_1.source);
     channelUnits[1] = unitOf(settings->channel_2.source);
-    spectrumPlot->setChannelUnits(channelUnits);
+    updateSpectrumPlot(*settings);
     updateDynamicKnobSteps(*settings);
     screen->setSettings(*settings);
     updateSpectrumInfo(*settings, lastEffectiveRate > 0.0 ? lastEffectiveRate : settings->sample_rate);
@@ -603,8 +615,7 @@ void OscilloscopePanel::refreshSpectra()
     channelUnits[0] = unitOf(settings->channel_1.source);
     channelUnits[1] = unitOf(settings->channel_2.source);
     const auto rate = lastEffectiveRate > 0.0 ? lastEffectiveRate : settings->sample_rate;
-    spectrumPlot->setChannelUnits(channelUnits);
-    spectrumPlot->setSpectra(cachedSpectra, rate);
+    updateSpectrumPlot(*settings);
     updateSpectrumPeaks();
     updateSpectrumInfo(*settings, rate);
     updateSpectrumLimits(*settings);
@@ -639,6 +650,17 @@ void OscilloscopePanel::setDisplayHeld(bool held)
     if (!displayHeld) {
         refresh();
         refreshSpectra();
+    }
+}
+
+void OscilloscopePanel::setChannelVisible(std::size_t index, bool visible)
+{
+    screen->setChannelVisible(index, visible);
+    channels[index].peakTag->setVisible(visible);
+    channels[index].peak->setVisible(visible);
+    if (const auto settings = usedSession.oscilloscopeSettings(id)) {
+        updateSpectrumPlot(*settings);
+        updateSpectrumInfo(*settings, lastEffectiveRate > 0.0 ? lastEffectiveRate : settings->sample_rate);
     }
 }
 
@@ -759,8 +781,10 @@ void OscilloscopePanel::updateSpectrumInfo(const contracts::OscilloscopeSettings
     const auto points = static_cast<double>(std::max<std::int64_t>(settings.spectrum.points, 1));
     const auto rate = sampleRate > 0.0 ? sampleRate : settings.sample_rate;
     QString text = "Δf: " + formatResolution(rate / points) + " · Signal: " + formatDuration(points / rate);
-    for (const auto& spectrum : cachedSpectra) {
-        if (spectrum && spectrum->points < static_cast<std::size_t>(settings.spectrum.points)) {
+    for (std::size_t index = 0; index < channels.size(); ++index) {
+        const auto& spectrum = cachedSpectra[index];
+        if (channels[index].visible->isChecked() && spectrum &&
+            spectrum->points < static_cast<std::size_t>(settings.spectrum.points)) {
             text += " · Using " + QString::number(spectrum->points) + " of " +
                     QString::number(settings.spectrum.points) + " points";
             break;
@@ -808,6 +832,20 @@ void OscilloscopePanel::updateSpectrumPeaks()
 {
     channels[0].peak->setText(formatPeak(cachedSpectra[0], channelUnits[0], *spectrumPlot));
     channels[1].peak->setText(formatPeak(cachedSpectra[1], channelUnits[1], *spectrumPlot));
+}
+
+void OscilloscopePanel::updateSpectrumPlot(const contracts::OscilloscopeSettings& settings)
+{
+    auto spectra = cachedSpectra;
+    auto units = channelUnits;
+    for (std::size_t index = 0; index < channels.size(); ++index) {
+        if (!channels[index].visible->isChecked()) {
+            spectra[index].reset();
+            units[index] = channelUnits[1 - index];
+        }
+    }
+    spectrumPlot->setChannelUnits(units);
+    spectrumPlot->setSpectra(spectra, lastEffectiveRate > 0.0 ? lastEffectiveRate : settings.sample_rate);
 }
 
 void OscilloscopePanel::updateCursorText()
