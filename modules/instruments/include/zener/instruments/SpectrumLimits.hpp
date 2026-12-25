@@ -12,6 +12,8 @@ struct SpectrumLimits {
     double halfRate{};
     std::optional<double> validUpTo{};
     std::optional<double> protectedUpTo{};
+
+    bool operator==(const SpectrumLimits&) const = default;
 };
 
 double neededStep(const contracts::OscilloscopeSettings& settings);

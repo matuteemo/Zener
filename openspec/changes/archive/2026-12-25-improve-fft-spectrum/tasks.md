@@ -36,15 +36,15 @@ Groups 1 to 5 belong to `@claude` and group 6 to `@antigravity`. Every "stop" wa
 
 ## 6. Panel (`@antigravity`)
 
-- [ ] 6.1 Write the tests of the `ui/instruments` spec and list the approved tests that expect a plain `dB`; verify that the new ones build and fail for the expected reason
-- [ ] 6.2 Stop until `@developer` approves the tests of 6.1 and each change to an approved test; verify that the approval is in chat
-- [ ] 6.3 Build the views, the references, the filter, the factor and the limits of the FFT tab (D7); verify that the tests of `ui` pass under `debug` and `release`
-- [ ] 6.4 Answer in the same note of `docs/sync/` and set it to `addressed`; verify that it lists what was done and what is left
+- [x] 6.1 Write the tests of the `ui/instruments` spec and list the approved tests that expect a plain `dB`; verify that the new ones build and fail for the expected reason
+- [x] 6.2 Stop until `@developer` approves the tests of 6.1 and each change to an approved test; verify that the approval is in chat
+- [x] 6.3 Build the views, the references, the filter, the factor and the limits of the FFT tab (D7); verify that the tests of `ui` pass under `debug` and `release`
+- [x] 6.4 Answer in the same note of `docs/sync/` and set it to `addressed`; verify that it lists what was done and what is left
 
 ## 7. Closing (`@claude`)
 
-- [ ] 7.1 Review the panel against the invariants of `AGENTS.md` and run the complete tests of the five presets; record the results
-- [ ] 7.2 Check in a real run of `zener`, with the pulse source at 1.1 kHz, both sides, both magnitudes, decibels and the filter on and off; record what was seen
+- [x] 7.1 Review the panel against the invariants of `AGENTS.md` and run the complete tests of the five presets; record the results
+- [x] 7.2 Check in a real run of `zener`, with the pulse source at 1.1 kHz, both sides, both magnitudes, decibels and the filter on and off; record what was seen
 
 ## Workflow follow-up
 
