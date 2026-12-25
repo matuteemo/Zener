@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstddef>
+#include <limits>
 #include <optional>
 #include <span>
 #include <vector>
@@ -22,6 +23,7 @@ struct Spectrum {
     std::optional<Peak> highestPeak{};
 };
 
-std::optional<Spectrum> spectrumOf(std::span<const double> values, double sampleRate, std::size_t points);
+std::optional<Spectrum> spectrumOf(std::span<const double> values, double sampleRate, std::size_t points,
+                                   double highestPeakFrequency = std::numeric_limits<double>::infinity());
 
 }

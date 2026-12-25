@@ -5,9 +5,12 @@
 #include <zener/contracts/Formats.hpp>
 #include <zener/contracts/ISimulator.hpp>
 #include <zener/instruments/Capture.hpp>
+#include <zener/instruments/FilteredCapture.hpp>
+#include <zener/instruments/SpectrumLimits.hpp>
 
 #include <array>
 #include <cstddef>
+#include <limits>
 #include <optional>
 #include <span>
 #include <vector>
@@ -33,12 +36,14 @@ struct OscilloscopeView {
     std::optional<double> triggerTime{};
     bool isIncomplete{};
     double sampleRate{};
+    SpectrumLimits spectrumLimits{};
 };
 
 struct SpectrumInput {
     std::vector<double> values{};
     double sampleRate{};
     std::size_t points{};
+    double highestPeakFrequency{std::numeric_limits<double>::infinity()};
 };
 
 struct Loss {
@@ -64,6 +69,7 @@ public:
 private:
     struct Channel {
         Capture capture;
+        std::optional<FilteredCapture> filtered{};
         std::vector<Loss> losses{};
         bool isLosing{false};
     };
@@ -82,7 +88,8 @@ private:
         std::optional<double> trigger{};
     };
 
-    Capture emptyCapture(std::size_t channel) const;
+    Channel emptyChannel(std::size_t channel) const;
+    std::optional<FilteredCapture> emptyFilteredCapture(std::size_t channel) const;
     double duration() const;
     Window windowAround(double trigger) const;
     Window latestWindow() const;

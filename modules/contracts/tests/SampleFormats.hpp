@@ -109,6 +109,26 @@ inline Circuit circuitWithInstruments()
     return result;
 }
 
+inline OscilloscopeSettings oscilloscopeSettingsWithAntiAlias()
+{
+    auto settings = oscilloscopeSettings();
+    settings.spectrum.anti_alias = true;
+    settings.spectrum.oversampling = 8;
+    return settings;
+}
+
+inline Command configureWithAntiAlias()
+{
+    return ConfigureOscilloscope{.component_id = componentId, .settings = oscilloscopeSettingsWithAntiAlias()};
+}
+
+inline Circuit circuitWithAntiAlias()
+{
+    auto result = circuitWithInstruments();
+    result.components.front().oscilloscope = oscilloscopeSettingsWithAntiAlias();
+    return result;
+}
+
 inline ComponentDescriptor plainDescriptor()
 {
     return {.id = "resistor",

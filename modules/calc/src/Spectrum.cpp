@@ -119,13 +119,19 @@ Peak interpolate(const std::vector<double>& amplitudes, std::size_t line, double
     return {.frequency = position * resolution, .amplitude = amplitudes[line] / loss};
 }
 
-std::optional<Peak> findPeak(const std::vector<double>& amplitudes, double resolution, double largestValue)
+std::optional<Peak> findPeak(const std::vector<double>& amplitudes, double resolution, double highestFrequency,
+                             double largestValue)
 {
-    const auto highest = std::ranges::max_element(amplitudes.begin() + 1, amplitudes.end());
+    const double lastLine = std::min(static_cast<double>(amplitudes.size() - 1), highestFrequency / resolution);
+    if (lastLine < 1.0) {
+        return std::nullopt;
+    }
+    const auto lines = std::span{amplitudes}.subspan(1, static_cast<std::size_t>(lastLine));
+    const auto highest = std::ranges::max_element(lines);
     if (*highest <= negligibleRatio * largestValue) {
         return std::nullopt;
     }
-    return interpolate(amplitudes, static_cast<std::size_t>(highest - amplitudes.begin()), resolution);
+    return interpolate(amplitudes, static_cast<std::size_t>(highest - lines.begin()) + 1, resolution);
 }
 
 double largestMagnitude(std::span<const double> values)
@@ -136,7 +142,8 @@ double largestMagnitude(std::span<const double> values)
 
 }
 
-std::optional<Spectrum> spectrumOf(std::span<const double> values, double sampleRate, std::size_t points)
+std::optional<Spectrum> spectrumOf(std::span<const double> values, double sampleRate, std::size_t points,
+                                   double highestPeakFrequency)
 {
     if (std::min(values.size(), points) < fewestSpectrumSamples) {
         return std::nullopt;
@@ -145,7 +152,7 @@ std::optional<Spectrum> spectrumOf(std::span<const double> values, double sample
     const auto latest = values.last(used);
     const double resolution = sampleRate / static_cast<double>(used);
     auto amplitudes = amplitudesOf(latest);
-    const auto peak = findPeak(amplitudes, resolution, largestMagnitude(latest));
+    const auto peak = findPeak(amplitudes, resolution, highestPeakFrequency, largestMagnitude(latest));
     return Spectrum{
         .points = used, .resolution = resolution, .amplitudes = std::move(amplitudes), .highestPeak = peak};
 }

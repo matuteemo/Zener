@@ -18,6 +18,8 @@ constexpr double standardRate = 50e3;
 constexpr std::int64_t fewestPoints = 4096;
 constexpr std::int64_t mostPoints = 262144;
 constexpr std::int64_t standardPoints = 65536;
+constexpr std::int64_t highestOversampling = 8;
+constexpr std::int64_t standardOversampling = 4;
 
 void require(bool isValid, const std::string& setting, const std::string& rule)
 {
@@ -48,6 +50,19 @@ void validate(const contracts::OscilloscopeChannel& channel)
     validateBandwidth(channel.bandwidth);
 }
 
+bool isPowerOfTwo(std::int64_t value)
+{
+    return value > 0 && std::has_single_bit(static_cast<std::uint64_t>(value));
+}
+
+void validate(const contracts::SpectrumSettings& spectrum)
+{
+    require(spectrum.points >= fewestPoints && spectrum.points <= mostPoints && isPowerOfTwo(spectrum.points),
+            "points", "must be a power of two from 4096 to 262144");
+    require(spectrum.oversampling <= highestOversampling && isPowerOfTwo(spectrum.oversampling), "oversampling",
+            "must be 1, 2, 4 or 8");
+}
+
 void validateSource(const contracts::MultimeterSettings& settings)
 {
     if (!settings.source) {
@@ -67,7 +82,10 @@ contracts::OscilloscopeSettings defaultOscilloscope()
     return {.channel_1 = channel,
             .channel_2 = channel,
             .trigger = {.channel = 1, .slope = "rising", .level = 0.0, .mode = "automatic"},
-            .spectrum = {.enabled = false, .points = standardPoints},
+            .spectrum = {.enabled = false,
+                         .points = standardPoints,
+                         .anti_alias = false,
+                         .oversampling = standardOversampling},
             .seconds_per_division = 1e-3,
             .delay = 0.0,
             .vertical_divisions = 8,
@@ -84,9 +102,7 @@ void validate(const contracts::OscilloscopeSettings& settings)
     validate(settings.channel_1);
     validate(settings.channel_2);
     require(std::isfinite(settings.trigger.level), "level", "must be finite");
-    require(settings.spectrum.points >= fewestPoints && settings.spectrum.points <= mostPoints &&
-                std::has_single_bit(static_cast<std::uint64_t>(settings.spectrum.points)),
-            "points", "must be a power of two from 4096 to 262144");
+    validate(settings.spectrum);
     require(isAboveZero(settings.seconds_per_division) && settings.seconds_per_division <= longestDivision,
             "seconds_per_division", "must be above zero and up to 0.5 s");
     require(std::isfinite(settings.delay), "delay", "must be finite");

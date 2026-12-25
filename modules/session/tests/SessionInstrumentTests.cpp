@@ -286,6 +286,15 @@ TEST_F(SessionInstrumentTests, FastestInstrumentSetsTheStepOfTheRun)
     EXPECT_THAT(simulator.netlists.back(), Contains(".tran 5e-06 1e6 0 5e-06"));
 }
 
+TEST_F(SessionInstrumentTests, AntiAliasFilterShortensTheStepOfTheRun)
+{
+    ASSERT_TRUE(configure([](auto& settings) { settings.spectrum.anti_alias = true; }).ok());
+
+    ASSERT_TRUE(accepts(StartSimulation{}));
+
+    EXPECT_THAT(simulator.netlists.back(), Contains(".tran 5e-06 1e6 0 5e-06"));
+}
+
 TEST_F(SessionInstrumentTests, SlowInstrumentsKeepTheUsualStep)
 {
     ASSERT_TRUE(configure([](auto& settings) { settings.sample_rate = 1e3; }).ok());

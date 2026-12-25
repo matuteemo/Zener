@@ -13,7 +13,8 @@ SpectrumResult compute(const SpectrumJob& job)
     SpectrumResult result{.instrumentId = job.instrumentId, .revision = job.revision};
     for (std::size_t channel = 0; channel < job.inputs.size(); ++channel) {
         if (const auto& input = job.inputs[channel]) {
-            result.spectra[channel] = calc::spectrumOf(input->values, input->sampleRate, input->points);
+            result.spectra[channel] =
+                calc::spectrumOf(input->values, input->sampleRate, input->points, input->highestPeakFrequency);
         }
     }
     return result;

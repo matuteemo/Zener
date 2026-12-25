@@ -5,8 +5,10 @@
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <chrono>
 #include <cmath>
+#include <cstddef>
 #include <cstdint>
 #include <functional>
 #include <map>
@@ -19,6 +21,7 @@ namespace {
 
 using namespace std::chrono_literals;
 
+using zener::calc::Spectrum;
 using zener::contracts::AddWire;
 using zener::contracts::ChannelSource;
 using zener::contracts::Command;
@@ -28,6 +31,7 @@ using zener::contracts::MultimeterSettings;
 using zener::contracts::OscilloscopeSettings;
 using zener::contracts::PlaceComponent;
 using zener::contracts::Point;
+using zener::contracts::SetParameters;
 using zener::contracts::StartSimulation;
 using zener::instruments::MultimeterReading;
 using zener::instruments::OscilloscopeView;
@@ -39,6 +43,7 @@ constexpr int source = 1;
 constexpr int resistor = 3;
 constexpr int oscilloscope = 4;
 constexpr int multimeter = 5;
+constexpr int pulse = 20;
 
 std::string uuid(int number)
 {
@@ -197,5 +202,85 @@ TEST_P(LiveResistanceTests, KnownResistorIsMeasured)
 }
 
 INSTANTIATE_TEST_SUITE_P(EveryMagnitude, LiveResistanceTests, ::testing::Values(1.0, 10e3, 1e6, 10e6));
+
+class LiveSpectrumTests : public LiveInstrumentTests {
+protected:
+    bool observe(const std::string& component)
+    {
+        return configure([&](auto& settings) {
+            settings.channel_1.source = ChannelSource{.component_id = component, .pin = "positive"};
+            settings.spectrum = {.enabled = true, .points = 16384, .anti_alias = true, .oversampling = 4};
+        });
+    }
+
+    void placeSquareSource(double frequency)
+    {
+        const double half = 0.5 / frequency;
+        const std::vector<Command> commands{
+            place(pulse, "V2", "pulse_source", at(50, 0),
+                  {{"low_voltage", -1.0}, {"high_voltage", 1.0}, {"high_time", half}, {"low_time", half},
+                   {"internal_resistance", 0.1}}),
+            place(21, "GND2", "ground", at(50, 2)),
+            place(22, "R2", "resistor", at(56, -2)),
+            AddWire{.id = uuid(23), .points = {at(50, -2), at(54, -2)}},
+            AddWire{.id = uuid(24), .points = {at(58, -2), at(58, 2), at(50, 2)}}};
+        for (const auto& command : commands) {
+            EXPECT_TRUE(session.execute(command).ok());
+        }
+    }
+
+    Spectrum awaitSpectrum()
+    {
+        Spectrum spectrum;
+        advanceUntil([&] {
+            const auto spectra = session.oscilloscopeSpectra(uuid(oscilloscope));
+            spectrum = spectra ? (*spectra)[0].value_or(Spectrum{}) : Spectrum{};
+            return spectrum.points == 16384;
+        });
+        return spectrum;
+    }
+};
+
+double highestLine(const Spectrum& spectrum, const std::function<bool(double)>& isIncluded)
+{
+    double highest = 0.0;
+    for (std::size_t line = 0; line < spectrum.amplitudes.size(); ++line) {
+        const bool isUsed = isIncluded(static_cast<double>(line) * spectrum.resolution);
+        highest = isUsed ? std::max(highest, spectrum.amplitudes[line]) : highest;
+    }
+    return highest;
+}
+
+TEST_F(LiveSpectrumTests, SquareSignalHasNoFalseTones)
+{
+    constexpr double fundamental = 1100.0;
+    placeSquareSource(fundamental);
+    ASSERT_TRUE(observe(uuid(pulse)));
+    ASSERT_TRUE(session.execute(StartSimulation{}).ok());
+
+    const auto spectrum = awaitSpectrum();
+
+    ASSERT_TRUE(spectrum.highestPeak.has_value());
+    EXPECT_NEAR(spectrum.highestPeak->frequency, fundamental, 1.0);
+    EXPECT_NEAR(spectrum.highestPeak->amplitude, 1.2732, 0.0255);
+    const double falseTone = highestLine(spectrum, [](double frequency) {
+        const double toOddHarmonic = std::abs(std::remainder(frequency - fundamental, 2.0 * fundamental));
+        return frequency >= 20.0 && frequency <= 20e3 && toOddHarmonic > 50.0;
+    });
+    EXPECT_LT(falseTone, 1e-3 * spectrum.highestPeak->amplitude);
+}
+
+TEST_F(LiveSpectrumTests, ToneAboveHalfTheSampleRateLeavesNothing)
+{
+    ASSERT_TRUE(session.execute(SetParameters{.component_id = uuid(source),
+                                              .parameters = {{"amplitude", 1.0}, {"frequency", 45e3}}}).ok());
+    ASSERT_TRUE(observe(uuid(source)));
+    ASSERT_TRUE(session.execute(StartSimulation{}).ok());
+
+    const auto spectrum = awaitSpectrum();
+
+    ASSERT_EQ(spectrum.points, 16384U);
+    EXPECT_LT(highestLine(spectrum, [](double frequency) { return frequency <= 20e3; }), 1e-3);
+}
 
 }

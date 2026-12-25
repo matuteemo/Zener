@@ -55,6 +55,14 @@ TEST(InstrumentSettingsTests, TriggerAndSpectrumHaveTheirAgreedDefaults)
     EXPECT_EQ(settings.spectrum.points, 65536);
 }
 
+TEST(InstrumentSettingsTests, AntiAliasIsOffWithAFactorOfFourByDefault)
+{
+    const auto settings = defaultOscilloscope();
+
+    EXPECT_FALSE(settings.spectrum.anti_alias);
+    EXPECT_EQ(settings.spectrum.oversampling, 4);
+}
+
 TEST(InstrumentSettingsTests, MultimeterMeasuresVoltageByDefault)
 {
     const auto settings = defaultMultimeter();
@@ -111,6 +119,15 @@ INSTANTIATE_TEST_SUITE_P(
                            [](auto& s) { s.delay = std::numeric_limits<double>::infinity(); }}),
     nameOf);
 
+INSTANTIATE_TEST_SUITE_P(
+    EveryFactor, InvalidOscilloscopeSettingsTests,
+    ::testing::Values(
+        OscilloscopeChange{"oversampling", "NegativeFactor", [](auto& s) { s.spectrum.oversampling = -4; }},
+        OscilloscopeChange{"oversampling", "NoFactor", [](auto& s) { s.spectrum.oversampling = 0; }},
+        OscilloscopeChange{"oversampling", "FactorOfThree", [](auto& s) { s.spectrum.oversampling = 3; }},
+        OscilloscopeChange{"oversampling", "FactorOfSixteen", [](auto& s) { s.spectrum.oversampling = 16; }}),
+    nameOf);
+
 class ValidOscilloscopeSettingsTests : public ::testing::TestWithParam<OscilloscopeChange> {};
 
 TEST_P(ValidOscilloscopeSettingsTests, LimitIsAccepted)
@@ -131,6 +148,14 @@ INSTANTIATE_TEST_SUITE_P(
                       OscilloscopeChange{"", "FastRate", [](auto& s) { s.sample_rate = 1e6; }},
                       OscilloscopeChange{"", "FewPoints", [](auto& s) { s.spectrum.points = 4096; }},
                       OscilloscopeChange{"", "ManyPoints", [](auto& s) { s.spectrum.points = 262144; }}),
+    nameOf);
+
+INSTANTIATE_TEST_SUITE_P(
+    EveryFactor, ValidOscilloscopeSettingsTests,
+    ::testing::Values(OscilloscopeChange{"", "FactorOfOne", [](auto& s) { s.spectrum.oversampling = 1; }},
+                      OscilloscopeChange{"", "FactorOfTwo", [](auto& s) { s.spectrum.oversampling = 2; }},
+                      OscilloscopeChange{"", "FactorOfFour", [](auto& s) { s.spectrum.oversampling = 4; }},
+                      OscilloscopeChange{"", "FactorOfEight", [](auto& s) { s.spectrum.oversampling = 8; }}),
     nameOf);
 
 TEST(InstrumentSettingsTests, MultimeterRejectsItsOwnLimits)

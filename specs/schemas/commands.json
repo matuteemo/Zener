@@ -215,9 +215,17 @@
         "points": {
           "description": "Power of two from 4096 to 262144.",
           "type": "integer"
+        },
+        "anti_alias": {
+          "description": "Filters the signal of the spectrum before it is sampled.",
+          "type": "boolean"
+        },
+        "oversampling": {
+          "description": "Simulated steps in each sample while the anti-alias filter is on: 1, 2, 4 or 8.",
+          "type": "integer"
         }
       },
-      "required": ["enabled", "points"],
+      "required": ["enabled", "points", "anti_alias", "oversampling"],
       "additionalProperties": false
     },
     "OscilloscopeSettings": {

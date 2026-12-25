@@ -58,13 +58,22 @@ Samples between(const std::vector<Sample>& samples, double start, double end)
 }
 
 Oscilloscope::Oscilloscope(OscilloscopeSettings settings)
-    : current{std::move(settings)}, channels{Channel{emptyCapture(0)}, Channel{emptyCapture(1)}}
+    : current{std::move(settings)}, channels{emptyChannel(0), emptyChannel(1)}
 {
 }
 
-Capture Oscilloscope::emptyCapture(std::size_t channel) const
+Oscilloscope::Channel Oscilloscope::emptyChannel(std::size_t channel) const
 {
-    return {effectiveSampleRate(), channelOf(current, channel).bandwidth};
+    return {.capture = {effectiveSampleRate(), channelOf(current, channel).bandwidth},
+            .filtered = emptyFilteredCapture(channel)};
+}
+
+std::optional<FilteredCapture> Oscilloscope::emptyFilteredCapture(std::size_t channel) const
+{
+    if (!current.spectrum.anti_alias) {
+        return std::nullopt;
+    }
+    return FilteredCapture{effectiveSampleRate(), step, channelOf(current, channel).bandwidth};
 }
 
 void Oscilloscope::startRun(double longestStep)
@@ -72,7 +81,7 @@ void Oscilloscope::startRun(double longestStep)
     step = longestStep;
     held.reset();
     for (std::size_t channel = 0; channel < channels.size(); ++channel) {
-        channels[channel] = Channel{emptyCapture(channel)};
+        channels[channel] = emptyChannel(channel);
     }
 }
 
@@ -88,8 +97,10 @@ void Oscilloscope::configure(OscilloscopeSettings settings)
         const auto& before = channelOf(previous, channel);
         const auto& now = channelOf(current, channel);
         if (changesRate || before.bandwidth != now.bandwidth || before.source != now.source) {
-            channels[channel] = Channel{emptyCapture(channel)};
+            channels[channel] = emptyChannel(channel);
             held.reset();
+        } else if (previous.spectrum.anti_alias != current.spectrum.anti_alias) {
+            channels[channel].filtered = emptyFilteredCapture(channel);
         }
     }
     if (held) {
@@ -107,6 +118,9 @@ void Oscilloscope::add(std::size_t channel, Samples samples)
         used.losses.back().to = samples.front().time;
     }
     used.isLosing = false;
+    if (used.filtered) {
+        used.filtered->add(samples);
+    }
     for (std::size_t start = 0; start < samples.size(); start += samplesInAPart) {
         used.capture.add(samples.subspan(start, std::min(samplesInAPart, samples.size() - start)));
         if (used.capture.isOverfull()) {
@@ -268,7 +282,8 @@ OscilloscopeView Oscilloscope::view(std::size_t columns) const
                           .end = window.end,
                           .triggerTime = window.trigger,
                           .isIncomplete = usesHeld ? held->isIncomplete : isIncomplete(window),
-                          .sampleRate = effectiveSampleRate()};
+                          .sampleRate = effectiveSampleRate(),
+                          .spectrumLimits = limitsOf(current, step)};
     const bool isWaiting = isNormal && !window.trigger;
     for (std::size_t channel = 0; channel < channels.size(); ++channel) {
         const auto kept = usesHeld ? between(held->samples[channel], window.start, window.end)
@@ -282,15 +297,17 @@ OscilloscopeView Oscilloscope::view(std::size_t columns) const
 
 std::optional<SpectrumInput> Oscilloscope::spectrumInput(std::size_t channel) const
 {
-    const auto samples = channels.at(channel).capture.latest();
+    const auto& used = channels.at(channel);
+    const auto samples = used.filtered ? used.filtered->latest() : used.capture.latest();
     if (!current.spectrum.enabled || samples.size() < calc::fewestSpectrumSamples) {
         return std::nullopt;
     }
     const auto points = static_cast<std::size_t>(current.spectrum.points);
-    const auto used = samples.last(std::min(samples.size(), points));
+    const auto observed = samples.last(std::min(samples.size(), points));
     SpectrumInput input{.sampleRate = effectiveSampleRate(), .points = points};
-    input.values.reserve(used.size());
-    std::ranges::transform(used, std::back_inserter(input.values), &Sample::value);
+    input.highestPeakFrequency = limitsOf(current, step).validUpTo.value_or(input.highestPeakFrequency);
+    input.values.reserve(observed.size());
+    std::ranges::transform(observed, std::back_inserter(input.values), &Sample::value);
     return input;
 }
 
