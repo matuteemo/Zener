@@ -32,6 +32,7 @@ public:
     bool cursorsVisible() const;
     void setStatsVisible(bool visible);
     bool statsVisible() const;
+    void setChannelVisible(std::size_t channel, bool visible);
     void setDisplayHeld(bool held);
     bool displayHeld() const;
     void setStatsThrottleMilliseconds(int milliseconds);
@@ -63,6 +64,7 @@ private:
         double ch2VoltsPerDiv{};
         QString ch1Unit{};
         QString ch2Unit{};
+        std::array<bool, instruments::oscilloscopeChannels> visibleChannels{};
 
         bool operator==(const CacheKey&) const = default;
     };
@@ -78,6 +80,7 @@ private:
     void drawCursors(QPainter& painter, const QRectF& area) const;
     void drawStatsOverlay(QPainter& painter) const;
     void drawHoldBadge(QPainter& painter, const QRectF& area) const;
+    std::size_t cursorChannel() const;
     double cursorX(double timeCursor) const;
     DragTarget cursorAt(QPointF position) const;
 
@@ -90,6 +93,7 @@ private:
     bool hasDisplayedStats{false};
     bool showCursors{false};
     bool showStats{true};
+    std::array<bool, instruments::oscilloscopeChannels> visibleChannels{true, true};
     bool heldDisplay{false};
     bool cursorsInitialized{false};
     std::array<double, 2> timeCursors{0.25, 0.75};

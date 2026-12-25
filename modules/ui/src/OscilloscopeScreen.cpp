@@ -42,6 +42,7 @@ constexpr double traceWidth = 1.75;
 constexpr double overlayMargin = 8.0;
 constexpr double overlayMaxWidth = 276.0;
 constexpr double overlayHeight = 92.0;
+constexpr double overlayRowHeight = 38.5;
 
 double spanOf(const contracts::OscilloscopeSettings& settings, const instruments::OscilloscopeView& view)
 {
@@ -153,6 +154,23 @@ bool OscilloscopeScreen::statsVisible() const
     return showStats;
 }
 
+void OscilloscopeScreen::setChannelVisible(std::size_t channel, bool visible)
+{
+    const auto before = cursorChannel();
+    visibleChannels.at(channel) = visible;
+    const auto now = cursorChannel();
+    if (before != now) {
+        for (auto& value : valueCursors) {
+            const auto divisions =
+                value / voltsPerDivisionOf(shownSettings, before) + channelOf(shownSettings, before).position;
+            value = (divisions - channelOf(shownSettings, now).position) * voltsPerDivisionOf(shownSettings, now);
+        }
+    }
+    overlayCacheDirty = true;
+    update();
+    emit cursorsChanged();
+}
+
 void OscilloscopeScreen::setDisplayHeld(bool held)
 {
     if (heldDisplay != held) {
@@ -186,7 +204,8 @@ QString OscilloscopeScreen::statsOverlayText(std::size_t channel) const
 
 QRectF OscilloscopeScreen::statsOverlayRect() const
 {
-    if (!showStats) {
+    const auto rows = std::ranges::count(visibleChannels, true);
+    if (!showStats || rows == 0) {
         return {};
     }
     const auto area = plotArea();
@@ -195,7 +214,10 @@ QRectF OscilloscopeScreen::statsOverlayRect() const
     }
     const double maxAllowedWidth = std::max(100.0, area.width() * 0.48 - overlayMargin);
     const double width = std::min(overlayMaxWidth, maxAllowedWidth);
-    const double height = std::min(overlayHeight, area.height() - 2.0 * overlayMargin);
+    const double fullHeight =
+        overlayHeight - static_cast<double>(instruments::oscilloscopeChannels - static_cast<std::size_t>(rows)) *
+                            overlayRowHeight;
+    const double height = std::min(fullHeight, area.height() - 2.0 * overlayMargin);
     return QRectF(area.right() - overlayMargin - width, area.top() + overlayMargin, width, height);
 }
 
@@ -231,7 +253,7 @@ QString OscilloscopeScreen::cursorReadoutText() const
     if (dt > 0.0) {
         text += " (1/Δt: " + engineeringText(1.0 / dt, "Hz") + ")";
     }
-    text += "  ΔV: " + engineeringText(dv, unitOf(shownSettings.channel_1));
+    text += "  ΔV: " + engineeringText(dv, unitOf(channelOf(shownSettings, cursorChannel())));
     return text;
 }
 
@@ -245,8 +267,11 @@ void OscilloscopeScreen::draw(QPainter& painter) const
     painter.save();
     drawTrigger(painter, area);
     painter.setClipRect(area);
-    drawChannel(painter, area, 0);
-    drawChannel(painter, area, 1);
+    for (std::size_t channel = 0; channel < visibleChannels.size(); ++channel) {
+        if (visibleChannels[channel]) {
+            drawChannel(painter, area, channel);
+        }
+    }
     if (showCursors && cursorsInitialized) {
         drawCursors(painter, area);
     }
@@ -285,13 +310,13 @@ void OscilloscopeScreen::mouseMoveEvent(QMouseEvent* event)
         return;
     }
     const auto area = plotArea();
-    const auto vdiv = voltsPerDivisionOf(shownSettings, 0);
+    const auto vdiv = voltsPerDivisionOf(shownSettings, cursorChannel());
     const auto divisions = static_cast<double>(verticalDivisionsOf(shownSettings));
     const auto clampedX = std::clamp(event->position().x(), area.left(), area.right());
     const auto clampedY = std::clamp(event->position().y(), area.top(), area.bottom());
     const auto time = (clampedX - area.left()) / std::max(area.width(), 1.0);
     const auto value = ((area.center().y() - clampedY) / (std::max(area.height(), 1.0) / divisions) -
-                        shownSettings.channel_1.position) *
+                        channelOf(shownSettings, cursorChannel()).position) *
                        vdiv;
     switch (dragging) {
     case DragTarget::TimeA:
@@ -323,8 +348,8 @@ void OscilloscopeScreen::ensureCursorsInitialized()
     if (cursorsInitialized) {
         return;
     }
-    const auto vdiv = voltsPerDivisionOf(shownSettings, 0);
-    const auto centerValue = -shownSettings.channel_1.position * vdiv;
+    const auto vdiv = voltsPerDivisionOf(shownSettings, cursorChannel());
+    const auto centerValue = -channelOf(shownSettings, cursorChannel()).position * vdiv;
     valueCursors = {centerValue - vdiv, centerValue + vdiv};
     cursorsInitialized = true;
 }
@@ -363,7 +388,8 @@ void OscilloscopeScreen::ensureGraticuleCache(double devicePixelRatio) const
                        .ch1VoltsPerDiv = voltsPerDivisionOf(shownSettings, 0),
                        .ch2VoltsPerDiv = voltsPerDivisionOf(shownSettings, 1),
                        .ch1Unit = unitOf(shownSettings.channel_1),
-                       .ch2Unit = unitOf(shownSettings.channel_2)};
+                       .ch2Unit = unitOf(shownSettings.channel_2),
+                       .visibleChannels = visibleChannels};
     if (!graticuleCache.isNull() && graticuleKey == key) {
         return;
     }
@@ -393,12 +419,17 @@ void OscilloscopeScreen::drawStaticBackdrop(QPainter& painter, const QRectF& are
     painter.setFont(footerFont);
     const double footerTop = area.bottom() + 4.0;
     const double footerHeight = 16.0;
-    painter.setPen(channelColors[0]);
-    painter.drawText(QRectF(area.left(), footerTop, 130.0, footerHeight), Qt::AlignLeft | Qt::AlignVCenter,
-                     "CH1 " + engineeringText(voltsPerDivisionOf(shownSettings, 0), unitOf(shownSettings.channel_1) + "/div"));
-    painter.setPen(channelColors[1]);
-    painter.drawText(QRectF(area.left() + 136.0, footerTop, 130.0, footerHeight), Qt::AlignLeft | Qt::AlignVCenter,
-                     "CH2 " + engineeringText(voltsPerDivisionOf(shownSettings, 1), unitOf(shownSettings.channel_2) + "/div"));
+    for (std::size_t channel = 0; channel < visibleChannels.size(); ++channel) {
+        if (!visibleChannels[channel]) {
+            continue;
+        }
+        painter.setPen(channelColors[channel]);
+        painter.drawText(QRectF(area.left() + 136.0 * static_cast<double>(channel), footerTop, 130.0, footerHeight),
+                         Qt::AlignLeft | Qt::AlignVCenter,
+                         QString("CH%1 ").arg(channel + 1) +
+                             engineeringText(voltsPerDivisionOf(shownSettings, channel),
+                                             unitOf(channelOf(shownSettings, channel)) + "/div"));
+    }
     painter.setPen(mutedInkColor);
     painter.drawText(QRectF(area.left(), footerTop, area.width(), footerHeight), Qt::AlignRight | Qt::AlignVCenter,
                      engineeringText(spanOf(shownSettings, shownView) / horizontalDivisions, "s/div"));
@@ -510,7 +541,7 @@ void OscilloscopeScreen::drawCursors(QPainter& painter, const QRectF& area) cons
         painter.drawLine(QPointF(cursorX(time), area.top()), QPointF(cursorX(time), area.bottom()));
     }
     for (const auto value : valueCursors) {
-        if (const auto point = toView(0, startOf(shownSettings, shownView), value)) {
+        if (const auto point = toView(cursorChannel(), startOf(shownSettings, shownView), value)) {
             painter.drawLine(QPointF(area.left(), point->y()), QPointF(area.right(), point->y()));
         }
     }
@@ -544,12 +575,16 @@ void OscilloscopeScreen::ensureOverlayCache(double devicePixelRatio) const
 
     const double pad = 7.0;
     const double innerWidth = localBox.width() - 2.0 * pad;
-    const double rowHeight = (localBox.height() - 2.0 * pad) / 2.0;
+    const double rowHeight = (localBox.height() - 2.0 * pad) /
+                             static_cast<double>(std::ranges::count(visibleChannels, true));
     cachePainter.setFont(overlayFont);
 
+    double top = localBox.top() + pad;
     for (std::size_t channel = 0; channel < instruments::oscilloscopeChannels; ++channel) {
-        const double top = localBox.top() + pad + static_cast<double>(channel) * rowHeight;
-        if (channel == 1) {
+        if (!visibleChannels[channel]) {
+            continue;
+        }
+        if (channel == 1 && visibleChannels[0]) {
             cachePainter.setPen(QPen(overlayBorderColor, 1.0));
             cachePainter.drawLine(QPointF(localBox.left() + pad, top - 2.0),
                                   QPointF(localBox.right() - pad, top - 2.0));
@@ -561,6 +596,7 @@ void OscilloscopeScreen::ensureOverlayCache(double devicePixelRatio) const
         const QRectF metricsRect(localBox.left() + pad + 28.0, top, innerWidth - 28.0, rowHeight);
         cachePainter.setPen(displayedMetrics[channel] ? inkColor : mutedInkColor);
         cachePainter.drawText(metricsRect, Qt::AlignLeft | Qt::AlignVCenter, displayedStatsText[channel]);
+        top += rowHeight;
     }
     overlayCacheSize = logicalSize;
     overlayCacheDpr = safeDpr;
@@ -589,6 +625,11 @@ void OscilloscopeScreen::drawHoldBadge(QPainter& painter, const QRectF& area) co
     painter.drawText(badge, Qt::AlignCenter, "HOLD");
 }
 
+std::size_t OscilloscopeScreen::cursorChannel() const
+{
+    return !visibleChannels[0] && visibleChannels[1] ? 1 : 0;
+}
+
 double OscilloscopeScreen::cursorX(double timeCursor) const
 {
     const auto area = plotArea();
@@ -611,7 +652,7 @@ OscilloscopeScreen::DragTarget OscilloscopeScreen::cursorAt(QPointF position) co
     }
     const std::array valueTargets{DragTarget::ValueA, DragTarget::ValueB};
     for (std::size_t index = 0; index < valueCursors.size(); ++index) {
-        if (const auto point = toView(0, startOf(shownSettings, shownView), valueCursors[index])) {
+        if (const auto point = toView(cursorChannel(), startOf(shownSettings, shownView), valueCursors[index])) {
             check(valueTargets[index], std::abs(position.y() - point->y()));
         }
     }
