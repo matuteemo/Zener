@@ -17,37 +17,69 @@ CircuitSignals::CircuitSignals(const contracts::Circuit& measuredCircuit,
 {
 }
 
-MeasuredSignal CircuitSignals::observe(const std::optional<contracts::ChannelSource>& source,
-                                       const contracts::FullSignal& wired) const
+MeasuredSignal CircuitSignals::observe(const ObservedSource& observed, const contracts::FullSignal& wired) const
 {
-    if (!source) {
-        return wired;
+    if (observed.probeId) {
+        return measuredBy(*observed.probeId);
     }
-    if (source->pin) {
-        return voltageOf(*source);
+    if (!observed.source) {
+        return CircuitSignal{.signal = wired};
     }
-    const auto component = std::ranges::find_if(circuit.components, [&](const auto& candidate) {
-        return contracts::equalIgnoringCase(candidate.id, source->component_id);
+    return observed.source->pin ? voltageOf(*observed.source)
+                                : currentOf(observed.source->component_id, std::nullopt);
+}
+
+MeasuredSignal CircuitSignals::measuredBy(const std::string& probeId) const
+{
+    if (!circuit.probes) {
+        return NoSignal{};
+    }
+    const auto probe = std::ranges::find_if(*circuit.probes, [&](const auto& candidate) {
+        return contracts::equalIgnoringCase(candidate.id, probeId);
     });
-    const auto descriptor = resolver.resolve(component->library_id);
-    return contracts::FullSignal{.name = sourceName(descriptor->current.value(), *component), .isCurrent = true};
+    if (probe == circuit.probes->end()) {
+        return NoSignal{};
+    }
+    if (probe->target) {
+        return currentOf(probe->target->component_id, probe->target->pin);
+    }
+    const auto net = nets.probes[static_cast<std::size_t>(probe - circuit.probes->begin())];
+    return net ? voltageOn(*net) : NoSignal{};
 }
 
 MeasuredSignal CircuitSignals::voltageOf(const contracts::ChannelSource& source) const
 {
     for (std::size_t index = 0; index < circuit.components.size(); ++index) {
         const auto& component = circuit.components[index];
-        if (!contracts::equalIgnoringCase(component.id, source.component_id)) {
-            continue;
-        }
-        const auto pin = std::ranges::find(component.pins, *source.pin, &contracts::Pin::name);
-        const auto net = nets.componentPins[index].at(static_cast<std::size_t>(pin - component.pins.begin()));
-        const auto& name = names.at(net);
-        if (name != "0" && !grounded.contains(net)) {
-            return contracts::FullSignal{.name = name, .isCurrent = false};
+        if (contracts::equalIgnoringCase(component.id, source.component_id)) {
+            const auto pin = std::ranges::find(component.pins, *source.pin, &contracts::Pin::name);
+            return voltageOn(nets.componentPins[index].at(static_cast<std::size_t>(pin - component.pins.begin())));
         }
     }
-    return std::nullopt;
+    return NoSignal{};
+}
+
+MeasuredSignal CircuitSignals::voltageOn(std::size_t net) const
+{
+    const auto name = names.find(net);
+    if (name == names.end()) {
+        return NoSignal{};
+    }
+    if (name->second == "0" || grounded.contains(net)) {
+        return GroundSignal{};
+    }
+    return CircuitSignal{.signal = {.name = name->second, .isCurrent = false}};
+}
+
+MeasuredSignal CircuitSignals::currentOf(const std::string& componentId,
+                                         const std::optional<std::string>& enteredPin) const
+{
+    const auto component = std::ranges::find_if(circuit.components, [&](const auto& candidate) {
+        return contracts::equalIgnoringCase(candidate.id, componentId);
+    });
+    const auto descriptor = resolver.resolve(component->library_id);
+    return CircuitSignal{.signal = {.name = sourceName(descriptor->current.value(), *component), .isCurrent = true},
+                         .isInverted = enteredPin && *enteredPin != component->pins.front().name};
 }
 
 }

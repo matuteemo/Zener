@@ -40,6 +40,9 @@ struct Session::Content {
     void apply(const contracts::SetWiper& command);
     void apply(const contracts::ConfigureOscilloscope& command);
     void apply(const contracts::ConfigureMultimeter& command);
+    void apply(const contracts::PlaceProbe& command);
+    void apply(const contracts::MoveProbe& command);
+    void apply(const contracts::SetProbeLabel& command);
 
     void publishStateChange();
     void advanceInstruments();
@@ -66,8 +69,14 @@ private:
 
     template <typename Configuration, typename Settings>
     void configure(const Configuration& command, const Settings& currentSettings);
+    template <typename Channel>
+    void requireOneSource(const Channel& channel) const;
     void requireSource(const std::optional<contracts::ChannelSource>& source) const;
+    void requireProbeFor(const contracts::MultimeterSettings& settings) const;
+    const contracts::Probe* findProbe(const std::string& id) const;
+    bool nameOnlyProbes(const std::vector<std::string>& ids) const;
     void edit(const std::string& code, const std::function<void()>& edition);
+    void change(const std::string& code, const std::function<void()>& edition);
     void requireInactive() const;
     std::vector<std::string> compile() const;
     const contracts::Component& requireComponent(const std::string& id) const;

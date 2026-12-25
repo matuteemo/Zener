@@ -59,6 +59,7 @@ public:
     void configure(contracts::OscilloscopeSettings settings);
     void add(std::size_t channel, std::span<const contracts::Sample> samples);
     void markLoss();
+    void restart(std::size_t channel);
 
     double effectiveSampleRate() const;
     const contracts::OscilloscopeSettings& settings() const;

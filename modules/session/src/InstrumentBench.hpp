@@ -31,6 +31,7 @@ public:
     void prepareRun(const contracts::Circuit& circuit);
     void sendTestSources() const;
     void configure(const contracts::Circuit& circuit, const contracts::Component& component);
+    void observe(const contracts::Circuit& circuit);
     void stop();
     bool advance();
 
@@ -59,7 +60,10 @@ private:
                                                       const std::string& kind) const;
     void addOscilloscope(const contracts::Component& component, const contracts::Instrument& signals);
     void addMultimeter(const contracts::Component& component, const contracts::Instrument& signals);
-    void connect(const CircuitSignals& signals);
+    void connect(Oscilloscope& oscilloscope, const contracts::OscilloscopeSettings& settings,
+                 const CircuitSignals& signals);
+    static void connect(Multimeter& multimeter, const contracts::MultimeterSettings& settings,
+                        const CircuitSignals& signals);
     void requestSignals() const;
     void sendTestSource(const Multimeter& multimeter) const;
     void distribute(const contracts::FullStream& stream);

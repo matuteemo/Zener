@@ -15,6 +15,7 @@ zener_add_gtest(SessionTests
         tests/SessionEventTests.cpp
         tests/SessionInstrumentTests.cpp
         tests/SessionOverloadTests.cpp
+        tests/SessionProbeTests.cpp
         tests/SessionSignalSamplesTests.cpp
         tests/SessionSimulationTests.cpp
         tests/SessionSpectrumTests.cpp
@@ -23,7 +24,7 @@ zener_add_gtest(SessionTests
 
 zener_add_gtest(LiveCircuitTests
     SOURCES tests/LiveCircuitTests.cpp tests/LiveInstrumentTests.cpp tests/LiveOverloadTests.cpp
-            tests/LiveWiperTests.cpp
+            tests/LiveProbeTests.cpp tests/LiveWiperTests.cpp
     LABELS ngspice
     LIBRARIES session library sim)
 add_dependencies(LiveCircuitTests zener-spice-worker)

@@ -30,13 +30,13 @@ public:
 
     void startRun(double longestStep);
     void configure(contracts::MultimeterSettings settings);
+    void restart();
     void add(MeterInput input, std::span<const contracts::Sample> samples);
 
     const contracts::MultimeterSettings& settings() const;
     MultimeterReading reading() const;
 
 private:
-    void restart();
     MultimeterReading signalReading(std::span<const contracts::Sample> samples) const;
     MultimeterReading resistanceReading() const;
 

@@ -4,30 +4,30 @@
 
 ## 1. Preparation
 
-- [ ] 1.1 Stop until `@developer` approves this change in chat, including the four points of `proposal.md`. Then create the sprint and its single card and record the approval in it; verify that the card links this change
-- [ ] 1.2 Move voltage and current probes to the MVP in sections 3 and 8 of `docs/Proposal.md`; verify that both sections agree and that Phase 2 no longer lists them
-- [ ] 1.3 Open the `docs/sync/` note for `@antigravity` with the reason for the edit of `docs/Proposal.md`, the work of groups 5 and 6 and the commands and nets that they can use; verify that it links the specs of `ui`
+- [x] 1.1 Stop until `@developer` approves this change in chat, including the four points of `proposal.md`. Then create the sprint and its single card and record the approval in it; verify that the card links this change
+- [x] 1.2 Move voltage and current probes to the MVP in sections 3 and 8 of `docs/Proposal.md`; verify that both sections agree and that Phase 2 no longer lists them
+- [x] 1.3 Open the `docs/sync/` note for `@antigravity` with the reason for the edit of `docs/Proposal.md`, the work of groups 5 and 6 and the commands and nets that they can use; verify that it links the specs of `ui`
 
 ## 2. Formats
 
-- [ ] 2.1 Add the probes, the three commands and `probe_id` to the schemas (D2, D3, D4) with the minimal declarations to build, and write the tests of `contracts`; verify that they build and that the new ones fail under `headless`
-- [ ] 2.2 Stop until `@developer` approves the tests of 2.1, and record it in the card
-- [ ] 2.3 Complete the formats; verify that `headless` passes and that the sample circuit still loads
+- [x] 2.1 Add the probes, the three commands and `probe_id` to the schemas (D2, D3, D4) with the minimal declarations to build, and write the tests of `contracts`; verify that they build and that the new ones fail under `headless`
+- [x] 2.2 Stop until `@developer` approves the tests of 2.1, and record it in the card
+- [x] 2.3 Complete the formats; verify that `headless` passes and that the sample circuit still loads
 
 ## 3. Schematic
 
-- [ ] 3.1 Write the tests of placement, names, nets, netlist, movement and deletion, with stubs; verify that they build and fail under `headless`
-- [ ] 3.2 Stop until `@developer` approves the tests of 3.1, and record it in the card
-- [ ] 3.3 Implement placement, names and deletion (D2, D3, D9); verify their tests
-- [ ] 3.4 Implement the net of a probe (D5); verify its tests and that no test of the netlist changes
-- [ ] 3.5 Implement the probes that follow (D6), in a file of their own; verify their tests
+- [x] 3.1 Write the tests of placement, names, nets, netlist, movement and deletion, with stubs; verify that they build and fail under `headless`
+- [x] 3.2 Stop until `@developer` approves the tests of 3.1, and record it in the card
+- [x] 3.3 Implement placement, names and deletion (D2, D3, D9); verify their tests
+- [x] 3.4 Implement the net of a probe (D5); verify its tests and that no test of the netlist changes
+- [x] 3.5 Implement the probes that follow (D6), in a file of their own; verify their tests
 
 ## 4. Session and instruments
 
-- [ ] 4.1 Write the tests of the probe as a source, the rejected settings, the loose probe, the commands during a run and the capture of one channel that starts again, in live mode where the scenario needs it; verify that they build and fail under `headless`
-- [ ] 4.2 Stop until `@developer` approves the tests of 4.1, and record it in the card
-- [ ] 4.3 Implement the source with its sign and its three results (D7); verify their tests
-- [ ] 4.4 Implement the commands during a run and the new capture (D8); verify their tests under `headless`, `asan` and `tsan`
+- [x] 4.1 Write the tests of the probe as a source, the rejected settings, the loose probe, the commands during a run and the capture of one channel that starts again, in live mode where the scenario needs it; verify that they build and fail under `headless`
+- [x] 4.2 Stop until `@developer` approves the tests of 4.1, and record it in the card
+- [x] 4.3 Implement the source with its sign and its three results (D7); verify their tests
+- [x] 4.4 Implement the commands during a run and the new capture (D8); verify their tests under `headless`, `asan` and `tsan`
 
 ## 5. Canvas and window (`@antigravity`)
 

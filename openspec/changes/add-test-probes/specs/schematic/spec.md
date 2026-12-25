@@ -36,6 +36,10 @@ The circuit SHALL remove the given components, wires and probes, and the current
 - **WHEN** `R1` is deleted while a current probe is on its first pin and a voltage probe is on its second
 - **THEN** the current probe disappears and the voltage probe stays in its place
 
+#### Scenario: Last probe
+- **WHEN** the only probe of a circuit is deleted
+- **THEN** the circuit is equal to one that never had probes
+
 ### Requirement: Settings of the instruments
 The circuit SHALL keep the settings of each instrument with its component. When a component or a probe is deleted, the channels that observe it SHALL return to their wired pin.
 
@@ -77,7 +81,7 @@ The circuit SHALL accept a probe with a unique UUID and either a position, for v
 - **THEN** it is accepted
 
 ### Requirement: Names of the probes
-A probe SHALL be named by its label or, without one, by its reference, which follows the format of the reference of a component. A label SHALL accept any text of up to 40 characters on one line that is not only spaces, and an empty one SHALL remove it. Two probes SHALL NOT have the same reference or the same name, without regard to letter case.
+A probe SHALL be named by its label or, without one, by its reference, which follows the format of the reference of a component. A label SHALL accept any text of up to 40 characters, counted as letters and not as bytes, on one line that is not only spaces, and an empty one SHALL remove it. Two probes SHALL NOT have the same reference or the same name, without regard to letter case.
 
 #### Scenario: Free text
 - **WHEN** a probe gets the label `V_out 1`

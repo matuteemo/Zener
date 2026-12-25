@@ -145,6 +145,19 @@ void Oscilloscope::markLoss()
     }
 }
 
+void Oscilloscope::restart(std::size_t channel)
+{
+    channels.at(channel) = emptyChannel(channel);
+    if (!held) {
+        return;
+    }
+    if (static_cast<std::size_t>(current.trigger.channel - 1) == channel) {
+        held.reset();
+    } else {
+        held->samples[channel].clear();
+    }
+}
+
 double Oscilloscope::effectiveSampleRate() const
 {
     return effectiveRate(current.sample_rate, step);

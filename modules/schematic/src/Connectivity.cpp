@@ -4,6 +4,7 @@
 
 #include <algorithm>
 #include <numeric>
+#include <optional>
 #include <vector>
 
 namespace zener::schematic {
@@ -57,6 +58,35 @@ std::vector<std::size_t> netOfEachPath(const std::vector<Path>& paths)
     return nets;
 }
 
+std::optional<std::size_t> netAt(const contracts::Point& position, const contracts::Circuit& circuit,
+                                 const contracts::CircuitNets& nets)
+{
+    for (std::size_t index = 0; index < circuit.components.size(); ++index) {
+        const auto& pins = circuit.components[index].pins;
+        const auto pin = std::ranges::find(pins, position, &contracts::Pin::position);
+        if (pin != pins.end()) {
+            return nets.componentPins[index][static_cast<std::size_t>(pin - pins.begin())];
+        }
+    }
+    const auto wire = std::ranges::find_if(
+        circuit.wires, [&](const auto& candidate) { return liesOn(position, candidate.points); });
+    return wire == circuit.wires.end()
+               ? std::nullopt
+               : std::optional{nets.wires[static_cast<std::size_t>(wire - circuit.wires.begin())]};
+}
+
+std::vector<std::optional<std::size_t>> netsOfProbes(const contracts::Circuit& circuit,
+                                                     const contracts::CircuitNets& nets)
+{
+    std::vector<std::optional<std::size_t>> found;
+    if (circuit.probes) {
+        for (const auto& probe : *circuit.probes) {
+            found.push_back(probe.position ? netAt(*probe.position, circuit, nets) : std::nullopt);
+        }
+    }
+    return found;
+}
+
 }
 
 contracts::CircuitNets findNets(const contracts::Circuit& circuit)
@@ -70,6 +100,7 @@ contracts::CircuitNets findNets(const contracts::Circuit& circuit)
         next = end;
     }
     nets.wires.assign(next, netOfPaths.end());
+    nets.probes = netsOfProbes(circuit, nets);
     return nets;
 }
 

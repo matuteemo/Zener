@@ -1,9 +1,12 @@
 add_library(schematic STATIC
+    src/Checks.cpp
     src/Connectivity.cpp
     src/Geometry.cpp
     src/Movement.cpp
     src/NetlistCompiler.cpp
     src/PinPlacement.cpp
+    src/ProbeMovement.cpp
+    src/Probes.cpp
     src/Schematic.cpp
     src/WireEnd.cpp)
 target_include_directories(schematic PUBLIC include)
@@ -33,3 +36,11 @@ zener_add_gtest(InstrumentSettingsOfCircuitTests
 zener_add_gtest(CircuitEditingTests
     SOURCES tests/CircuitEditingTests.cpp
     LIBRARIES schematic GTest::gmock)
+
+zener_add_gtest(ProbeTests
+    SOURCES tests/ProbeTests.cpp
+    LIBRARIES schematic GTest::gmock)
+
+zener_add_gtest(ProbeMovementTests
+    SOURCES tests/ProbeMovementTests.cpp
+    LIBRARIES schematic)
