@@ -34,14 +34,27 @@ inline Samples collectFor(SimClient& client, double simulatedSeconds)
     return collected;
 }
 
+inline Samples collectUntilInput(SimClient& client, double value)
+{
+    Samples collected;
+    pollUntil(client, patience, [&](const Samples& samples) {
+        collected.insert(collected.end(), samples.begin(), samples.end());
+        const Samples input = samplesOf(client, samples, "in");
+        return !input.empty() && input.back().value == value;
+    });
+    return collected;
+}
+
 inline Samples collectChange(SimClient& client, const Samples& before, double value)
 {
     client.setInput("vin", value);
+    const Samples change = collectUntilInput(client, value);
     const Samples after = collectFor(client, jumpWindowSeconds);
     Samples samples;
     std::ranges::copy_if(before, std::back_inserter(samples), [&](const auto& sample) {
         return sample.simTimeSeconds > before.back().simTimeSeconds - settledWindowSeconds;
     });
+    samples.insert(samples.end(), change.begin(), change.end());
     samples.insert(samples.end(), after.begin(), after.end());
     return samples;
 }

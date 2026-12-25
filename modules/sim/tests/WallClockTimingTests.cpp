@@ -36,15 +36,19 @@ Speed runForTwoSeconds(SimClient& client)
     double lastSimTime = 0.0;
     pollUntil(client, patience, [&](const Samples& samples) {
         firstSimTime = samples.empty() ? 0.0 : samples.back().simTimeSeconds;
-        return !samples.empty();
+        return !samples.empty() && client.percentRealTime() > 0.0;
     });
+    double reportedSum = 0.0;
+    int reports = 0;
     const auto start = Clock::now();
     pollUntil(client, 2s, [&](const Samples& samples) {
         lastSimTime = samples.empty() ? lastSimTime : samples.back().simTimeSeconds;
+        reportedSum += client.percentRealTime();
+        ++reports;
         return false;
     });
     const double wallSeconds = std::chrono::duration<double>(Clock::now() - start).count();
-    const Speed speed{100.0 * (lastSimTime - firstSimTime) / wallSeconds, client.percentRealTime()};
+    const Speed speed{100.0 * (lastSimTime - firstSimTime) / wallSeconds, reportedSum / reports};
     client.stop(patience);
     return speed;
 }

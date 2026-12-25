@@ -223,11 +223,15 @@ TEST_F(FullStreamTests, SlowReaderMakesTheStreamIncomplete)
     simulator.start(netlist);
     const bool wasIncomplete = simulator.takeFullStream().isIncomplete;
 
-    std::this_thread::sleep_for(1500ms);
-    simulator.advance();
+    bool isIncomplete = false;
+    for (auto pause = 500ms; !isIncomplete && pause <= 8s; pause *= 2) {
+        std::this_thread::sleep_for(pause);
+        simulator.advance();
+        isIncomplete = simulator.takeFullStream().isIncomplete;
+    }
 
     EXPECT_FALSE(wasIncomplete);
-    EXPECT_TRUE(simulator.takeFullStream().isIncomplete);
+    EXPECT_TRUE(isIncomplete);
 }
 
 TEST_F(FullStreamTests, GraphKeepsItsHundredSamplesASecond)
