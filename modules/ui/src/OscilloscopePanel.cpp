@@ -660,6 +660,7 @@ void OscilloscopePanel::setChannelVisible(std::size_t index, bool visible)
     channels[index].peak->setVisible(visible);
     if (const auto settings = usedSession.oscilloscopeSettings(id)) {
         updateSpectrumPlot(*settings);
+        updateSpectrumInfo(*settings, lastEffectiveRate > 0.0 ? lastEffectiveRate : settings->sample_rate);
     }
 }
 
@@ -780,8 +781,10 @@ void OscilloscopePanel::updateSpectrumInfo(const contracts::OscilloscopeSettings
     const auto points = static_cast<double>(std::max<std::int64_t>(settings.spectrum.points, 1));
     const auto rate = sampleRate > 0.0 ? sampleRate : settings.sample_rate;
     QString text = "Δf: " + formatResolution(rate / points) + " · Signal: " + formatDuration(points / rate);
-    for (const auto& spectrum : cachedSpectra) {
-        if (spectrum && spectrum->points < static_cast<std::size_t>(settings.spectrum.points)) {
+    for (std::size_t index = 0; index < channels.size(); ++index) {
+        const auto& spectrum = cachedSpectra[index];
+        if (channels[index].visible->isChecked() && spectrum &&
+            spectrum->points < static_cast<std::size_t>(settings.spectrum.points)) {
             text += " · Using " + QString::number(spectrum->points) + " of " +
                     QString::number(settings.spectrum.points) + " points";
             break;
