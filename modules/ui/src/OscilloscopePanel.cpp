@@ -3,6 +3,8 @@
 #include "EngineeringText.hpp"
 #include "InstrumentSources.hpp"
 
+#include <zener/calc/SpectrumView.hpp>
+#include <zener/instruments/SpectrumLimits.hpp>
 #include <zener/ui/OscilloscopeScreen.hpp>
 #include <zener/ui/RotaryKnob.hpp>
 #include <zener/ui/SpectrumPlot.hpp>
@@ -30,19 +32,39 @@ namespace zener::ui {
 namespace {
 
 constexpr std::array<std::int64_t, 7> pointChoices{4096, 8192, 16384, 32768, 65536, 131072, 262144};
+constexpr std::array<int, 4> oversamplingChoices{1, 2, 4, 8};
+constexpr double factorTolerance = 1e-6;
 constexpr int liveCoalesceMs = 16;
 constexpr QColor ch1Accent(0x5b, 0x9b, 0xd5);
 constexpr QColor ch2Accent(0xd1, 0x94, 0x4c);
 constexpr QColor timebaseAccent(0x7b, 0x9e, 0x93);
 constexpr QColor triggerAccent(0xb0, 0x9a, 0x5b);
 
+bool isActiveRun(contracts::SimulationState state)
+{
+    return state == contracts::SimulationState::Running || state == contracts::SimulationState::Paused;
+}
+
+QString formatFactor(double factor)
+{
+    const auto nearest = std::round(factor);
+    if (std::abs(factor - nearest) < 1e-3) {
+        return QString::number(static_cast<long long>(nearest));
+    }
+    return QString::number(factor, 'g', 3);
+}
+
 QString formatPeak(const std::optional<calc::Spectrum>& spectrum, const QString& unit, const SpectrumPlot& plot)
 {
-    if (!spectrum || !spectrum->highestPeak) {
+    if (!spectrum) {
         return "No peak";
     }
-    return plot.formatMagnitude(spectrum->highestPeak->amplitude, unit) + " at " +
-           engineeringText(spectrum->highestPeak->frequency, "Hz");
+    const auto view = calc::viewOf(*spectrum, plot.sides(), plot.magnitude());
+    if (!view.highestPeak) {
+        return "No peak";
+    }
+    return plot.formatMagnitude(view.highestPeak->value, unit) + " at " +
+           engineeringText(view.highestPeak->frequency, "Hz");
 }
 
 QString unitOf(const std::optional<contracts::ChannelSource>& source)
@@ -140,15 +162,21 @@ OscilloscopePanel::OscilloscopePanel(session::ISession& session, std::string com
     , holdButton(makeToggleButton("Hold", "display_hold", this))
     , cursorsButton(makeToggleButton("Cursors", "cursors_enabled", this))
     , spectrumButton(makeToggleButton("Enable FFT", "spectrum_enabled", this))
+    , spectrumSidesButton(makeToggleButton("Two-sided", "spectrum_sides", this))
+    , spectrumMagnitudeButton(makeToggleButton("Power", "spectrum_magnitude", this))
     , spectrumDbButton(makeToggleButton("dB", "spectrum_db_scale", this))
+    , spectrumAntiAliasButton(makeToggleButton("Anti-alias", "spectrum_anti_alias", this))
     , statsButton(makeToggleButton("Stats", "stats_enabled", this))
     , spectrumPoints(new QComboBox(this))
+    , spectrumOversampling(new QComboBox(this))
     , titleBadge(new QLabel(this))
     , noticeLabel(new QLabel(this))
     , rateNoticeLabel(new QLabel(this))
     , errorLabel(new QLabel(this))
     , cursorLabel(new QLabel(this))
     , spectrumInfoLabel(new QLabel(this))
+    , spectrumLimitsLabel(new QLabel(this))
+    , spectrumWarningLabel(new QLabel(this))
     , liveApplyTimer(new QTimer(this))
 {
     setAttribute(Qt::WA_DeleteOnClose);
@@ -178,7 +206,10 @@ void OscilloscopePanel::buildLayout()
     errorLabel->setObjectName("error_label");
     cursorLabel->setObjectName("cursor_label");
     spectrumInfoLabel->setObjectName("spectrum_info_label");
+    spectrumLimitsLabel->setObjectName("spectrum_limits_label");
+    spectrumWarningLabel->setObjectName("spectrum_warning_label");
     spectrumPoints->setObjectName("spectrum_points");
+    spectrumOversampling->setObjectName("spectrum_oversampling");
     triggerChannel->setObjectName("trigger_channel");
     triggerSlope->setObjectName("trigger_slope");
     triggerLevel->setObjectName("trigger_level");
@@ -191,6 +222,8 @@ void OscilloscopePanel::buildLayout()
     statsButton->setChecked(true);
     cursorLabel->setFont(monospaceFont(8.5));
     spectrumInfoLabel->setFont(monospaceFont(8.5));
+    spectrumLimitsLabel->setFont(monospaceFont(8.5));
+    spectrumWarningLabel->setWordWrap(true);
     verticalDivisions->setFont(monospaceFont(8.5));
     sampleRateField->setFont(monospaceFont(8.5));
 
@@ -202,6 +235,9 @@ void OscilloscopePanel::buildLayout()
     triggerMode->addItem("Normal", "normal");
     for (const auto points : pointChoices) {
         spectrumPoints->addItem(QString::number(points), static_cast<qlonglong>(points));
+    }
+    for (const auto factor : oversamplingChoices) {
+        spectrumOversampling->addItem(QString("%1×").arg(factor), factor);
     }
 
     auto* root = new QVBoxLayout(this);
@@ -241,13 +277,24 @@ void OscilloscopePanel::buildLayout()
     fftLayout->setSpacing(6);
 
     auto* spectrumRow = new QHBoxLayout;
-    spectrumRow->setSpacing(8);
+    spectrumRow->setSpacing(6);
     spectrumRow->addWidget(spectrumButton);
+    spectrumRow->addWidget(spectrumSidesButton);
+    spectrumRow->addWidget(spectrumMagnitudeButton);
     spectrumRow->addWidget(spectrumDbButton);
     spectrumRow->addWidget(new QLabel("Points", fftTab));
     spectrumRow->addWidget(spectrumPoints);
     spectrumRow->addWidget(spectrumInfoLabel, 1);
     fftLayout->addLayout(spectrumRow);
+
+    auto* filterRow = new QHBoxLayout;
+    filterRow->setSpacing(6);
+    filterRow->addWidget(spectrumAntiAliasButton);
+    filterRow->addWidget(new QLabel("Factor", fftTab));
+    filterRow->addWidget(spectrumOversampling);
+    filterRow->addWidget(spectrumLimitsLabel, 1);
+    fftLayout->addLayout(filterRow);
+    fftLayout->addWidget(spectrumWarningLabel);
     fftLayout->addWidget(spectrumPlot, 1);
 
     auto* peakRow = new QHBoxLayout;
@@ -369,7 +416,7 @@ void OscilloscopePanel::applyTheme()
         "QLabel#title_badge { color: #e2e8ee; font-weight: 700; padding: 2px 8px; background: #181b1f; "
         "border: 1px solid #363e48; border-radius: 4px; }"
         "QLabel#notice_label { color: #d4a65a; font-weight: 600; }"
-        "QLabel#rate_notice_label { color: #cfa25c; }"
+        "QLabel#rate_notice_label, QLabel#spectrum_warning_label { color: #cfa25c; }"
         "QLabel#error_label { color: #d46a55; font-weight: 600; }"
         "QPushButton { background: #2b3036; color: #c4ced8; border-top: 1px solid #3d444e; "
         "border-left: 1px solid #353c45; border-right: 1px solid #181c21; border-bottom: 1px solid #14171b; "
@@ -428,8 +475,12 @@ void OscilloscopePanel::connectControls()
     connect(sampleRateField, &QLineEdit::editingFinished, this, apply);
     connect(spectrumButton, &QPushButton::toggled, this, apply);
     connect(spectrumPoints, &QComboBox::activated, this, apply);
+    connect(spectrumAntiAliasButton, &QPushButton::toggled, this, apply);
+    connect(spectrumOversampling, &QComboBox::activated, this, apply);
 
     connect(holdButton, &QPushButton::toggled, this, &OscilloscopePanel::setDisplayHeld);
+    connect(spectrumSidesButton, &QPushButton::toggled, this, &OscilloscopePanel::setSpectrumSides);
+    connect(spectrumMagnitudeButton, &QPushButton::toggled, this, &OscilloscopePanel::setSpectrumMagnitude);
     connect(spectrumDbButton, &QPushButton::toggled, this, &OscilloscopePanel::setSpectrumDecibels);
     connect(displayTabs, &QTabWidget::currentChanged, this, [this](int index) {
         if (index == 1 && !spectrumButton->isChecked()) {
@@ -456,10 +507,12 @@ void OscilloscopePanel::refresh()
     const auto columns = static_cast<std::size_t>(std::max(1, static_cast<int>(screen->plotArea().width())));
     const auto view = usedSession.oscilloscopeView(id, columns).value_or(instruments::OscilloscopeView{});
     lastEffectiveRate = view.sampleRate;
+    lastViewLimits = view.spectrumLimits;
     screen->setSettings(*settings);
     screen->setView(view);
     updateNotices(*settings, view);
     updateSpectrumInfo(*settings, view.sampleRate > 0.0 ? view.sampleRate : settings->sample_rate);
+    updateSpectrumLimits(*settings);
     updateCursorText();
 }
 
@@ -486,6 +539,8 @@ void OscilloscopePanel::refreshSettings()
         const QSignalBlocker blockRate(sampleRateField);
         const QSignalBlocker blockSpectrum(spectrumButton);
         const QSignalBlocker blockPoints(spectrumPoints);
+        const QSignalBlocker blockAntiAlias(spectrumAntiAliasButton);
+        const QSignalBlocker blockOversampling(spectrumOversampling);
         triggerChannel->setCurrentIndex(triggerChannel->findData(static_cast<int>(settings->trigger.channel)));
         triggerSlope->setCurrentIndex(triggerSlope->findData(QString::fromStdString(settings->trigger.slope)));
         triggerLevel->setValue(settings->trigger.level);
@@ -496,12 +551,17 @@ void OscilloscopePanel::refreshSettings()
         sampleRateField->setText(formatNumber(settings->sample_rate));
         spectrumButton->setChecked(settings->spectrum.enabled);
         spectrumPoints->setCurrentIndex(spectrumPoints->findData(static_cast<qlonglong>(settings->spectrum.points)));
+        spectrumAntiAliasButton->setChecked(settings->spectrum.anti_alias);
+        spectrumOversampling->setCurrentIndex(
+            spectrumOversampling->findData(static_cast<int>(settings->spectrum.oversampling)));
     }
     channelUnits[0] = unitOf(settings->channel_1.source);
     channelUnits[1] = unitOf(settings->channel_2.source);
+    spectrumPlot->setChannelUnits(channelUnits);
     updateDynamicKnobSteps(*settings);
     screen->setSettings(*settings);
     updateSpectrumInfo(*settings, lastEffectiveRate > 0.0 ? lastEffectiveRate : settings->sample_rate);
+    updateSpectrumLimits(*settings);
     updateSpectrumPeaks();
 }
 
@@ -543,9 +603,11 @@ void OscilloscopePanel::refreshSpectra()
     channelUnits[0] = unitOf(settings->channel_1.source);
     channelUnits[1] = unitOf(settings->channel_2.source);
     const auto rate = lastEffectiveRate > 0.0 ? lastEffectiveRate : settings->sample_rate;
+    spectrumPlot->setChannelUnits(channelUnits);
     spectrumPlot->setSpectra(cachedSpectra, rate);
     updateSpectrumPeaks();
     updateSpectrumInfo(*settings, rate);
+    updateSpectrumLimits(*settings);
 }
 
 void OscilloscopePanel::scheduleLiveApply()
@@ -583,6 +645,18 @@ void OscilloscopePanel::setDisplayHeld(bool held)
 void OscilloscopePanel::setSpectrumDecibels(bool enabled)
 {
     spectrumPlot->setScale(enabled ? SpectrumPlot::Scale::Decibels : SpectrumPlot::Scale::Linear);
+    updateSpectrumPeaks();
+}
+
+void OscilloscopePanel::setSpectrumSides(bool twoSided)
+{
+    spectrumPlot->setSides(twoSided ? calc::Sides::Two : calc::Sides::One);
+    updateSpectrumPeaks();
+}
+
+void OscilloscopePanel::setSpectrumMagnitude(bool power)
+{
+    spectrumPlot->setMagnitude(power ? calc::Magnitude::Power : calc::Magnitude::Amplitude);
     updateSpectrumPeaks();
 }
 
@@ -652,6 +726,8 @@ bool OscilloscopePanel::readAllSettings(contracts::OscilloscopeSettings& setting
     ok = ok && fieldOk;
     settings.spectrum.enabled = spectrumButton->isChecked();
     settings.spectrum.points = spectrumPoints->currentData().toLongLong();
+    settings.spectrum.anti_alias = spectrumAntiAliasButton->isChecked();
+    settings.spectrum.oversampling = spectrumOversampling->currentData().toLongLong();
     return ok;
 }
 
@@ -691,6 +767,41 @@ void OscilloscopePanel::updateSpectrumInfo(const contracts::OscilloscopeSettings
         }
     }
     spectrumInfoLabel->setText(text);
+}
+
+void OscilloscopePanel::updateSpectrumLimits(const contracts::OscilloscopeSettings& settings)
+{
+    const auto running = isActiveRun(usedSession.simulation().state);
+    const auto needed = instruments::neededStep(settings);
+    const auto limits = running && lastViewLimits.step > 0.0 ? lastViewLimits : instruments::limitsOf(settings, needed);
+    if (!displayHeld) {
+        spectrumPlot->setLimits(limits);
+    }
+
+    QString summary = "Step: " + engineeringText(limits.step, "s") + " · Nyquist: " + engineeringText(limits.halfRate, "Hz");
+    if (limits.protectedUpTo) {
+        summary += " · Protected: " + engineeringText(*limits.protectedUpTo, "Hz");
+    }
+    spectrumLimitsLabel->setText(summary);
+
+    QStringList warnings;
+    if (!settings.spectrum.anti_alias) {
+        warnings.append("Anti-alias off: content above Nyquist can appear as false tones");
+    } else {
+        if (running && static_cast<double>(settings.spectrum.oversampling) > limits.oversampling + factorTolerance) {
+            warnings.append("Active factor: " + formatFactor(limits.oversampling) + " (" +
+                            QString::number(settings.spectrum.oversampling) + " needs a new run and can slow it; step " +
+                            engineeringText(needed, "s") + ")");
+        }
+        if (limits.oversampling < 2.0 - factorTolerance) {
+            warnings.append("Factor " + formatFactor(limits.oversampling) +
+                            ": content above Nyquist can appear as false tones; high frequencies lose amplitude (up to "
+                            "28 % near 0.4 fs)");
+        }
+    }
+    const auto warningText = warnings.join(" · ");
+    spectrumWarningLabel->setText(warningText);
+    spectrumWarningLabel->setVisible(!warningText.isEmpty());
 }
 
 void OscilloscopePanel::updateSpectrumPeaks()

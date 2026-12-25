@@ -389,4 +389,55 @@ INSTANTIATE_TEST_SUITE_P(
                       "'origin'"}),
     [](const auto& test) { return test.param.name; });
 
+TEST(ContractsJsonTests, CommandWithAntiAliasReadsBackAsAnEqualValue)
+{
+    const auto command = samples::configureWithAntiAlias();
+
+    const auto readBack = readCommand(toJson(command));
+
+    const auto& spectrum = std::get<zener::contracts::ConfigureOscilloscope>(readBack).settings.spectrum;
+    EXPECT_EQ(readBack, command);
+    EXPECT_TRUE(spectrum.anti_alias);
+    EXPECT_EQ(spectrum.oversampling, 8);
+}
+
+TEST(ContractsJsonTests, CircuitWithAntiAliasReadsBackAsAnEqualValue)
+{
+    const auto circuit = samples::circuitWithAntiAlias();
+
+    const auto readBack = readCircuit(toJson(circuit));
+
+    EXPECT_EQ(readBack, circuit);
+}
+
+std::string withRenamedField(std::string text, const std::string& field)
+{
+    const auto name = "\"" + field + "\"";
+    const auto position = text.find(name);
+    return position == std::string::npos ? text : text.replace(position, name.size(), "\"renamed\"");
+}
+
+class ContractsAntiAliasFieldTests : public ::testing::TestWithParam<std::string> {};
+
+TEST_P(ContractsAntiAliasFieldTests, CommandWithoutTheFieldIsRejectedNamingIt)
+{
+    const auto text = withRenamedField(toJson(samples::configureWithAntiAlias()), GetParam());
+
+    const auto message = rejectionOf([&] { readCommand(text); });
+
+    EXPECT_THAT(message, HasSubstr("'" + GetParam() + "'"));
+}
+
+TEST_P(ContractsAntiAliasFieldTests, CircuitWithoutTheFieldIsRejectedNamingIt)
+{
+    const auto text = withRenamedField(toJson(samples::circuitWithAntiAlias()), GetParam());
+
+    const auto message = rejectionOf([&] { readCircuit(text); });
+
+    EXPECT_THAT(message, HasSubstr("'" + GetParam() + "'"));
+}
+
+INSTANTIATE_TEST_SUITE_P(EveryField, ContractsAntiAliasFieldTests, ::testing::Values("anti_alias", "oversampling"),
+                         [](const auto& test) { return test.param == "oversampling" ? "Factor" : "Filter"; });
+
 }

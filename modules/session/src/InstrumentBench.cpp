@@ -3,6 +3,7 @@
 #include "ComponentNames.hpp"
 
 #include <zener/instruments/Settings.hpp>
+#include <zener/instruments/SpectrumLimits.hpp>
 #include <zener/schematic/NetlistCompiler.hpp>
 
 #include <algorithm>
@@ -92,7 +93,7 @@ double InstrumentBench::maximumStep(const contracts::Circuit& circuit) const
     double shortest = schematic::longestStep;
     for (const auto& component : circuit.components) {
         if (const auto settings = oscilloscopeSettings(component)) {
-            shortest = std::min(shortest, 1.0 / settings->sample_rate);
+            shortest = std::min(shortest, instruments::neededStep(*settings));
         }
         if (const auto settings = multimeterSettings(component)) {
             shortest = std::min(shortest, 1.0 / settings->sample_rate);

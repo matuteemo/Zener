@@ -215,8 +215,8 @@ sequenceDiagram
 
 ### `zener-calc` — Engineering Calculations & Signal Processing
 * **Basic metrics (MVP):** RMS (total and of the alternating part), mean, min/max, peak-to-peak, frequency and period, used by the MVP instruments.
-* **Spectrum (MVP):** **FFT** of the oscilloscope channels, with a configurable number of points, computed off the writer thread.
-* **Waveform analysis (Phase 2):** ripple, power, rise time and Bode plots.
+* **Spectrum (MVP):** **FFT** of the oscilloscope channels, with a configurable number of points, computed off the writer thread. It shows one or two sides, the amplitude or the power of each line (V² RMS), and linear or decibel scales, with an optional anti-alias filter.
+* **Waveform analysis (Phase 2):** ripple, dissipated power, rise time and Bode plots.
 * **Analytical calculators:** trace width from current and temperature (**IPC-2152**), filters, dividers and basic thermal estimation.
 
 ### `zener-pcb` — Board Design & Manufacturing (CAM)
@@ -426,7 +426,7 @@ Development is incremental: each phase delivers a usable product that extends th
 
 | Phase | Focus | Delivered Capability |
 | :--- | :--- | :--- |
-| **Phase 1 — MVP** | **Schematic + Interactive Simulation + Basic AI** | Simulation spike first (see `zener-sim`). Desktop app with schematic editor (wires, net labels, buses), curated base library, ERC, open project folder format, interactive simulation (*Play/Pause/Stop*, accurate/real-time modes) with animated components (LEDs, switches, push buttons, potentiometers), basic metrics and basic instruments (multimeter, 2-channel oscilloscope with FFT). Warnings when a part exceeds its absolute maximum voltage, current or power. Basic MCP server (base + intent tools) with live session and connection approval. AppImage. |
+| **Phase 1 — MVP** | **Schematic + Interactive Simulation + Basic AI** | Simulation spike first (see `zener-sim`). Desktop app with schematic editor (wires, net labels, buses), curated base library, ERC, open project folder format, interactive simulation (*Play/Pause/Stop*, accurate/real-time modes) with animated components (LEDs, switches, push buttons, potentiometers), basic metrics and basic instruments (multimeter, 2-channel oscilloscope with FFT and power spectrum). Warnings when a part exceeds its absolute maximum voltage, current or power. Basic MCP server (base + intent tools) with live session and connection approval. AppImage. |
 | **Phase 2** | **Analysis, Instruments & Authoring** | Batch analyses (`.op/.dc/.ac/.tran`) with waveforms and Bode plots, DSP calculations, full instrument set (function generator, power supply, logic analyzer), digital/mixed-signal simulation, more animated components (7-segment displays, LCD, motors, relays, buzzer), KiCad symbol and SPICE model importers, symbol editor and SPICE model binding wizard, command journal and crash recovery, expanded MCP tools. |
 | **Phase 3** | **PCB, Manufacturing & 3D** | ECO synchronization, KiCad footprint import, routing, copper pours, DRC, Gerber/Excellon/BOM export and 3D viewer with STEP models. |
 | **Phase 4** | **Cross-platform** | Official packaging and support for Windows and macOS. |

@@ -54,6 +54,15 @@ protected:
         return image;
     }
 
+    static QImage renderPlot(const SpectrumPlot& target)
+    {
+        QImage image(target.size(), QImage::Format_ARGB32_Premultiplied);
+        image.fill(Qt::transparent);
+        QPainter painter(&image);
+        target.draw(painter);
+        return image;
+    }
+
     OscilloscopeSettings settings;
     OscilloscopeView view;
     std::unique_ptr<OscilloscopeScreen> screen;
@@ -248,6 +257,110 @@ TEST_F(OscilloscopeScreenTests, SpectrumPlotDecibelModeClampsZeroAmplitudeToFloo
 
     EXPECT_TRUE(std::isfinite(floorPoint.y()));
     EXPECT_NEAR(floorPoint.y(), plot.plotArea().bottom(), 0.5);
+}
+
+TEST_F(OscilloscopeScreenTests, SpectrumPlotTwoSidedMapsNegativeToPositiveFrequenciesAndDrawsBothPeaks)
+{
+    SpectrumPlot plot;
+    plot.resize(520, 220);
+    std::vector<double> bins(2501, 0.0);
+    bins[100] = 1.0;
+    zener::session::ChannelSpectra spectra{};
+    spectra[0] = zener::calc::Spectrum{.points = 5000, .resolution = 10.0, .amplitudes = std::move(bins)};
+    plot.setSpectra(spectra, 50000.0);
+
+    plot.setSides(zener::calc::Sides::Two);
+    const auto image = renderPlot(plot);
+
+    const auto area = plot.plotArea();
+    const auto background = image.pixelColor(QPoint(static_cast<int>(area.left() + 8), static_cast<int>(area.top() + 8)));
+    EXPECT_NEAR(plot.toView(-25000.0, 0.0).x(), area.left(), 1.0);
+    EXPECT_NEAR(plot.toView(0.0, 0.0).x(), area.center().x(), 1.0);
+    EXPECT_NEAR(plot.toView(25000.0, 0.0).x(), area.right(), 1.0);
+    EXPECT_NE(image.pixelColor(plot.toView(-1000.0, 0.5).toPoint()), background);
+    EXPECT_NE(image.pixelColor(plot.toView(1000.0, 0.5).toPoint()), background);
+}
+
+TEST_F(OscilloscopeScreenTests, SpectrumPlotNamesNyquistLimitForSampleRate)
+{
+    SpectrumPlot plot;
+
+    plot.setSpectra({}, 50000.0);
+
+    const auto text = plot.nyquistText().toStdString();
+    EXPECT_THAT(text, HasSubstr("Nyquist"));
+    EXPECT_THAT(text, HasSubstr("25 kHz"));
+}
+
+struct SpectrumReferenceCase {
+    SpectrumPlot::Scale scale;
+    zener::calc::Magnitude magnitude;
+    double value;
+    const char* expectedVoltage;
+    const char* expectedCurrent;
+    const char* voltageAxisUnit;
+    const char* currentAxisUnit;
+};
+
+class SpectrumReferenceTests : public OscilloscopeScreenTests,
+                               public ::testing::WithParamInterface<SpectrumReferenceCase> {};
+
+TEST_P(SpectrumReferenceTests, FormatsMagnitudeAndMixedAxisUnitsForMode)
+{
+    SpectrumPlot plot;
+    plot.setChannelUnits({"V", "A"});
+
+    plot.setScale(GetParam().scale);
+    plot.setMagnitude(GetParam().magnitude);
+
+    EXPECT_EQ(plot.formatMagnitude(GetParam().value, "V").toStdString(), GetParam().expectedVoltage);
+    EXPECT_EQ(plot.formatMagnitude(GetParam().value, "A").toStdString(), GetParam().expectedCurrent);
+    const auto axis = plot.verticalAxisUnit().toStdString();
+    EXPECT_THAT(axis, HasSubstr(GetParam().voltageAxisUnit));
+    EXPECT_THAT(axis, HasSubstr(GetParam().currentAxisUnit));
+}
+
+INSTANTIATE_TEST_SUITE_P(
+    ScaleAndMagnitude, SpectrumReferenceTests,
+    ::testing::Values(
+        SpectrumReferenceCase{SpectrumPlot::Scale::Decibels, zener::calc::Magnitude::Amplitude, 1.0, "0.0 dBVp",
+                              "0.0 dBAp", "dBVp", "dBAp"},
+        SpectrumReferenceCase{SpectrumPlot::Scale::Linear, zener::calc::Magnitude::Power, 0.5, "0.5 V²", "0.5 A²", "V²",
+                              "A²"},
+        SpectrumReferenceCase{SpectrumPlot::Scale::Decibels, zener::calc::Magnitude::Power, 0.5, "-3.0 dBV", "-3.0 dBA",
+                              "dBV", "dBA"}));
+
+TEST_F(OscilloscopeScreenTests, SpectrumPlotMarksInvalidRegionBeyondValidRangeOneSided)
+{
+    SpectrumPlot plot;
+    plot.resize(520, 220);
+    plot.setSpectra({}, 50000.0);
+    plot.setLimits({.step = 5e-6, .oversampling = 4.0, .halfRate = 25000.0, .validUpTo = 20000.0, .protectedUpTo = 180000.0});
+
+    const auto image = renderPlot(plot);
+
+    const auto sampleY = static_cast<int>(plot.plotArea().top() + plot.plotArea().height() * 0.37);
+    const auto validColor = image.pixelColor(QPoint(static_cast<int>(plot.toView(10000.0, 0.0).x()), sampleY));
+    const auto invalidColor = image.pixelColor(QPoint(static_cast<int>(plot.toView(22500.0, 0.0).x()), sampleY));
+    EXPECT_NE(validColor, invalidColor);
+}
+
+TEST_F(OscilloscopeScreenTests, SpectrumPlotMarksInvalidRegionBeyondValidRangeTwoSided)
+{
+    SpectrumPlot plot;
+    plot.resize(520, 220);
+    plot.setSpectra({}, 50000.0);
+    plot.setLimits({.step = 5e-6, .oversampling = 4.0, .halfRate = 25000.0, .validUpTo = 20000.0, .protectedUpTo = 180000.0});
+
+    plot.setSides(zener::calc::Sides::Two);
+    const auto image = renderPlot(plot);
+
+    const auto sampleY = static_cast<int>(plot.plotArea().top() + plot.plotArea().height() * 0.37);
+    const auto validColor = image.pixelColor(QPoint(static_cast<int>(plot.toView(10000.0, 0.0).x()), sampleY));
+    const auto invalidPos = image.pixelColor(QPoint(static_cast<int>(plot.toView(22500.0, 0.0).x()), sampleY));
+    const auto invalidNeg = image.pixelColor(QPoint(static_cast<int>(plot.toView(-22500.0, 0.0).x()), sampleY));
+    EXPECT_NE(validColor, invalidPos);
+    EXPECT_NE(validColor, invalidNeg);
 }
 
 }

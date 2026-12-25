@@ -28,7 +28,7 @@ protected:
     void enable(int points)
     {
         ASSERT_TRUE(configure([points](auto& settings) {
-                        settings.spectrum = {.enabled = true, .points = points};
+                        settings.spectrum = {.enabled = true, .points = points, .oversampling = 4};
                     }).ok());
     }
 

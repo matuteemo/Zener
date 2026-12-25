@@ -1,6 +1,7 @@
 #include "FakeSession.hpp"
 
 #include <zener/instruments/Settings.hpp>
+#include <zener/instruments/SpectrumLimits.hpp>
 #include <zener/ui/OscilloscopePanel.hpp>
 #include <zener/ui/OscilloscopeScreen.hpp>
 #include <zener/ui/RotaryKnob.hpp>
@@ -10,10 +11,12 @@
 #include <QApplication>
 #include <QComboBox>
 #include <QCoreApplication>
+#include <QEvent>
 #include <QKeyEvent>
 #include <QLabel>
 #include <QLineEdit>
 #include <QMouseEvent>
+#include <QObject>
 #include <QTabWidget>
 
 #include <gmock/gmock.h>
@@ -43,6 +46,17 @@ using zener::ui::OscilloscopeScreen;
 using zener::ui::RotaryKnob;
 using zener::ui::SpectrumPlot;
 using zener::ui::samples::FakeSession;
+
+class PaintCounter : public QObject {
+public:
+    bool eventFilter(QObject*, QEvent* event) override
+    {
+        paints += event->type() == QEvent::Paint ? 1 : 0;
+        return false;
+    }
+
+    int paints{0};
+};
 
 class OscilloscopePanelTests : public ::testing::Test {
 private:
@@ -159,6 +173,27 @@ protected:
         QCoreApplication::sendEvent(knob, &move1);
         QCoreApplication::sendEvent(knob, &move2);
         QCoreApplication::sendEvent(knob, &release);
+    }
+
+    void loadToneSpectrum(std::size_t channel, double amplitude)
+    {
+        settings.spectrum.enabled = true;
+        spectra[channel] = Spectrum{.points = 65536,
+                                    .resolution = 50000.0 / 65536.0,
+                                    .amplitudes = std::vector<double>(32769, 0.0),
+                                    .highestPeak = zener::calc::Peak{.frequency = 1000.0, .amplitude = amplitude}};
+        panel->refreshSettings();
+        panel->refreshSpectra();
+    }
+
+    void selectOversampling(int factorValue)
+    {
+        auto* factor = control<QComboBox>("spectrum_oversampling");
+        ASSERT_NE(factor, nullptr);
+        const auto index = factor->findData(factorValue);
+        ASSERT_GE(index, 0);
+        factor->setCurrentIndex(index);
+        emit factor->activated(index);
     }
 
     NiceMock<FakeSession> session;
@@ -573,6 +608,185 @@ TEST_F(OscilloscopePanelTests, SpectrumScaleToggleSwitchesPlotAndPeakToDecibelsW
     EXPECT_THAT(labelText("ch1_peak_label").toStdString(), HasSubstr("-20.0 dB"));
     EXPECT_THAT(labelText("ch1_peak_label").toStdString(), HasSubstr("1 kHz"));
     EXPECT_TRUE(session.executed.empty());
+}
+
+TEST_F(OscilloscopePanelTests, FftSidesToggleSwitchesBetweenTwoSidedAndOneSidedWithoutCommand)
+{
+    loadToneSpectrum(0, 1.0);
+    auto* sides = control<QAbstractButton>("spectrum_sides");
+    auto* spectrum = panel->findChild<SpectrumPlot*>();
+    ASSERT_NE(sides, nullptr);
+    ASSERT_NE(spectrum, nullptr);
+
+    sides->setChecked(true);
+    const auto twoSidedPeak = labelText("ch1_peak_label").toStdString();
+    const auto twoSidedMode = spectrum->sides();
+    sides->setChecked(false);
+    const auto oneSidedPeak = labelText("ch1_peak_label").toStdString();
+
+    EXPECT_EQ(twoSidedMode, zener::calc::Sides::Two);
+    EXPECT_EQ(spectrum->sides(), zener::calc::Sides::One);
+    EXPECT_THAT(twoSidedPeak, HasSubstr("500 mV"));
+    EXPECT_THAT(oneSidedPeak, HasSubstr("1 V"));
+    EXPECT_TRUE(session.executed.empty());
+}
+
+TEST_F(OscilloscopePanelTests, FftSidesToggleUpdatesHeldSpectrumWithoutCommand)
+{
+    loadToneSpectrum(0, 1.0);
+    auto* hold = control<QAbstractButton>("display_hold");
+    auto* sides = control<QAbstractButton>("spectrum_sides");
+    auto* spectrum = panel->findChild<SpectrumPlot*>();
+    ASSERT_NE(hold, nullptr);
+    ASSERT_NE(sides, nullptr);
+    ASSERT_NE(spectrum, nullptr);
+    hold->setChecked(true);
+
+    sides->setChecked(true);
+
+    EXPECT_EQ(spectrum->sides(), zener::calc::Sides::Two);
+    EXPECT_THAT(labelText("ch1_peak_label").toStdString(), HasSubstr("500 mV"));
+    EXPECT_TRUE(session.executed.empty());
+}
+
+TEST_F(OscilloscopePanelTests, FftPowerToggleSwitchesLinearAndDecibelReadoutsWithoutCommand)
+{
+    loadToneSpectrum(0, 1.0);
+    auto* power = control<QAbstractButton>("spectrum_magnitude");
+    auto* dbToggle = control<QAbstractButton>("spectrum_db_scale");
+    ASSERT_NE(power, nullptr);
+    ASSERT_NE(dbToggle, nullptr);
+
+    power->setChecked(true);
+    const auto linearPower = labelText("ch1_peak_label").toStdString();
+    dbToggle->setChecked(true);
+    const auto decibelPower = labelText("ch1_peak_label").toStdString();
+
+    EXPECT_THAT(linearPower, HasSubstr("0.5 V²"));
+    EXPECT_THAT(linearPower, HasSubstr("1 kHz"));
+    EXPECT_THAT(decibelPower, HasSubstr("-3.0 dBV"));
+    EXPECT_TRUE(session.executed.empty());
+}
+
+TEST_F(OscilloscopePanelTests, FftDecibelReadoutUsesChannelReferenceForVoltageAndCurrent)
+{
+    settings.channel_2.source = zener::contracts::ChannelSource{.component_id = "R1"};
+    loadToneSpectrum(0, 1.0);
+    loadToneSpectrum(1, 1.0);
+    auto* dbToggle = control<QAbstractButton>("spectrum_db_scale");
+    ASSERT_NE(dbToggle, nullptr);
+
+    dbToggle->setChecked(true);
+
+    EXPECT_THAT(labelText("ch1_peak_label").toStdString(), HasSubstr("0.0 dBVp"));
+    EXPECT_THAT(labelText("ch2_peak_label").toStdString(), HasSubstr("0.0 dBAp"));
+    EXPECT_TRUE(session.executed.empty());
+}
+
+TEST_F(OscilloscopePanelTests, AntiAliasControlsEmitSettingsAndShowStepAndProtection)
+{
+    auto* antiAlias = control<QAbstractButton>("spectrum_anti_alias");
+    ASSERT_NE(antiAlias, nullptr);
+
+    antiAlias->setChecked(true);
+    session.view.state = zener::contracts::SimulationState::Running;
+    view.spectrumLimits = zener::instruments::limitsOf(settings, 5e-6);
+    panel->refresh();
+
+    ASSERT_EQ(session.executed.size(), 1U);
+    ASSERT_TRUE(std::holds_alternative<ConfigureOscilloscope>(session.executed.front()));
+    const auto& applied = std::get<ConfigureOscilloscope>(session.executed.front()).settings.spectrum;
+    EXPECT_TRUE(applied.anti_alias);
+    EXPECT_EQ(applied.oversampling, 4);
+    const auto limits = labelText("spectrum_limits_label").toStdString();
+    EXPECT_THAT(limits, HasSubstr("5 µs"));
+    EXPECT_THAT(limits, HasSubstr("180 kHz"));
+    EXPECT_THAT(limits, HasSubstr("25 kHz"));
+    EXPECT_EQ(labelText("spectrum_warning_label"), "");
+}
+
+TEST_F(OscilloscopePanelTests, ChangingFactorDuringRunShowsActiveFactorPendingWarningAndAttenuation)
+{
+    settings.spectrum.anti_alias = true;
+    settings.spectrum.oversampling = 1;
+    session.view.state = zener::contracts::SimulationState::Running;
+    view.spectrumLimits = zener::instruments::limitsOf(settings, 20e-6);
+    panel->refreshSettings();
+    panel->refresh();
+
+    selectOversampling(4);
+
+    ASSERT_EQ(session.executed.size(), 1U);
+    EXPECT_EQ(std::get<ConfigureOscilloscope>(session.executed.front()).settings.spectrum.oversampling, 4);
+    const auto warning = labelText("spectrum_warning_label").toStdString();
+    EXPECT_THAT(warning, HasSubstr("1"));
+    EXPECT_THAT(warning, HasSubstr("4"));
+    EXPECT_THAT(warning, HasSubstr("new run"));
+    EXPECT_THAT(warning, HasSubstr("slow"));
+    EXPECT_THAT(warning, HasSubstr("false tones"));
+    EXPECT_THAT(warning, HasSubstr("28"));
+}
+
+TEST_F(OscilloscopePanelTests, AliasingWarningAppearsWhenFilterIsOff)
+{
+    session.view.state = zener::contracts::SimulationState::Stopped;
+    view.spectrumLimits = zener::instruments::limitsOf(settings, 20e-6);
+
+    panel->refreshSettings();
+    panel->refresh();
+
+    EXPECT_THAT(labelText("spectrum_warning_label").toStdString(), HasSubstr("false tones"));
+}
+
+TEST_F(OscilloscopePanelTests, AntiAliasAtFactorTwoClearsWarningAndShowsNeededStepBeforeRun)
+{
+    session.view.state = zener::contracts::SimulationState::Stopped;
+    view.spectrumLimits = zener::instruments::limitsOf(settings, 20e-6);
+    auto* antiAlias = control<QAbstractButton>("spectrum_anti_alias");
+    ASSERT_NE(antiAlias, nullptr);
+
+    selectOversampling(2);
+    antiAlias->setChecked(true);
+
+    EXPECT_EQ(labelText("spectrum_warning_label"), "");
+    const auto limits = labelText("spectrum_limits_label").toStdString();
+    EXPECT_THAT(limits, HasSubstr("10 µs"));
+    EXPECT_THAT(limits, HasSubstr("80 kHz"));
+}
+
+TEST_F(OscilloscopePanelTests, FrameWithTheSameLimitsDoesNotPaintTheSpectrumAgain)
+{
+    session.view.state = zener::contracts::SimulationState::Running;
+    view.spectrumLimits = zener::instruments::limitsOf(settings, 20e-6);
+    loadToneSpectrum(0, 1.0);
+    control<QTabWidget>("display_tabs")->setCurrentIndex(1);
+    panel->show();
+    panel->refresh();
+    QCoreApplication::processEvents();
+    PaintCounter counter;
+    panel->findChild<SpectrumPlot*>()->installEventFilter(&counter);
+
+    panel->refresh();
+    QCoreApplication::processEvents();
+
+    EXPECT_EQ(counter.paints, 0);
+}
+
+TEST_F(OscilloscopePanelTests, HeldSpectrumKeepsItsAxisWhenTheRateChanges)
+{
+    loadToneSpectrum(0, 1.0);
+    panel->refresh();
+    auto* hold = control<QAbstractButton>("display_hold");
+    auto* spectrum = panel->findChild<SpectrumPlot*>();
+    ASSERT_NE(hold, nullptr);
+    ASSERT_NE(spectrum, nullptr);
+    hold->setChecked(true);
+    const double before = spectrum->toView(1000.0, 0.0).x();
+
+    settings.sample_rate = 200e3;
+    panel->refreshSettings();
+
+    EXPECT_NEAR(spectrum->toView(1000.0, 0.0).x(), before, 0.01);
 }
 
 }

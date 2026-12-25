@@ -168,4 +168,19 @@ TEST(SpectrumTests, SixteenSamplesAreTheFewestAccepted)
     EXPECT_FALSE(spectrumOf({}, sampleRate, 4096).has_value());
 }
 
+TEST(SpectrumTests, PeakIsSearchedOnlyUpToItsLimit)
+{
+    const auto high = sine(1.0, 23e3);
+    const auto low = sine(0.1, 1000.0);
+    const auto signal = values([&](double time) { return high(time) + low(time); }, sampleRate, 16384);
+
+    const auto spectrum = spectrumOf(signal, sampleRate, 16384, 20e3);
+
+    ASSERT_TRUE(spectrum.has_value());
+    ASSERT_TRUE(spectrum->highestPeak.has_value());
+    EXPECT_NEAR(spectrum->highestPeak->frequency, 1000.0, 0.1);
+    EXPECT_NEAR(spectrum->highestPeak->amplitude, 0.1, 0.001);
+    EXPECT_NEAR(highestAround(*spectrum, 23e3), 1.0, 0.15);
+}
+
 }
