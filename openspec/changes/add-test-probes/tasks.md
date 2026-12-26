@@ -44,7 +44,7 @@
 ## 7. Integration
 
 - [x] 7.1 Run the presets `debug`, `release`, `headless`, `asan` and `tsan`, and in `zener` read an RC circuit with one probe of each kind, move both during the run and check the oscilloscope and the multimeter; record the results in the card
-- [ ] 7.2 Open the pull request to `develop` and leave the audit note in `docs/sync/`; verify that the note links the pull request
+- [x] 7.2 Open the pull request to `develop` and leave the audit note in `docs/sync/`; verify that the note links the pull request
 
 ## Workflow follow-up
 
