@@ -231,12 +231,11 @@ TEST_P(OscilloscopeDivisionTests, ScreenMapsFourVoltsPeakToPeakToExpectedDivisio
 INSTANTIATE_TEST_SUITE_P(VoltsPerDivision, OscilloscopeDivisionTests,
                          ::testing::Values(DivisionCase{1.0, 4.0}, DivisionCase{2.0, 2.0}));
 
-TEST_F(OscilloscopePanelTests, SourceListOffersWiredPinAndSameSignalsAsSelector)
+TEST_F(OscilloscopePanelTests, SourceListWithoutConnectionsOrProbesOffersOnlyNotConnected)
 {
     const auto items = comboItems("ch1_source");
 
-    EXPECT_EQ(items, (QStringList{"Wired pin", "V(V1.positive, S1.1)", "V(S1.2, R1.1)", "V(R1.2, D1.anode)", "I(D1)",
-                                  "I(R1)", "I(S1)", "I(V1)"}));
+    EXPECT_EQ(items, (QStringList{"Not connected"}));
 }
 
 TEST_F(OscilloscopePanelTests, HigherRequestedRateShowsBothRatesAndWarning)

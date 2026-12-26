@@ -73,7 +73,10 @@ protected:
         auto* box = control<QComboBox>(name);
         ASSERT_NE(box, nullptr) << name;
         const int index = box->findText(text);
-        ASSERT_GE(index, 0) << text.toStdString();
+        EXPECT_GE(index, 0) << text.toStdString();
+        if (index < 0) {
+            return;
+        }
         box->setCurrentIndex(index);
         emit box->activated(index);
     }
@@ -136,14 +139,18 @@ TEST_F(MultimeterPanelTests, ChangingToResistanceDuringRunShowsOhmsAndClearsSour
     EXPECT_FALSE(control<QComboBox>("source")->isEnabled());
 }
 
-TEST_F(MultimeterPanelTests, SourceListMatchesSelectedFunction)
+TEST_F(MultimeterPanelTests, VoltageSourceListWithoutConnectionsOrProbesOffersOnlyNotConnected)
 {
-    EXPECT_EQ(comboItems("source"),
-              (QStringList{"Wired pin", "V(V1.positive, S1.1)", "V(S1.2, R1.1)", "V(R1.2, D1.anode)"}));
+    const auto items = comboItems("source");
 
+    EXPECT_EQ(items, (QStringList{"Not connected"}));
+}
+
+TEST_F(MultimeterPanelTests, CurrentSourceListWithoutConnectionsOrProbesOffersOnlyNotConnected)
+{
     chooseCombo("function", "Current");
 
-    EXPECT_EQ(comboItems("source"), (QStringList{"Wired pin", "I(D1)", "I(R1)", "I(S1)", "I(V1)"}));
+    EXPECT_EQ(comboItems("source"), (QStringList{"Not connected"}));
 }
 
 TEST_F(MultimeterPanelTests, OverRangeShowsReasonAndNoNumber)

@@ -11,6 +11,8 @@ namespace zener::contracts::samples {
 
 inline const std::string componentId{"5b0c7f0e-3a52-4c55-9a0e-0d5a3f1f6a01"};
 inline const std::string wireId{"5b0c7f0e-3a52-4c55-9a0e-0d5a3f1f6a02"};
+inline const std::string voltageProbeId{"5b0c7f0e-3a52-4c55-9a0e-0d5a3f1f6a03"};
+inline const std::string currentProbeId{"5b0c7f0e-3a52-4c55-9a0e-0d5a3f1f6a04"};
 
 inline PlaceComponent placeComponent()
 {
@@ -55,6 +57,18 @@ inline MultimeterSettings multimeterSettings()
             .source = ChannelSource{.component_id = componentId}};
 }
 
+inline OscilloscopeSettings oscilloscopeSettingsWithAProbe()
+{
+    auto settings = oscilloscopeSettings();
+    settings.channel_2.probe_id = voltageProbeId;
+    return settings;
+}
+
+inline MultimeterSettings multimeterSettingsWithAProbe()
+{
+    return {.function = "current", .sample_rate = 10e3, .probe_id = currentProbeId};
+}
+
 struct NamedCommand {
     std::string name;
     Command command;
@@ -67,7 +81,7 @@ inline std::ostream& operator<<(std::ostream& stream, const NamedCommand& sample
 
 inline std::vector<NamedCommand> everyCommand()
 {
-    static_assert(std::variant_size_v<Command> == 14);
+    static_assert(std::variant_size_v<Command> == 17);
     return {{"PlaceComponent", placeComponent()},
             {"AddWire", addWire()},
             {"MoveElements", moveElements()},
@@ -84,7 +98,20 @@ inline std::vector<NamedCommand> everyCommand()
             {"ConfigureOscilloscope",
              ConfigureOscilloscope{.component_id = componentId, .settings = oscilloscopeSettings()}},
             {"ConfigureMultimeter",
-             ConfigureMultimeter{.component_id = componentId, .settings = multimeterSettings()}}};
+             ConfigureMultimeter{.component_id = componentId, .settings = multimeterSettings()}},
+            {"PlaceVoltageProbe",
+             PlaceProbe{.id = voltageProbeId, .reference = "TP1", .position = Point{.x = 2540000, .y = 0}}},
+            {"PlaceCurrentProbe",
+             PlaceProbe{.id = currentProbeId,
+                        .reference = "TP2",
+                        .target = ComponentPin{.component_id = componentId, .pin = "2"}}},
+            {"MoveProbe",
+             MoveProbe{.probe_id = currentProbeId, .target = ComponentPin{.component_id = componentId, .pin = "1"}}},
+            {"SetProbeLabel", SetProbeLabel{.probe_id = voltageProbeId, .label = "V_out 1"}},
+            {"ConfigureOscilloscopeWithAProbe",
+             ConfigureOscilloscope{.component_id = componentId, .settings = oscilloscopeSettingsWithAProbe()}},
+            {"ConfigureMultimeterWithAProbe",
+             ConfigureMultimeter{.component_id = componentId, .settings = multimeterSettingsWithAProbe()}}};
 }
 
 inline Circuit circuit()
@@ -98,6 +125,20 @@ inline Circuit circuit()
                             .pins = {{.name = "1", .position = {.x = 7620000, .y = 0}},
                                      {.name = "2", .position = {.x = -2540000, .y = 0}}}}},
             .wires = {{.id = wireId, .points = {{.x = 7620000, .y = 0}, {.x = 7620000, .y = 2540000}}}}};
+}
+
+inline Circuit circuitWithProbes()
+{
+    auto result = circuit();
+    result.components.front().oscilloscope = oscilloscopeSettingsWithAProbe();
+    result.probes = {{{.id = voltageProbeId,
+                       .reference = "TP1",
+                       .label = "V_out 1",
+                       .position = Point{.x = 7620000, .y = 2540000}},
+                      {.id = currentProbeId,
+                       .reference = "TP2",
+                       .target = ComponentPin{.component_id = componentId, .pin = "2"}}}};
+    return result;
 }
 
 inline Circuit circuitWithInstruments()

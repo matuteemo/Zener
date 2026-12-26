@@ -45,7 +45,9 @@ private:
     QLabel* stateLabel{};
     QLabel* rateNoticeLabel{};
     QLabel* errorLabel{};
-    std::vector<std::optional<contracts::ChannelSource>> options{};
+    std::vector<std::optional<contracts::ChannelSource>> legacyOptions{};
+    std::vector<std::optional<std::string>> probeOptions{};
+    std::optional<QString> disconnectedProbe{};
     QString lastError;
 };
 

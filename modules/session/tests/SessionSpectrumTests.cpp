@@ -103,6 +103,21 @@ TEST_F(SessionSpectrumTests, OtherPointsDiscardThePreviousSpectrum)
     EXPECT_EQ(spectra()[0]->points, 4096U);
 }
 
+TEST_F(SessionSpectrumTests, ProbeMovedToAnotherNetDiscardsTheSpectrum)
+{
+    ASSERT_TRUE(accepts(contracts::PlaceProbe{.id = uuid(added), .reference = "TP1", .position = at(8, -2)}));
+    ASSERT_TRUE(configure([](auto& settings) {
+                    settings.channel_1.probe_id = uuid(added);
+                    settings.spectrum = {.enabled = true, .points = 16384, .oversampling = 4};
+                }).ok());
+    deliver({.name = "1", .isCurrent = false}, sineSteps(1.0, 1000.0, 0.5));
+    ASSERT_TRUE(awaitSpectrum());
+
+    ASSERT_TRUE(accepts(contracts::MoveProbe{.probe_id = uuid(added), .position = at(0, -2)}));
+
+    EXPECT_FALSE(spectra()[0].has_value());
+}
+
 TEST_F(SessionSpectrumTests, DisabledSpectrumIsNotComputed)
 {
     ASSERT_NO_FATAL_FAILURE(enable(4096));

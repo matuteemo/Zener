@@ -16,7 +16,10 @@
     { "$ref": "#/definitions/SetSwitch" },
     { "$ref": "#/definitions/SetWiper" },
     { "$ref": "#/definitions/ConfigureOscilloscope" },
-    { "$ref": "#/definitions/ConfigureMultimeter" }
+    { "$ref": "#/definitions/ConfigureMultimeter" },
+    { "$ref": "#/definitions/PlaceProbe" },
+    { "$ref": "#/definitions/MoveProbe" },
+    { "$ref": "#/definitions/SetProbeLabel" }
   ],
   "definitions": {
     "Point": {
@@ -64,7 +67,7 @@
       "additionalProperties": false
     },
     "MoveElements": {
-      "description": "Moves components and wires of the circuit. The wires that end on them follow.",
+      "description": "Moves components, wires and voltage probes of the circuit. The wires that end on them follow.",
       "type": "object",
       "properties": {
         "type": { "const": "move_elements" },
@@ -87,7 +90,7 @@
       "additionalProperties": false
     },
     "DeleteElements": {
-      "description": "Removes components and wires from the circuit.",
+      "description": "Removes components, wires and probes from the circuit.",
       "type": "object",
       "properties": {
         "type": { "const": "delete_elements" },
@@ -170,6 +173,51 @@
       "required": ["type", "component_id", "position"],
       "additionalProperties": false
     },
+    "ComponentPin": {
+      "type": "object",
+      "properties": {
+        "component_id": { "type": "string", "format": "uuid" },
+        "pin": { "type": "string" }
+      },
+      "required": ["component_id", "pin"],
+      "additionalProperties": false
+    },
+    "PlaceProbe": {
+      "description": "Adds a probe with either a position, for voltage, or a target, for current.",
+      "type": "object",
+      "properties": {
+        "type": { "const": "place_probe" },
+        "id": { "type": "string", "format": "uuid" },
+        "reference": { "type": "string" },
+        "position": { "$ref": "#/definitions/Point" },
+        "target": { "$ref": "#/definitions/ComponentPin" }
+      },
+      "required": ["type", "id", "reference"],
+      "additionalProperties": false
+    },
+    "MoveProbe": {
+      "description": "Moves a probe to another position or target, without changing its kind.",
+      "type": "object",
+      "properties": {
+        "type": { "const": "move_probe" },
+        "probe_id": { "type": "string", "format": "uuid" },
+        "position": { "$ref": "#/definitions/Point" },
+        "target": { "$ref": "#/definitions/ComponentPin" }
+      },
+      "required": ["type", "probe_id"],
+      "additionalProperties": false
+    },
+    "SetProbeLabel": {
+      "description": "Changes the label of a probe. An empty label removes it.",
+      "type": "object",
+      "properties": {
+        "type": { "const": "set_probe_label" },
+        "probe_id": { "type": "string", "format": "uuid" },
+        "label": { "type": "string" }
+      },
+      "required": ["type", "probe_id", "label"],
+      "additionalProperties": false
+    },
     "ChannelSource": {
       "description": "What a channel observes instead of its wired pin: the net of a pin, or without a pin the current of the component.",
       "type": "object",
@@ -192,7 +240,12 @@
           "description": "Cutoff frequency in hertz. Without it, the bandwidth is full.",
           "type": "number"
         },
-        "source": { "$ref": "#/definitions/ChannelSource" }
+        "source": { "$ref": "#/definitions/ChannelSource" },
+        "probe_id": {
+          "description": "Probe that is observed instead of the wired pin. It excludes the source.",
+          "type": "string",
+          "format": "uuid"
+        }
       },
       "required": ["volts_per_division", "position"],
       "additionalProperties": false
@@ -261,7 +314,12 @@
           "description": "Cutoff frequency in hertz. Without it, the bandwidth is full.",
           "type": "number"
         },
-        "source": { "$ref": "#/definitions/ChannelSource" }
+        "source": { "$ref": "#/definitions/ChannelSource" },
+        "probe_id": {
+          "description": "Probe that is observed instead of the wired pin. It excludes the source.",
+          "type": "string",
+          "format": "uuid"
+        }
       },
       "required": ["function", "sample_rate"],
       "additionalProperties": false

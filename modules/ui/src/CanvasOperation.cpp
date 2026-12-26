@@ -2,6 +2,7 @@
 
 #include "Grid.hpp"
 #include "HitTest.hpp"
+#include "Probes.hpp"
 
 #include <QFocusEvent>
 #include <QKeyEvent>
@@ -39,6 +40,10 @@ void SchematicCanvas::operateSelectedSwitches()
 
 void SchematicCanvas::operateAt(QPointF viewPosition)
 {
+    if (probeAt(sceneAt(viewPosition), shownCircuit)) {
+        selectAt(viewPosition);
+        return;
+    }
     const auto component = componentAt(sceneAt(viewPosition), shownCircuit);
     if (component && shownSimulation.switchClosed.contains(*component)) {
         toggleSwitch(*component);
@@ -49,7 +54,11 @@ void SchematicCanvas::operateAt(QPointF viewPosition)
 
 bool SchematicCanvas::startOperation(const QMouseEvent& event)
 {
-    if (!isSimulating() || event.button() != Qt::LeftButton || event.modifiers().testFlag(Qt::ControlModifier)) {
+    if (!isSimulating() || !isIdle() || event.button() != Qt::LeftButton
+        || event.modifiers().testFlag(Qt::ControlModifier)) {
+        return false;
+    }
+    if (probeAt(sceneAt(event.position()), shownCircuit)) {
         return false;
     }
     const auto component = componentAt(sceneAt(event.position()), shownCircuit);

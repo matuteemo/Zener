@@ -10,6 +10,7 @@
 #include <cmath>
 #include <set>
 #include <utility>
+#include <variant>
 
 namespace zener::session {
 
@@ -37,14 +38,29 @@ Trace silenceDuring(const FullStream& stream)
     return longest;
 }
 
-const Trace& traceOf(const FullStream& stream, const MeasuredSignal& signal, const Trace& silence)
+Trace traceOf(const FullStream& stream, const MeasuredSignal& measured, const Trace& silence)
 {
-    static const Trace none;
-    if (!signal) {
+    if (std::holds_alternative<GroundSignal>(measured)) {
         return silence;
     }
-    const auto found = stream.samples.find(*signal);
-    return found == stream.samples.end() ? none : found->second;
+    const auto* observed = std::get_if<CircuitSignal>(&measured);
+    const auto found = observed == nullptr ? stream.samples.end() : stream.samples.find(observed->signal);
+    if (found == stream.samples.end()) {
+        return {};
+    }
+    auto trace = found->second;
+    if (observed->isInverted) {
+        for (auto& sample : trace) {
+            sample.value = -sample.value;
+        }
+    }
+    return trace;
+}
+
+FullSignal requestedFor(const MeasuredSignal& measured, const FullSignal& wired)
+{
+    const auto* observed = std::get_if<CircuitSignal>(&measured);
+    return observed == nullptr ? wired : observed->signal;
 }
 
 bool changesSpectrum(const contracts::OscilloscopeSettings& before, const contracts::OscilloscopeSettings& after)
@@ -114,8 +130,7 @@ void InstrumentBench::prepareRun(const contracts::Circuit& circuit)
             addMultimeter(component, *signals);
         }
     }
-    connect({circuit, resolver});
-    requestSignals();
+    observe(circuit);
 }
 
 void InstrumentBench::addOscilloscope(const Component& component, const contracts::Instrument& signals)
@@ -149,19 +164,47 @@ void InstrumentBench::addMultimeter(const Component& component, const contracts:
     multimeters.emplace(component.id, std::move(added));
 }
 
-void InstrumentBench::connect(const CircuitSignals& signals)
+void InstrumentBench::observe(const contracts::Circuit& circuit)
 {
-    for (auto& [id, oscilloscope] : oscilloscopes) {
-        const auto& settings = oscilloscope.device.settings();
-        oscilloscope.inputs = {signals.observe(settings.channel_1.source, oscilloscope.wired[0]),
-                               signals.observe(settings.channel_2.source, oscilloscope.wired[1])};
-    }
-    for (auto& [id, multimeter] : multimeters) {
-        const auto& settings = multimeter.device.settings();
-        const auto observed = settings.function == "current" ? MeterInput::Current : MeterInput::Voltage;
-        for (const auto& [input, wired] : multimeter.wired) {
-            multimeter.inputs[input] = signals.observe(input == observed ? settings.source : std::nullopt, wired);
+    const CircuitSignals signals{circuit, resolver};
+    for (const auto& component : circuit.components) {
+        if (const auto found = oscilloscopes.find(component.id); found != oscilloscopes.end()) {
+            connect(found->second, *oscilloscopeSettings(component), signals);
         }
+        if (const auto found = multimeters.find(component.id); found != multimeters.end()) {
+            connect(found->second, *multimeterSettings(component), signals);
+        }
+    }
+    requestSignals();
+}
+
+void InstrumentBench::connect(Oscilloscope& oscilloscope, const contracts::OscilloscopeSettings& settings,
+                              const CircuitSignals& signals)
+{
+    const std::array chosen{&settings.channel_1, &settings.channel_2};
+    for (std::size_t channel = 0; channel < chosen.size(); ++channel) {
+        const auto observed = signals.observe({.source = chosen[channel]->source, .probeId = chosen[channel]->probe_id},
+                                              oscilloscope.wired[channel]);
+        if (std::exchange(oscilloscope.inputs[channel], observed) != observed) {
+            oscilloscope.device.restart(channel);
+            oscilloscope.spectra[channel].reset();
+            oscilloscope.revision = ++lastRevision;
+            oscilloscope.hasNewSamples = true;
+        }
+    }
+}
+
+void InstrumentBench::connect(Multimeter& multimeter, const contracts::MultimeterSettings& settings,
+                              const CircuitSignals& signals)
+{
+    const auto chosen = settings.function == "current" ? MeterInput::Current : MeterInput::Voltage;
+    const ObservedSource source{.source = settings.source, .probeId = settings.probe_id};
+    std::map<MeterInput, MeasuredSignal> inputs;
+    for (const auto& [input, wired] : multimeter.wired) {
+        inputs[input] = signals.observe(input == chosen ? source : ObservedSource{}, wired);
+    }
+    if (std::exchange(multimeter.inputs, inputs) != inputs) {
+        multimeter.device.restart();
     }
 }
 
@@ -170,12 +213,12 @@ void InstrumentBench::requestSignals() const
     std::set<FullSignal> signals;
     for (const auto& [id, oscilloscope] : oscilloscopes) {
         for (std::size_t channel = 0; channel < oscilloscope.inputs.size(); ++channel) {
-            signals.insert(oscilloscope.inputs[channel].value_or(oscilloscope.wired[channel]));
+            signals.insert(requestedFor(oscilloscope.inputs[channel], oscilloscope.wired[channel]));
         }
     }
     for (const auto& [id, multimeter] : multimeters) {
         for (const auto& [input, signal] : multimeter.inputs) {
-            signals.insert(signal.value_or(multimeter.wired.at(input)));
+            signals.insert(requestedFor(signal, multimeter.wired.at(input)));
         }
     }
     simulator.setFullSignals({signals.begin(), signals.end()});
@@ -211,8 +254,7 @@ void InstrumentBench::configure(const contracts::Circuit& circuit, const Compone
         found->second.device.configure(*multimeterSettings(component));
         sendTestSource(found->second);
     }
-    connect({circuit, resolver});
-    requestSignals();
+    observe(circuit);
 }
 
 void InstrumentBench::stop()
@@ -237,7 +279,7 @@ void InstrumentBench::distribute(const FullStream& stream)
             oscilloscope.device.markLoss();
         }
         for (std::size_t channel = 0; channel < oscilloscope.inputs.size(); ++channel) {
-            const auto& samples = traceOf(stream, oscilloscope.inputs[channel], silence);
+            const auto samples = traceOf(stream, oscilloscope.inputs[channel], silence);
             oscilloscope.device.add(channel, samples);
             oscilloscope.hasNewSamples |= !samples.empty();
         }

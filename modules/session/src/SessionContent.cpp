@@ -60,7 +60,12 @@ void Session::Content::apply(const contracts::AddWire& command)
 
 void Session::Content::apply(const contracts::MoveElements& command)
 {
-    edit("invalid_circuit", [&] { schematic.move(command); });
+    const auto movement = [&] { schematic.move(command); };
+    if (nameOnlyProbes(command.element_ids)) {
+        change("invalid_circuit", movement);
+    } else {
+        edit("invalid_circuit", movement);
+    }
 }
 
 void Session::Content::apply(const contracts::MoveWireEnd& command)
@@ -70,7 +75,12 @@ void Session::Content::apply(const contracts::MoveWireEnd& command)
 
 void Session::Content::apply(const contracts::DeleteElements& command)
 {
-    edit("invalid_circuit", [&] { schematic.remove(command); });
+    const auto deletion = [&] { schematic.remove(command); };
+    if (nameOnlyProbes(command.element_ids)) {
+        change("invalid_circuit", deletion);
+    } else {
+        edit("invalid_circuit", deletion);
+    }
 }
 
 void Session::Content::apply(const contracts::SetParameters& command)
@@ -166,8 +176,8 @@ void Session::Content::apply(const contracts::ConfigureOscilloscope& command)
     if (!settings) {
         throw Rejection{"not_an_oscilloscope", component.reference + " is not an oscilloscope"};
     }
-    requireSource(command.settings.channel_1.source);
-    requireSource(command.settings.channel_2.source);
+    requireOneSource(command.settings.channel_1);
+    requireOneSource(command.settings.channel_2);
     configure(command, *settings);
 }
 
@@ -178,8 +188,24 @@ void Session::Content::apply(const contracts::ConfigureMultimeter& command)
     if (!settings) {
         throw Rejection{"not_a_multimeter", component.reference + " is not a multimeter"};
     }
-    requireSource(command.settings.source);
+    requireOneSource(command.settings);
+    requireProbeFor(command.settings);
     configure(command, *settings);
+}
+
+void Session::Content::apply(const contracts::PlaceProbe& command)
+{
+    change("invalid_probe", [&] { schematic.place(command); });
+}
+
+void Session::Content::apply(const contracts::MoveProbe& command)
+{
+    change("invalid_probe", [&] { schematic.move(command); });
+}
+
+void Session::Content::apply(const contracts::SetProbeLabel& command)
+{
+    change("invalid_probe", [&] { schematic.change(command); });
 }
 
 template <typename Configuration, typename Settings>
@@ -200,6 +226,30 @@ void Session::Content::configure(const Configuration& command, const Settings& c
         bench.configure(schematic.circuit(), requireComponent(command.component_id));
     }
     publish(Event::InstrumentChanged);
+}
+
+template <typename Channel>
+void Session::Content::requireOneSource(const Channel& channel) const
+{
+    if (channel.probe_id && channel.source) {
+        throw Rejection{"invalid_setting", "'probe_id' and 'source' cannot be chosen together"};
+    }
+    if (channel.probe_id && findProbe(*channel.probe_id) == nullptr) {
+        throw Rejection{"invalid_setting", "the 'probe_id' '" + *channel.probe_id + "' does not exist"};
+    }
+    requireSource(channel.source);
+}
+
+void Session::Content::requireProbeFor(const contracts::MultimeterSettings& settings) const
+{
+    if (!settings.probe_id) {
+        return;
+    }
+    const std::string measured = findProbe(*settings.probe_id)->target ? "current" : "voltage";
+    if (settings.function != measured) {
+        throw Rejection{"invalid_setting",
+                        "the 'probe_id' names a " + measured + " probe, which cannot measure a " + settings.function};
+    }
 }
 
 void Session::Content::requireSource(const std::optional<contracts::ChannelSource>& source) const
@@ -311,6 +361,11 @@ double Session::Content::brightnessOf(const Component& component, const contract
 void Session::Content::edit(const std::string& code, const std::function<void()>& edition)
 {
     requireInactive();
+    change(code, edition);
+}
+
+void Session::Content::change(const std::string& code, const std::function<void()>& edition)
+{
     const auto before = schematic.circuit();
     try {
         edition();
@@ -321,6 +376,9 @@ void Session::Content::edit(const std::string& code, const std::function<void()>
     }
     if (schematic.circuit() != before) {
         forgetDeletedComponents();
+        if (isActive(simulator.state())) {
+            bench.observe(schematic.circuit());
+        }
         publish(Event::CircuitChanged);
     }
 }
@@ -349,6 +407,22 @@ const Component* Session::Content::findComponent(const std::string& id) const
         return contracts::equalIgnoringCase(candidate.id, id);
     });
     return component == components.end() ? nullptr : &*component;
+}
+
+const contracts::Probe* Session::Content::findProbe(const std::string& id) const
+{
+    const auto& probes = schematic.circuit().probes;
+    if (!probes) {
+        return nullptr;
+    }
+    const auto probe = std::ranges::find_if(
+        *probes, [&](const contracts::Probe& candidate) { return contracts::equalIgnoringCase(candidate.id, id); });
+    return probe == probes->end() ? nullptr : &*probe;
+}
+
+bool Session::Content::nameOnlyProbes(const std::vector<std::string>& ids) const
+{
+    return !ids.empty() && std::ranges::all_of(ids, [&](const auto& id) { return findProbe(id) != nullptr; });
 }
 
 const Component& Session::Content::requireComponent(const std::string& id) const

@@ -27,6 +27,7 @@ public:
     explicit OscilloscopeScreen(QWidget* parent = nullptr);
 
     void setSettings(const contracts::OscilloscopeSettings& settings);
+    void setChannelUnits(std::array<QString, instruments::oscilloscopeChannels> units);
     void setView(const instruments::OscilloscopeView& view);
     void setCursorsVisible(bool visible);
     bool cursorsVisible() const;
@@ -81,10 +82,12 @@ private:
     void drawStatsOverlay(QPainter& painter) const;
     void drawHoldBadge(QPainter& painter, const QRectF& area) const;
     std::size_t cursorChannel() const;
+    QString channelUnit(std::size_t index) const;
     double cursorX(double timeCursor) const;
     DragTarget cursorAt(QPointF position) const;
 
     contracts::OscilloscopeSettings shownSettings{};
+    std::array<QString, instruments::oscilloscopeChannels> explicitUnits{};
     instruments::OscilloscopeView shownView{};
     std::array<std::optional<calc::Metrics>, instruments::oscilloscopeChannels> displayedMetrics{};
     std::array<QString, instruments::oscilloscopeChannels> displayedStatsText{};

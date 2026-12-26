@@ -218,6 +218,33 @@ INSTANTIATE_TEST_SUITE_P(
                        R"({"type":"set_wiper","component_id":"abc","position":0.5})", "'component_id'"}),
     [](const auto& test) { return test.param.name; });
 
+INSTANTIATE_TEST_SUITE_P(
+    ProbeCommands, ContractsRejectionTests,
+    ::testing::Values(
+        InvalidCommand{"PlacedProbeThatIsNotAUuid",
+                       R"({"type":"place_probe","id":"abc","reference":"TP1","position":{"x":0,"y":0}})", "'id'"},
+        InvalidCommand{"TargetWithoutAPin",
+                       R"({"type":"place_probe","id":)" + validId +
+                           R"(,"reference":"TP1","target":{"component_id":)" + validId + "}}",
+                       "'pin'"},
+        InvalidCommand{"MovedProbeThatIsNotAUuid",
+                       R"({"type":"move_probe","probe_id":"abc","position":{"x":0,"y":0}})", "'probe_id'"},
+        InvalidCommand{"MissingLabel", R"({"type":"set_probe_label","probe_id":)" + validId + "}", "'label'"},
+        InvalidCommand{"ObservedProbeThatIsNotAUuid",
+                       R"({"type":"configure_multimeter","component_id":)" + validId +
+                           R"(,"settings":{"function":"voltage","sample_rate":10000,"probe_id":"abc"}})",
+                       "'probe_id'"}),
+    [](const auto& test) { return test.param.name; });
+
+TEST(ContractsJsonTests, CircuitWithProbesReadsBackAsAnEqualValue)
+{
+    const auto circuit = samples::circuitWithProbes();
+
+    const auto readBack = readCircuit(toJson(circuit));
+
+    EXPECT_EQ(readBack, circuit);
+}
+
 TEST(ContractsJsonTests, DescriptorWithoutWiperReadsBackWithoutIt)
 {
     const auto descriptor = samples::plainDescriptor();

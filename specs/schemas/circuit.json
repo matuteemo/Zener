@@ -1,11 +1,12 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
   "title": "Circuit",
-  "description": "The components and wires of a circuit, with every position in sheet coordinates.",
+  "description": "The components, wires and probes of a circuit, with every position in sheet coordinates.",
   "type": "object",
   "properties": {
     "components": { "type": "array", "items": { "$ref": "#/definitions/Component" } },
-    "wires": { "type": "array", "items": { "$ref": "#/definitions/Wire" } }
+    "wires": { "type": "array", "items": { "$ref": "#/definitions/Wire" } },
+    "probes": { "type": "array", "items": { "$ref": "#/definitions/Probe" } }
   },
   "required": ["components", "wires"],
   "additionalProperties": false,
@@ -27,6 +28,28 @@
         "position": { "$ref": "#/definitions/Point" }
       },
       "required": ["name", "position"],
+      "additionalProperties": false
+    },
+    "ComponentPin": {
+      "type": "object",
+      "properties": {
+        "component_id": { "type": "string", "format": "uuid" },
+        "pin": { "type": "string" }
+      },
+      "required": ["component_id", "pin"],
+      "additionalProperties": false
+    },
+    "Probe": {
+      "description": "A point that the instruments can read. It has either a position, and measures the voltage of its net, or a target, and measures the current that enters the component through that pin. Its label replaces its reference as its name.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "format": "uuid" },
+        "reference": { "type": "string" },
+        "label": { "type": "string" },
+        "position": { "$ref": "#/definitions/Point" },
+        "target": { "$ref": "#/definitions/ComponentPin" }
+      },
+      "required": ["id", "reference"],
       "additionalProperties": false
     },
     "ChannelSource": {
@@ -51,7 +74,12 @@
           "description": "Cutoff frequency in hertz. Without it, the bandwidth is full.",
           "type": "number"
         },
-        "source": { "$ref": "#/definitions/ChannelSource" }
+        "source": { "$ref": "#/definitions/ChannelSource" },
+        "probe_id": {
+          "description": "Probe that is observed instead of the wired pin. It excludes the source.",
+          "type": "string",
+          "format": "uuid"
+        }
       },
       "required": ["volts_per_division", "position"],
       "additionalProperties": false
@@ -120,7 +148,12 @@
           "description": "Cutoff frequency in hertz. Without it, the bandwidth is full.",
           "type": "number"
         },
-        "source": { "$ref": "#/definitions/ChannelSource" }
+        "source": { "$ref": "#/definitions/ChannelSource" },
+        "probe_id": {
+          "description": "Probe that is observed instead of the wired pin. It excludes the source.",
+          "type": "string",
+          "format": "uuid"
+        }
       },
       "required": ["function", "sample_rate"],
       "additionalProperties": false

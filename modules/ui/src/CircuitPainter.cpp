@@ -3,6 +3,7 @@
 #include "Grid.hpp"
 #include "HitTest.hpp"
 #include "NetColors.hpp"
+#include "Probes.hpp"
 #include "ReferenceText.hpp"
 
 #include <QMarginsF>
@@ -23,6 +24,9 @@ constexpr QColor previewColor(0x9a, 0xa0, 0xa8);
 constexpr QColor selectionColor(0xa9, 0xcd, 0xf2);
 constexpr QColor overloadOutlineColor(0xb8, 0x4a, 0x32);
 constexpr QColor overloadBadgeColor(0xd8, 0x9a, 0x2b);
+constexpr QColor currentProbeAccentColor(0xb8, 0x76, 0x3e);
+constexpr QColor looseProbeColor(0x88, 0x8e, 0x96);
+constexpr QColor probeTagFillColor(0xf8, 0xf7, 0xf2);
 constexpr QColor boxColor(0x3b, 0x7d, 0xc4);
 constexpr int boxOpacity = 40;
 constexpr double wireWidth = 3;
@@ -87,6 +91,16 @@ void CircuitPainter::drawSelection(const contracts::Circuit& circuit, const std:
                                     selectionRadius);
         }
     }
+    if (circuit.probes) {
+        for (const auto& probe : *circuit.probes) {
+            if (selected.contains(probe.id)) {
+                const auto area = probeArea(probe, circuit);
+                if (!area.isNull()) {
+                    painter.drawRoundedRect(area.marginsAdded(selectionMargins), selectionRadius, selectionRadius);
+                }
+            }
+        }
+    }
 }
 
 void CircuitPainter::drawCircuit(const contracts::Circuit& circuit, const contracts::CircuitNets& nets,
@@ -103,6 +117,7 @@ void CircuitPainter::drawCircuit(const contracts::Circuit& circuit, const contra
     for (const auto& junction : findJunctions(circuit, nets)) {
         drawJunction(junction, colors.at(junction.net));
     }
+    drawProbes(circuit, nets, colors);
 }
 
 void CircuitPainter::drawOverloads(const contracts::Circuit& circuit, const std::vector<session::Overload>& overloads)
@@ -152,6 +167,16 @@ void CircuitPainter::drawComponentPreview(std::string_view libraryId, contracts:
     drawSymbolBody(painter, symbol, center, rotation);
 }
 
+void CircuitPainter::drawVoltageProbePreview(contracts::Point position)
+{
+    drawVoltageProbe(toScene(position), {}, std::nullopt);
+}
+
+void CircuitPainter::drawCurrentProbePreview(QPointF scenePosition, QPointF direction)
+{
+    drawCurrentProbe(scenePosition, direction, {}, previewColor, previewColor);
+}
+
 void CircuitPainter::drawWirePreview(const std::vector<contracts::Point>& points)
 {
     drawPath(points, previewColor, wireWidth);
@@ -170,6 +195,18 @@ void CircuitPainter::drawMovementPreview(const contracts::Circuit& circuit, cons
     for (const auto& component : circuit.components) {
         if (moved.contains(component.id)) {
             drawComponentPreview(component.library_id, component.position, component.rotation);
+        }
+    }
+    if (circuit.probes) {
+        for (const auto& probe : *circuit.probes) {
+            if (!moved.contains(probe.id)) {
+                continue;
+            }
+            if (probe.position) {
+                drawVoltageProbePreview(*probe.position);
+            } else if (const auto anchor = probeAnchor(probe, circuit)) {
+                drawCurrentProbePreview(toScene(*anchor), currentProbeDirection(probe, circuit).value_or(QPointF(1, 0)));
+            }
         }
     }
     painter.restore();
@@ -228,6 +265,95 @@ void CircuitPainter::drawLead(QPointF pin, QPointF end, const QColor& color)
     } else {
         painter.drawLine(pin, end);
     }
+}
+
+void CircuitPainter::drawProbes(const contracts::Circuit& circuit, const contracts::CircuitNets& nets,
+                                const std::map<std::size_t, QColor>& colors)
+{
+    if (!circuit.probes) {
+        return;
+    }
+    for (std::size_t index = 0; index < circuit.probes->size(); ++index) {
+        const auto& probe = (*circuit.probes)[index];
+        const auto label = probeDisplayName(probe);
+        if (probe.position) {
+            std::optional<QColor> netColor;
+            if (index < nets.probes.size() && nets.probes[index]) {
+                const auto found = colors.find(*nets.probes[index]);
+                netColor = found == colors.end() ? symbolColor : found->second;
+            }
+            drawVoltageProbe(toScene(*probe.position), label, netColor);
+        } else if (const auto anchor = probeAnchor(probe, circuit)) {
+            const auto direction = currentProbeDirection(probe, circuit).value_or(QPointF(1.0, 0.0));
+            drawCurrentProbe(toScene(*anchor), direction, label, currentProbeAccentColor, symbolColor);
+        }
+    }
+}
+
+void CircuitPainter::drawVoltageProbe(QPointF center, const QString& label, const std::optional<QColor>& netColor)
+{
+    painter.save();
+    const bool connected = netColor.has_value();
+    const QColor outline = connected ? symbolColor : looseProbeColor;
+    const QPen stemPen = connected ? penOf(outline, 1.8)
+                                   : QPen(looseProbeColor, 1.6, Qt::DashLine, Qt::RoundCap, Qt::RoundJoin);
+    painter.setPen(stemPen);
+    painter.drawLine(center, center + QPointF(7.0, -7.0));
+    painter.setBrush(connected ? *netColor : backgroundColor);
+    const QPolygonF head{center + QPointF(5.0, -10.0), center + QPointF(13.0, -18.0),
+                         center + QPointF(18.0, -13.0), center + QPointF(10.0, -5.0)};
+    painter.drawPolygon(head);
+    painter.setPen(Qt::NoPen);
+    painter.setBrush(connected ? *netColor : looseProbeColor);
+    painter.drawEllipse(center, 3.0, 3.0);
+    if (!label.isEmpty()) {
+        auto font = painter.font();
+        font.setPointSizeF(std::max(8.0, font.pointSizeF() - 1.0));
+        font.setBold(connected);
+        painter.setFont(font);
+        const QFontMetricsF metrics(font);
+        const QRectF textBox(center.x() + 18.0, center.y() - 24.0, metrics.horizontalAdvance(label) + 8.0,
+                             metrics.height() + 4.0);
+        painter.setPen(connected ? penOf(*netColor, 1.2) : stemPen);
+        painter.setBrush(probeTagFillColor);
+        painter.drawRoundedRect(textBox, 3.0, 3.0);
+        painter.setPen(outline);
+        painter.drawText(textBox, Qt::AlignCenter, label);
+    }
+    painter.restore();
+}
+
+void CircuitPainter::drawCurrentProbe(QPointF center, QPointF direction, const QString& label,
+                                      const QColor& accentColor, const QColor& inkColor)
+{
+    painter.save();
+    const QPointF perpendicular(-direction.y(), direction.x());
+    painter.setPen(penOf(inkColor, 1.8));
+    painter.setBrush(Qt::NoBrush);
+    painter.drawEllipse(center, 7.5, 7.5);
+    painter.setPen(penOf(accentColor, 2.2));
+    painter.drawLine(center - direction * 5.0, center + direction * 6.0);
+    painter.setPen(Qt::NoPen);
+    painter.setBrush(accentColor);
+    const QPolygonF arrow{center + direction * 11.0, center + direction * 3.0 + perpendicular * 4.5,
+                          center + direction * 3.0 - perpendicular * 4.5};
+    painter.drawPolygon(arrow);
+    if (!label.isEmpty()) {
+        auto font = painter.font();
+        font.setPointSizeF(std::max(8.0, font.pointSizeF() - 1.0));
+        font.setBold(true);
+        painter.setFont(font);
+        const QFontMetricsF metrics(font);
+        const double width = metrics.horizontalAdvance(label) + 8.0;
+        const double height = metrics.height() + 4.0;
+        const QRectF textBox(center.x() - width / 2.0, center.y() - 11.0 - height, width, height);
+        painter.setPen(penOf(accentColor, 1.2));
+        painter.setBrush(probeTagFillColor);
+        painter.drawRoundedRect(textBox, 3.0, 3.0);
+        painter.setPen(inkColor);
+        painter.drawText(textBox, Qt::AlignCenter, label);
+    }
+    painter.restore();
 }
 
 }

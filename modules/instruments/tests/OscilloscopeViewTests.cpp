@@ -175,6 +175,36 @@ TEST_F(OscilloscopeViewTests, NormalModeKeepsTheLastTriggeredWindow)
     EXPECT_GT(highestColumn(later.channels[0]), 0.9);
 }
 
+TEST_F(OscilloscopeViewTests, RestartedTriggerChannelDropsTheHeldWindow)
+{
+    setTrigger("rising", 0.0, "normal");
+    feed(sine(1.0, 1000.0), 0.0, 0.1);
+    feed(constant(5.0), 0.1, 7.0);
+    ASSERT_TRUE(oscilloscope.view(100).triggerTime.has_value());
+
+    oscilloscope.restart(0);
+
+    const auto view = oscilloscope.view(100);
+    EXPECT_FALSE(view.triggerTime.has_value());
+    EXPECT_EQ(filledColumns(view.channels[0]), 0);
+}
+
+TEST_F(OscilloscopeViewTests, RestartedOtherChannelKeepsTheHeldTriggerTrace)
+{
+    setTrigger("rising", 0.0, "normal");
+    oscilloscope.add(1, steps(constant(2.0), 0.0, 0.1));
+    feed(sine(1.0, 1000.0), 0.0, 0.1);
+    feed(constant(5.0), 0.1, 7.0);
+    ASSERT_GT(filledColumns(oscilloscope.view(100).channels[1]), 0);
+
+    oscilloscope.restart(1);
+
+    const auto view = oscilloscope.view(100);
+    EXPECT_TRUE(view.triggerTime.has_value());
+    EXPECT_GT(highestColumn(view.channels[0]), 0.9);
+    EXPECT_EQ(filledColumns(view.channels[1]), 0);
+}
+
 TEST_F(OscilloscopeViewTests, ZoomOutOfAPausedEventShowsTheCapture)
 {
     setTrigger("rising", 2.5, "normal");

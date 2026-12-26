@@ -142,7 +142,7 @@ private:
         }
         const auto& id = std::get<session::ComponentCurrent>(signal).componentId;
         const auto component = std::ranges::find(shownCircuit.components, id, &contracts::Component::id);
-        if (component == shownCircuit.components.end() || component->library_id == "ground") {
+        if (component == shownCircuit.components.end() || component->pins.size() != 2U) {
             return std::nullopt;
         }
         const auto found = currents.find(id);
