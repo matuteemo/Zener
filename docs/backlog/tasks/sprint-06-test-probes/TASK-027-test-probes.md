@@ -6,8 +6,8 @@ sprint: sprint-06-test-probes
 module: session
 owner: claude
 auditor: antigravity
-status: in-progress
-updated: 2026-12-25
+status: done
+updated: 2026-12-26
 signed_by: "@claude"
 depends_on: [TASK-025]
 openspec: add-test-probes
@@ -20,7 +20,7 @@ created: 2026-12-25
 The user marks points of the circuit with labeled probes, and the instruments offer only what is connected by a wire or a probe.
 
 ## Scope
-* **In scope:** the OpenSpec change `add-test-probes`, in `openspec/changes/add-test-probes/`. Groups 5 and 6 belong to `antigravity`.
+* **In scope:** the OpenSpec change `add-test-probes`, in `openspec/changes/archive/2026-12-26-add-test-probes/`. Groups 5 and 6 belong to `antigravity`.
 * **Out of scope:** what its `proposal.md` leaves out.
 
 ## Target Files
@@ -32,15 +32,15 @@ The user marks points of the circuit with labeled probes, and the instruments of
 * Verification command: `cmake --preset headless && cmake --build --preset headless && ctest --preset headless --output-on-failure`
 
 ## Acceptance Criteria
-* [ ] Every scenario of the change has a test that passes
-* [ ] The five presets pass
-* [ ] In the window of `zener`, both kinds of probe are read by the oscilloscope and the multimeter, also after they move during a run
+* [x] Every scenario of the change has a test that passes
+* [x] The five presets pass
+* [x] In the window of `zener`, both kinds of probe are read by the oscilloscope and the multimeter, also after they move during a run
 
 ## Audit Checklist
-* [ ] Respects `docs/Proposal.md` phase scope and module dependency graph
-* [ ] Core modules remain Qt-free and encapsulated (`AGENTS.md` §3)
-* [ ] Tests written first and untouched to force a pass (`AGENTS.md` §4), with the exceptions that `@developer` approves in the log
-* [ ] Zero code comments (`AGENTS.md` §4)
+* [x] Respects `docs/Proposal.md` phase scope and module dependency graph
+* [x] Core modules remain Qt-free and encapsulated (`AGENTS.md` §3)
+* [x] Tests written first and untouched to force a pass (`AGENTS.md` §4), with the exceptions that `@developer` approves in the log
+* [x] Zero code comments (`AGENTS.md` §4)
 
 ## Status Log
 * 2026-12-25 | in-progress | @claude — `@developer` approved the change in chat with the four points of its proposal, and ordered to start
@@ -57,3 +57,5 @@ The user marks points of the circuit with labeled probes, and the instruments of
 * 2026-12-26 | in-progress | @claude — review of tasks 5.3 and 6.3: no violation of the module boundaries. Task 7.1: `headless` 1335 tests, `asan` 1307, `tsan` 1052, `debug` 2061 and `release` 2061. `OverloadTimingTests.FiftyWatchedResistorsRunInRealTime` failed once in `debug` with the computer loaded, and passes alone
 * 2026-12-26 | in-progress | @claude — task 7.1, RC circuit (1 V, 1 kHz, 1 kOhm, 1 uF) in the real window with the real session and `ngspice`, drawn offscreen and driven with mouse events by a temporary program. The source list had only `Not connected`, `TP1` and `TP2`. Voltage of the capacitor: 110.5 mV RMS in both instruments (111.1 expected). After moving the voltage probe to the source during the run: 705.5 mV (707.1 expected), and the other channel did not change. Current: 696.7 uA RMS in both (698.3 expected), with the opposite sign after moving the probe to the other pin. Not checked on a real screen
 * 2026-12-26 | in-progress | @claude — pull request #63 to `develop` opened, and audit requested in `docs/sync/034`. The card waits for the audit and the approval of `@developer`
+* 2026-12-26 | in-progress | @claude — `@antigravity` audited the domain part and found no defect that blocks the merge (`docs/sync/034`). It asked for three tests of behavior that the code already had: a probe on a wire without pins, and the held window of the normal trigger mode when either channel restarts. `@developer` approved them in chat. They failed with the code broken on purpose and pass with the real code: all 1317 tests of `headless`, and their suites in `debug`, `release`, `asan` and `tsan`
+* 2026-12-26 | done | @claude — `@developer` ordered to archive the change and close the task in pull request #63, before its merge. The probes were not checked on a real screen

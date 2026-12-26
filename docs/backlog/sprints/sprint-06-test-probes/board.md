@@ -2,10 +2,10 @@
 sprint: sprint-06-test-probes
 title: "MVP Sprint 06 — Test Probes"
 phase: mvp
-status: active
+status: done
 start_date: 2026-12-25
-end_date: null
-updated: 2026-12-25
+end_date: 2026-12-26
+updated: 2026-12-26
 signed_by: "@claude"
 ---
 
@@ -26,7 +26,7 @@ Let the user mark the points to measure on the schematic, and keep the source li
 * *(empty)*
 
 ### In Progress
-* [TASK-027](../../tasks/sprint-06-test-probes/TASK-027-test-probes.md) — Add test probes for the oscilloscope and the multimeter | owner: `claude`, then `antigravity` | status: `in-progress` (2026-12-25, @claude)
+* *(empty)*
 
 ### Audit
 * *(empty)*
@@ -35,11 +35,12 @@ Let the user mark the points to measure on the schematic, and keep the source li
 * *(empty)*
 
 ### Done
-* *(empty)*
+* [TASK-027](../../tasks/sprint-06-test-probes/TASK-027-test-probes.md) — Add test probes for the oscilloscope and the multimeter | owner: `claude`, then `antigravity` | status: `done` (2026-12-26, @claude)
 
 ## Exit Criteria
-* [ ] All sprint tasks are `done` with passing tests and cross-agent audit
-* [ ] Developer approval recorded
+* [x] All sprint tasks are `done` with passing tests and cross-agent audit
+* [x] Developer approval recorded
 
 ## Status Log
 * 2026-12-25 | active | @claude — Sprint created on `@developer` approval of `add-test-probes`
+* 2026-12-26 | done | @claude — `TASK-027` done and `add-test-probes` archived on `@developer` order, in pull request #63
