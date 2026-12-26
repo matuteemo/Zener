@@ -14,7 +14,7 @@ record="$git_dir/zener-tdd/$branch.txt"
 
 red="$(jq -r '.. | strings' <<<"$payload" |
     sed -nE -e 's/^.*Test +#[0-9]+: +(.+[^ .]) +[ .]*\*\*\*Failed.*$/\1/p' \
-        -e 's/^[[:space:]]*[0-9]+ - (.+) \(Failed\)$/\1/p')"
+        -e 's/^[[:space:]]*[0-9]+ - (.+) \(Failed\)([[:space:]].*)?$/\1/p')"
 [[ -n "$red" ]] || exit 0
 
 mkdir -p "$(dirname "$record")"

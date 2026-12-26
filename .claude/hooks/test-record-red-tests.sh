@@ -74,6 +74,13 @@ expect_recorded "a name with spaces is recorded whole" "Bytes/Param.Reads/4-byte
 after_success "ctest --preset headless | tail -1" $'\t  8 - Bytes/Param.Reads/4-byte object <01-00 00-00> (Failed)'
 expect_recorded "a name with spaces is recorded whole from the summary" "Bytes/Param.Reads/4-byte object <01-00 00-00>"
 
+labeled_summary='The following tests FAILED:
+	  1 - Suite.OneLabel (Failed)                           ngspice
+	  2 - Prefix/Param.TwoLabels/4-byte object <01-00 00-00> (Failed) ngspice timing
+	  3 - Suite.LabeledCrash (SEGFAULT)                     ngspice'
+after_success "ctest --preset headless | grep -E ' - '" "$labeled_summary"
+expect_recorded "a labeled test is recorded from the summary without its labels" $'Prefix/Param.TwoLabels/4-byte object <01-00 00-00>\nSuite.OneLabel'
+
 after_failure "cat LastTest.log" "$ctest_output"
 expect_recorded "commands without ctest are ignored" ""
 
