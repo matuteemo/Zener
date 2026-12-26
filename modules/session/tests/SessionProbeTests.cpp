@@ -36,6 +36,7 @@ constexpr int voltageProbe = 21;
 constexpr int currentProbe = 22;
 constexpr int secondCurrentProbe = 23;
 constexpr int branch = 24;
+constexpr int looseWire = 25;
 
 const FullSignal ledAnode{.name = "1", .isCurrent = false};
 const FullSignal supply{.name = "3", .isCurrent = false};
@@ -120,6 +121,20 @@ TEST_F(SessionProbeTests, VoltageProbeOnTheGroundReadsZero)
 TEST_F(SessionProbeTests, LooseProbeHasNoReading)
 {
     ASSERT_TRUE(accepts(MoveProbe{.probe_id = uuid(voltageProbe), .position = at(90, 90)}));
+    ASSERT_TRUE(configureMeter([](auto& settings) { settings.probe_id = uuid(voltageProbe); }).ok());
+    ASSERT_NO_FATAL_FAILURE(observe(voltageProbe));
+
+    deliver(secondChannel, constantSteps(1.0));
+
+    EXPECT_FALSE(metricsOf(0).has_value());
+    EXPECT_TRUE(metricsOf(1).has_value());
+    EXPECT_EQ(session->multimeterReading(uuid(multimeter))->state, ReadingState::NoSignal);
+}
+
+TEST_F(SessionProbeTests, ProbeOnAWireWithoutPinsHasNoReading)
+{
+    ASSERT_TRUE(accepts(AddWire{.id = uuid(looseWire), .points = {at(90, 90), at(94, 90)}}));
+    ASSERT_TRUE(accepts(MoveProbe{.probe_id = uuid(voltageProbe), .position = at(92, 90)}));
     ASSERT_TRUE(configureMeter([](auto& settings) { settings.probe_id = uuid(voltageProbe); }).ok());
     ASSERT_NO_FATAL_FAILURE(observe(voltageProbe));
 
