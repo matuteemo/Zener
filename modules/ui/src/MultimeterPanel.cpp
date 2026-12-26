@@ -33,7 +33,15 @@ SourceFilter filterFor(const std::string& function)
     if (function == "current") {
         return SourceFilter::Currents;
     }
+    if (function == "resistance") {
+        return SourceFilter::None;
+    }
     return SourceFilter::Voltages;
+}
+
+std::string_view pinFor(const std::string& function)
+{
+    return function == "current" ? "ampere" : "volt_ohm";
 }
 
 }
@@ -151,17 +159,20 @@ void MultimeterPanel::refreshSources()
     setWindowTitle(instrumentTitle(usedSession, "Multimeter", id));
     const auto settings = usedSession.multimeterSettings(id);
     const auto function = settings ? settings->function : std::string("voltage");
-    const auto circuit = usedSession.circuit();
-    const auto nets = usedSession.nets();
-    const auto entries = instrumentSourceEntries(usedSession, filterFor(function));
+    const SourceSelection current =
+        settings ? SourceSelection{.source = settings->source, .probeId = settings->probe_id} : SourceSelection{};
+    const auto list = instrumentSourceList(usedSession, id, pinFor(function), filterFor(function), current);
     const QSignalBlocker blocker(sourceBox);
-    options.clear();
+    legacyOptions.clear();
+    probeOptions.clear();
     sourceBox->clear();
-    for (const auto& entry : entries) {
+    for (const auto& entry : list.entries) {
         sourceBox->addItem(entry.label);
-        options.push_back(entry.source);
+        legacyOptions.push_back(entry.selection.source);
+        probeOptions.push_back(entry.selection.probeId);
     }
-    sourceBox->setCurrentIndex(settings ? findSourceIndex(entries, circuit, nets, settings->source) : 0);
+    disconnectedProbe = list.disconnectedProbe;
+    sourceBox->setCurrentIndex(list.selectedIndex);
 }
 
 void MultimeterPanel::applySettings(bool resetSource)
@@ -177,11 +188,17 @@ void MultimeterPanel::applySettings(bool resetSource)
     settings->bandwidth = parseOptionalNumber(bandwidthField->text(), bwOk);
     if (resetSource || settings->function == "resistance") {
         settings->source.reset();
+        settings->probe_id.reset();
     } else {
         const auto selected = sourceBox->currentIndex();
-        settings->source = selected >= 0 && static_cast<std::size_t>(selected) < options.size()
-                               ? options[static_cast<std::size_t>(selected)]
-                               : std::nullopt;
+        if (selected >= 0 && static_cast<std::size_t>(selected) < legacyOptions.size()) {
+            const auto pos = static_cast<std::size_t>(selected);
+            settings->source = legacyOptions[pos];
+            settings->probe_id = probeOptions[pos];
+        } else {
+            settings->source.reset();
+            settings->probe_id.reset();
+        }
     }
     if (!rateOk || !bwOk) {
         lastError = "Enter valid numeric values";
@@ -217,12 +234,12 @@ void MultimeterPanel::updateReading(const contracts::MultimeterSettings& setting
         return;
     case instruments::ReadingState::NoSignal:
         readingLabel->setText("No signal");
-        stateLabel->clear();
+        stateLabel->setText(disconnectedProbe ? *disconnectedProbe + " is not connected" : QString());
         return;
     case instruments::ReadingState::Valid:
         break;
     }
-    stateLabel->clear();
+    stateLabel->setText(disconnectedProbe ? *disconnectedProbe + " is not connected" : QString());
     std::optional<double> value;
     if (settings.function == "resistance") {
         value = reading.resistance;

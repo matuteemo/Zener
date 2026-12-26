@@ -4,6 +4,7 @@
 #include "Grid.hpp"
 #include "HitTest.hpp"
 #include "OverloadText.hpp"
+#include "Probes.hpp"
 #include "ReferenceText.hpp"
 #include "References.hpp"
 
@@ -73,10 +74,16 @@ void SchematicCanvas::setCircuit(contracts::Circuit circuit, contracts::CircuitN
     std::erase_if(selected, [this](const std::string& id) {
         return std::ranges::find(shownCircuit.components, id, &contracts::Component::id)
                    == shownCircuit.components.end()
-               && std::ranges::find(shownCircuit.wires, id, &contracts::Wire::id) == shownCircuit.wires.end();
+               && std::ranges::find(shownCircuit.wires, id, &contracts::Wire::id) == shownCircuit.wires.end()
+               && !isProbeId(id, shownCircuit);
     });
     updateOverloadToolTip();
     update();
+}
+
+void SchematicCanvas::setCurrentMeasurableComponents(std::set<std::string> componentIds)
+{
+    currentMeasurableComponents = std::move(componentIds);
 }
 
 void SchematicCanvas::setSimulation(session::SimulationView simulation)
@@ -87,7 +94,9 @@ void SchematicCanvas::setSimulation(session::SimulationView simulation)
     const auto wasSimulating = isSimulating();
     shownSimulation = std::move(simulation);
     if (isSimulating() != wasSimulating) {
+        const auto activeProbePlacement = probePlacement;
         cancelGestures();
+        probePlacement = activeProbePlacement;
     }
     update();
 }
@@ -116,8 +125,18 @@ void SchematicCanvas::startPlacement(std::string libraryId)
     if (isSimulating()) {
         return;
     }
+    probePlacement.reset();
     wirePoints.clear();
     placement = Placement{.libraryId = std::move(libraryId)};
+    setFocus();
+    update();
+}
+
+void SchematicCanvas::startProbePlacement(ProbeKind kind)
+{
+    placement.reset();
+    wirePoints.clear();
+    probePlacement = kind;
     setFocus();
     update();
 }
@@ -159,7 +178,37 @@ void SchematicCanvas::drawPreview(QPainter& painter) const
     if (draggedWireEnd) {
         circuitPainter.drawWirePreview(pathToDraggedEnd());
     }
-    if (placement) {
+    if (draggedProbe && shownCircuit.probes) {
+        const auto found = std::ranges::find(*shownCircuit.probes, *draggedProbe, &contracts::Probe::id);
+        if (found != shownCircuit.probes->end()) {
+            if (found->position) {
+                circuitPainter.drawVoltageProbePreview(point);
+            } else if (const auto target = measurablePinAt(sceneAt(*mouse), point, shownCircuit,
+                                                           currentMeasurableComponents)) {
+                const contracts::Probe previewProbe{.target = target};
+                circuitPainter.drawCurrentProbePreview(toScene(point),
+                                                       currentProbeDirection(previewProbe, shownCircuit)
+                                                           .value_or(QPointF(1.0, 0.0)));
+            } else {
+                circuitPainter.drawCurrentProbePreview(sceneAt(*mouse),
+                                                       currentProbeDirection(*found, shownCircuit)
+                                                           .value_or(QPointF(1.0, 0.0)));
+            }
+        }
+    }
+    if (probePlacement) {
+        if (*probePlacement == ProbeKind::Voltage) {
+            circuitPainter.drawVoltageProbePreview(point);
+        } else if (const auto target =
+                       measurablePinAt(sceneAt(*mouse), point, shownCircuit, currentMeasurableComponents)) {
+            const contracts::Probe previewProbe{.target = target};
+            circuitPainter.drawCurrentProbePreview(toScene(point),
+                                                   currentProbeDirection(previewProbe, shownCircuit)
+                                                       .value_or(QPointF(1.0, 0.0)));
+        } else {
+            circuitPainter.drawCurrentProbePreview(sceneAt(*mouse), QPointF(1.0, 0.0));
+        }
+    } else if (placement) {
         circuitPainter.drawComponentPreview(placement->libraryId, point, placement->rotation);
     } else if (!wirePoints.empty()) {
         auto preview = wirePoints;
@@ -191,7 +240,7 @@ contracts::Point SchematicCanvas::gridPointAt(QPointF viewPosition) const
 
 bool SchematicCanvas::isIdle() const
 {
-    return !placement && wirePoints.empty();
+    return !placement && !probePlacement && wirePoints.empty();
 }
 
 bool SchematicCanvas::isSimulating() const
@@ -203,11 +252,13 @@ bool SchematicCanvas::isSimulating() const
 void SchematicCanvas::cancelGestures()
 {
     placement.reset();
+    probePlacement.reset();
     dragPreview.reset();
     wirePoints.clear();
     pressed.reset();
     grabbed.reset();
     draggedReference.reset();
+    draggedProbe.reset();
     draggedWireEnd.reset();
     dragging = false;
     finishOperation();
@@ -215,7 +266,8 @@ void SchematicCanvas::cancelGestures()
 
 std::optional<QRectF> SchematicCanvas::selectionBox() const
 {
-    if (!pressed || !dragging || !isIdle() || grabbed || draggedReference || draggedWireEnd) {
+    if (!pressed || !dragging || !isIdle() || isSimulating() || grabbed || draggedReference || draggedProbe
+        || draggedWireEnd) {
         return std::nullopt;
     }
     return QRectF(*pressed, *mouse).normalized();
@@ -278,6 +330,8 @@ void SchematicCanvas::mouseReleaseEvent(QMouseEvent* event)
     const auto addToSelection = event->modifiers().testFlag(Qt::ControlModifier);
     if (const auto box = selectionBox()) {
         selectInside(*box, addToSelection);
+    } else if (draggedProbe) {
+        moveDraggedProbe();
     } else if (draggedReference) {
         moveReference();
     } else if (draggedWireEnd) {
@@ -290,6 +344,7 @@ void SchematicCanvas::mouseReleaseEvent(QMouseEvent* event)
     pressed.reset();
     grabbed.reset();
     draggedReference.reset();
+    draggedProbe.reset();
     draggedWireEnd.reset();
     dragging = false;
     update();
@@ -299,6 +354,12 @@ void SchematicCanvas::mouseDoubleClickEvent(QMouseEvent* event)
 {
     if (startOperation(*event) || event->button() != Qt::LeftButton) {
         return;
+    }
+    if (isIdle()) {
+        if (const auto probe = probeAt(sceneAt(event->position()), shownCircuit)) {
+            emit editRequested(*probe);
+            return;
+        }
     }
     if (isSimulating()) {
         if (const auto id = componentAt(sceneAt(event->position()), shownCircuit);
@@ -361,10 +422,15 @@ void SchematicCanvas::keyPressEvent(QKeyEvent* event)
             placement->rotation = (placement->rotation + 90) % 360;
         }
         break;
-    case Qt::Key_Escape:
+    case Qt::Key_Escape: {
+        const bool hadActiveGesture = !isIdle() || dragging || draggedProbe || draggedReference || draggedWireEnd
+                                      || draggedWiper;
         cancelGestures();
-        selected.clear();
+        if (!hadActiveGesture) {
+            selected.clear();
+        }
         break;
+    }
     case Qt::Key_Delete:
         deleteSelection();
         break;
@@ -397,7 +463,19 @@ void SchematicCanvas::keyPressEvent(QKeyEvent* event)
 void SchematicCanvas::startDrag()
 {
     dragging = true;
-    if (!isIdle() || isSimulating()) {
+    if (!isIdle()) {
+        return;
+    }
+    if (const auto probe = probeAt(sceneAt(*pressed), shownCircuit)) {
+        if (isSimulating() || !selected.contains(*probe) || selected.size() == 1U) {
+            selected = {*probe};
+            draggedProbe = *probe;
+            return;
+        }
+        grabbed = sceneAt(*pressed);
+        return;
+    }
+    if (isSimulating()) {
         return;
     }
     draggedWireEnd = selectedWireEndAt(gridPointAt(*pressed));
@@ -456,8 +534,23 @@ void SchematicCanvas::moveReference()
 
 void SchematicCanvas::deleteSelection()
 {
-    if (!selected.empty() && !isSimulating()) {
+    if (selected.empty()) {
+        return;
+    }
+    if (!isSimulating()) {
         emit commandReady(contracts::DeleteElements{.element_ids = {selected.begin(), selected.end()}});
+        return;
+    }
+    std::vector<std::string> probeIds;
+    if (shownCircuit.probes) {
+        for (const auto& probe : *shownCircuit.probes) {
+            if (selected.contains(probe.id)) {
+                probeIds.push_back(probe.id);
+            }
+        }
+    }
+    if (!probeIds.empty()) {
+        emit commandReady(contracts::DeleteElements{.element_ids = std::move(probeIds)});
     }
 }
 
@@ -480,7 +573,9 @@ void SchematicCanvas::requestEditionAt(QPointF viewPosition)
 void SchematicCanvas::clickAt(QPointF viewPosition, bool addToSelection)
 {
     const auto point = gridPointAt(viewPosition);
-    if (placement) {
+    if (probePlacement) {
+        placeProbeAt(viewPosition);
+    } else if (placement) {
         placeAt(point);
     } else if (!wirePoints.empty()) {
         addWirePoint(point);
@@ -507,6 +602,9 @@ void SchematicCanvas::selectAt(QPointF viewPosition)
 std::optional<std::string> SchematicCanvas::selectableAt(QPointF viewPosition) const
 {
     const auto place = sceneAt(viewPosition);
+    if (auto probe = probeAt(place, shownCircuit)) {
+        return probe;
+    }
     if (!isPin(gridPointAt(viewPosition), shownCircuit)) {
         if (auto named = referenceAt(place, shownCircuit, QFontMetricsF(font()))) {
             return named;
@@ -544,6 +642,47 @@ void SchematicCanvas::placeAt(contracts::Point point)
                                                 .library_id = placement->libraryId,
                                                 .position = point,
                                                 .rotation = placement->rotation});
+}
+
+void SchematicCanvas::placeProbeAt(QPointF viewPosition)
+{
+    const auto point = gridPointAt(viewPosition);
+    if (*probePlacement == ProbeKind::Voltage) {
+        emit commandReady(contracts::PlaceProbe{.id = newUuid(),
+                                                .reference = firstFreeProbeReference(shownCircuit),
+                                                .position = point});
+        return;
+    }
+    const auto target = measurablePinAt(sceneAt(viewPosition), point, shownCircuit, currentMeasurableComponents);
+    if (!target) {
+        emit placementRejected("A current probe needs a pin of a component with two pins");
+        return;
+    }
+    emit commandReady(contracts::PlaceProbe{.id = newUuid(),
+                                            .reference = firstFreeProbeReference(shownCircuit),
+                                            .target = *target});
+}
+
+void SchematicCanvas::moveDraggedProbe()
+{
+    if (!shownCircuit.probes) {
+        return;
+    }
+    const auto probe = std::ranges::find(*shownCircuit.probes, *draggedProbe, &contracts::Probe::id);
+    if (probe == shownCircuit.probes->end()) {
+        return;
+    }
+    const auto point = gridPointAt(*mouse);
+    if (probe->position) {
+        if (point != *probe->position) {
+            emit commandReady(contracts::MoveProbe{.probe_id = probe->id, .position = point});
+        }
+        return;
+    }
+    if (const auto target = measurablePinAt(sceneAt(*mouse), point, shownCircuit, currentMeasurableComponents);
+        target && (!probe->target || *target != *probe->target)) {
+        emit commandReady(contracts::MoveProbe{.probe_id = probe->id, .target = *target});
+    }
 }
 
 void SchematicCanvas::addWirePoint(contracts::Point point)

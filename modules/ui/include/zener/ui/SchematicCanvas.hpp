@@ -31,13 +31,20 @@ class SchematicCanvas : public QOpenGLWidget {
     Q_OBJECT
 
 public:
+    enum class ProbeKind {
+        Voltage,
+        Current,
+    };
+
     explicit SchematicCanvas(QWidget* parent = nullptr);
 
     void setCircuit(contracts::Circuit circuit, contracts::CircuitNets nets);
+    void setCurrentMeasurableComponents(std::set<std::string> componentIds);
     void setSimulation(session::SimulationView simulation);
     void setOverloads(std::vector<session::Overload> overloads);
     QString overloadText(const std::string& componentId) const;
     void startPlacement(std::string libraryId);
+    void startProbePlacement(ProbeKind kind);
     std::set<std::string> selection() const;
     void draw(QPainter& painter) const;
     QPointF toView(contracts::Point point) const;
@@ -45,6 +52,7 @@ public:
 signals:
     void commandReady(const zener::contracts::Command& command);
     void editRequested(const std::string& componentId);
+    void placementRejected(const QString& message);
 
 protected:
     void paintGL() override;
@@ -116,15 +124,19 @@ private:
     void toggleAt(QPointF viewPosition);
     void selectInside(const QRectF& box, bool addToSelection);
     void placeAt(contracts::Point point);
+    void placeProbeAt(QPointF viewPosition);
+    void moveDraggedProbe();
     void addWirePoint(contracts::Point point);
     void finishWire();
     void updateOverloadToolTip();
 
     contracts::Circuit shownCircuit;
     contracts::CircuitNets shownNets;
+    std::optional<std::set<std::string>> currentMeasurableComponents;
     session::SimulationView shownSimulation;
     std::vector<session::Overload> shownOverloads;
     std::optional<Placement> placement;
+    std::optional<ProbeKind> probePlacement;
     std::optional<DragPreview> dragPreview;
     std::vector<contracts::Point> wirePoints;
     std::set<std::string> selected;
@@ -132,6 +144,7 @@ private:
     std::set<std::string> buttonsHeldWithKeyboard;
     std::optional<std::string> draggedWiper;
     std::optional<std::string> draggedReference;
+    std::optional<std::string> draggedProbe;
     std::optional<WireEnd> draggedWireEnd;
     std::optional<QPointF> mouse;
     std::optional<QPointF> pressed;

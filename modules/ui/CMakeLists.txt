@@ -27,6 +27,7 @@ add_library(ui STATIC
     src/OscilloscopeScreen.cpp
     src/OverloadText.cpp
     src/ParameterDialog.cpp
+    src/Probes.cpp
     src/ReferenceText.cpp
     src/References.cpp
     src/RotaryKnob.cpp
@@ -51,6 +52,7 @@ zener_add_gtest(WiringCanvasTests
         tests/WiringCanvasDragDropTests.cpp
         tests/WiringCanvasEditingTests.cpp
         tests/WiringCanvasOperationTests.cpp
+        tests/WiringCanvasProbeTests.cpp
         tests/WiringCanvasSelectionTests.cpp
         tests/WiringCanvasSimulationTests.cpp
         tests/WiringCanvasTests.cpp
@@ -72,7 +74,11 @@ zener_add_gtest(SignalPlotTests
 qt_import_plugins(SignalPlotTests INCLUDE Qt6::QOffscreenIntegrationPlugin)
 
 zener_add_gtest(MainWindowTests
-    SOURCES tests/ComparisonSelectorTests.cpp tests/MainWindowLayoutTests.cpp tests/MainWindowTests.cpp
+    SOURCES
+        tests/ComparisonSelectorTests.cpp
+        tests/MainWindowLayoutTests.cpp
+        tests/MainWindowProbeTests.cpp
+        tests/MainWindowTests.cpp
     LIBRARIES ui GTest::gmock
     ENVIRONMENT QT_QPA_PLATFORM=offscreen DISPLAY= WAYLAND_DISPLAY=)
 qt_import_plugins(MainWindowTests INCLUDE Qt6::QOffscreenIntegrationPlugin)
@@ -106,6 +112,7 @@ qt_import_plugins(WindowMeasurementTests INCLUDE Qt6::QOffscreenIntegrationPlugi
 
 zener_add_gtest(InstrumentUiTests
     SOURCES
+        tests/InstrumentSourceProbeTests.cpp
         tests/InstrumentWindowTests.cpp
         tests/MultimeterPanelTests.cpp
         tests/OscilloscopePanelTests.cpp

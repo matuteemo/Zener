@@ -20,6 +20,8 @@ constexpr double strokeWidth = 2.2;
 constexpr QColor inkColor(0x2f, 0x34, 0x3b);
 constexpr QColor playColor(0x3f, 0x7a, 0x5a);
 constexpr QColor stopColor(0xb4, 0x53, 0x3c);
+constexpr QColor voltageProbeColor(0x4a, 0x76, 0xa8);
+constexpr QColor currentProbeColor(0xb8, 0x76, 0x3e);
 
 QPen roundPen(const QColor& color, double width = strokeWidth, bool cosmetic = false)
 {
@@ -70,6 +72,30 @@ void drawStopIcon(QPainter& painter)
     painter.drawRoundedRect(QRectF(7, 7, 18, 18), 2.5, 2.5);
 }
 
+void drawVoltageProbeIcon(QPainter& painter)
+{
+    painter.setPen(roundPen(inkColor, 2.0));
+    painter.drawLine(QPointF(6, 26), QPointF(13, 19));
+    painter.setPen(roundPen(inkColor, 1.8));
+    painter.setBrush(voltageProbeColor);
+    painter.drawPolygon(QPolygonF{{11, 17}, {21, 7}, {25, 11}, {15, 21}});
+    painter.setPen(Qt::NoPen);
+    painter.setBrush(inkColor);
+    painter.drawEllipse(QPointF(6, 26), 2.2, 2.2);
+}
+
+void drawCurrentProbeIcon(QPainter& painter)
+{
+    painter.setPen(roundPen(inkColor, 2.2));
+    painter.setBrush(Qt::NoBrush);
+    painter.drawArc(QRectF(6, 6, 20, 20), 40 * 16, 280 * 16);
+    painter.setPen(roundPen(currentProbeColor, 2.2));
+    painter.drawLine(QPointF(9, 16), QPointF(23, 16));
+    painter.setPen(Qt::NoPen);
+    painter.setBrush(currentProbeColor);
+    painter.drawPolygon(QPolygonF{{26, 16}, {19, 11}, {19, 21}});
+}
+
 void drawClearIcon(QPainter& painter)
 {
     painter.setPen(roundPen(inkColor));
@@ -113,6 +139,12 @@ QIcon toolbarIcon(ToolbarIcon kind)
         break;
     case ToolbarIcon::Stop:
         drawStopIcon(painter);
+        break;
+    case ToolbarIcon::VoltageProbe:
+        drawVoltageProbeIcon(painter);
+        break;
+    case ToolbarIcon::CurrentProbe:
+        drawCurrentProbeIcon(painter);
         break;
     case ToolbarIcon::Clear:
         drawClearIcon(painter);

@@ -116,6 +116,21 @@ void OscilloscopeScreen::setSettings(const contracts::OscilloscopeSettings& sett
     update();
 }
 
+void OscilloscopeScreen::setChannelUnits(std::array<QString, instruments::oscilloscopeChannels> units)
+{
+    if (explicitUnits == units) {
+        return;
+    }
+    explicitUnits = std::move(units);
+    refreshDisplayedStats(true);
+    update();
+}
+
+QString OscilloscopeScreen::channelUnit(std::size_t index) const
+{
+    return !explicitUnits[index].isEmpty() ? explicitUnits[index] : unitOf(channelOf(shownSettings, index));
+}
+
 void OscilloscopeScreen::setView(const instruments::OscilloscopeView& view)
 {
     shownView = view;
@@ -253,7 +268,7 @@ QString OscilloscopeScreen::cursorReadoutText() const
     if (dt > 0.0) {
         text += " (1/Δt: " + engineeringText(1.0 / dt, "Hz") + ")";
     }
-    text += "  ΔV: " + engineeringText(dv, unitOf(channelOf(shownSettings, cursorChannel())));
+    text += "  ΔV: " + engineeringText(dv, channelUnit(cursorChannel()));
     return text;
 }
 
@@ -367,8 +382,8 @@ void OscilloscopeScreen::refreshDisplayedStats(bool force)
     displayedMetrics[0] = shownView.channels[0].metrics;
     displayedMetrics[1] = shownView.channels[1].metrics;
     const std::array<QString, 2> updated{
-        formatOverlayChannel(displayedMetrics[0], unitOf(shownSettings.channel_1)),
-        formatOverlayChannel(displayedMetrics[1], unitOf(shownSettings.channel_2))};
+        formatOverlayChannel(displayedMetrics[0], channelUnit(0)),
+        formatOverlayChannel(displayedMetrics[1], channelUnit(1))};
     if (updated != displayedStatsText || !hasDisplayedStats) {
         displayedStatsText = updated;
         overlayCacheDirty = true;
@@ -387,8 +402,8 @@ void OscilloscopeScreen::ensureGraticuleCache(double devicePixelRatio) const
                        .spanLabel = spanText,
                        .ch1VoltsPerDiv = voltsPerDivisionOf(shownSettings, 0),
                        .ch2VoltsPerDiv = voltsPerDivisionOf(shownSettings, 1),
-                       .ch1Unit = unitOf(shownSettings.channel_1),
-                       .ch2Unit = unitOf(shownSettings.channel_2),
+                       .ch1Unit = channelUnit(0),
+                       .ch2Unit = channelUnit(1),
                        .visibleChannels = visibleChannels};
     if (!graticuleCache.isNull() && graticuleKey == key) {
         return;
@@ -428,7 +443,7 @@ void OscilloscopeScreen::drawStaticBackdrop(QPainter& painter, const QRectF& are
                          Qt::AlignLeft | Qt::AlignVCenter,
                          QString("CH%1 ").arg(channel + 1) +
                              engineeringText(voltsPerDivisionOf(shownSettings, channel),
-                                             unitOf(channelOf(shownSettings, channel)) + "/div"));
+                                             channelUnit(channel) + "/div"));
     }
     painter.setPen(mutedInkColor);
     painter.drawText(QRectF(area.left(), footerTop, area.width(), footerHeight), Qt::AlignRight | Qt::AlignVCenter,

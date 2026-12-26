@@ -67,9 +67,9 @@ QString formatPeak(const std::optional<calc::Spectrum>& spectrum, const QString&
            engineeringText(view.highestPeak->frequency, "Hz");
 }
 
-QString unitOf(const std::optional<contracts::ChannelSource>& source)
+QString unitOf(const contracts::Circuit& circuit, const contracts::OscilloscopeChannel& channel)
 {
-    return source && !source->pin ? "A" : "V";
+    return channelUnitOf(circuit, {.source = channel.source, .probeId = channel.probe_id});
 }
 
 QString formatResolution(double resolution)
@@ -567,8 +567,10 @@ void OscilloscopePanel::refreshSettings()
         spectrumOversampling->setCurrentIndex(
             spectrumOversampling->findData(static_cast<int>(settings->spectrum.oversampling)));
     }
-    channelUnits[0] = unitOf(settings->channel_1.source);
-    channelUnits[1] = unitOf(settings->channel_2.source);
+    const auto circuit = usedSession.circuit();
+    channelUnits[0] = unitOf(circuit, settings->channel_1);
+    channelUnits[1] = unitOf(circuit, settings->channel_2);
+    screen->setChannelUnits(channelUnits);
     updateSpectrumPlot(*settings);
     updateDynamicKnobSteps(*settings);
     screen->setSettings(*settings);
@@ -583,22 +585,26 @@ void OscilloscopePanel::refreshSources()
     setWindowTitle(title);
     titleBadge->setText(title);
     const auto settings = usedSession.oscilloscopeSettings(id);
-    const auto circuit = usedSession.circuit();
-    const auto nets = usedSession.nets();
-    const auto entries = instrumentSourceEntries(usedSession, SourceFilter::All);
+    constexpr std::array<std::string_view, 2> pinNames{"channel_1", "channel_2"};
     for (std::size_t index = 0; index < channels.size(); ++index) {
         auto& ch = channels[index];
-        const QSignalBlocker blocker(ch.source);
-        ch.options.clear();
-        ch.source->clear();
-        for (const auto& entry : entries) {
-            ch.source->addItem(entry.label);
-            ch.options.push_back(entry.source);
-        }
+        SourceSelection current{};
         if (settings) {
-            const auto& selected = index == 0 ? settings->channel_1.source : settings->channel_2.source;
-            ch.source->setCurrentIndex(findSourceIndex(entries, circuit, nets, selected));
+            const auto& selected = index == 0 ? settings->channel_1 : settings->channel_2;
+            current = {.source = selected.source, .probeId = selected.probe_id};
         }
+        const auto list = instrumentSourceList(usedSession, id, pinNames[index], SourceFilter::All, current);
+        const QSignalBlocker blocker(ch.source);
+        ch.legacyOptions.clear();
+        ch.probeOptions.clear();
+        ch.source->clear();
+        for (const auto& entry : list.entries) {
+            ch.source->addItem(entry.label);
+            ch.legacyOptions.push_back(entry.selection.source);
+            ch.probeOptions.push_back(entry.selection.probeId);
+        }
+        ch.disconnectedProbe = list.disconnectedProbe;
+        ch.source->setCurrentIndex(list.selectedIndex);
     }
 }
 
@@ -611,9 +617,11 @@ void OscilloscopePanel::refreshSpectra()
     if (!settings) {
         return;
     }
+    const auto circuit = usedSession.circuit();
     cachedSpectra = usedSession.oscilloscopeSpectra(id).value_or(session::ChannelSpectra{});
-    channelUnits[0] = unitOf(settings->channel_1.source);
-    channelUnits[1] = unitOf(settings->channel_2.source);
+    channelUnits[0] = unitOf(circuit, settings->channel_1);
+    channelUnits[1] = unitOf(circuit, settings->channel_2);
+    screen->setChannelUnits(channelUnits);
     const auto rate = lastEffectiveRate > 0.0 ? lastEffectiveRate : settings->sample_rate;
     updateSpectrumPlot(*settings);
     updateSpectrumPeaks();
@@ -710,7 +718,7 @@ void OscilloscopePanel::loadChannel(std::size_t index, const contracts::Oscillos
     const QSignalBlocker blockVolts(ch.voltsPerDivision);
     const QSignalBlocker blockPosition(ch.position);
     const QSignalBlocker blockBandwidth(ch.bandwidth);
-    ch.voltsPerDivision->setUnit(unitOf(channel.source));
+    ch.voltsPerDivision->setUnit(unitOf(usedSession.circuit(), channel));
     ch.voltsPerDivision->setValue(channel.volts_per_division);
     ch.position->setValue(channel.position);
     ch.bandwidth->setText(formatOptionalNumber(channel.bandwidth));
@@ -724,9 +732,14 @@ bool OscilloscopePanel::readChannel(std::size_t index, contracts::OscilloscopeCh
     channel.position = ch.position->value();
     channel.bandwidth = parseOptionalNumber(ch.bandwidth->text(), bwOk);
     const auto selected = ch.source->currentIndex();
-    channel.source = selected >= 0 && static_cast<std::size_t>(selected) < ch.options.size()
-                         ? ch.options[static_cast<std::size_t>(selected)]
-                         : std::nullopt;
+    if (selected >= 0 && static_cast<std::size_t>(selected) < ch.legacyOptions.size()) {
+        const auto pos = static_cast<std::size_t>(selected);
+        channel.source = ch.legacyOptions[pos];
+        channel.probe_id = ch.probeOptions[pos];
+    } else {
+        channel.source.reset();
+        channel.probe_id.reset();
+    }
     return bwOk;
 }
 
@@ -756,7 +769,7 @@ bool OscilloscopePanel::readAllSettings(contracts::OscilloscopeSettings& setting
 void OscilloscopePanel::updateDynamicKnobSteps(const contracts::OscilloscopeSettings& settings)
 {
     const auto& trigCh = settings.trigger.channel == 2 ? settings.channel_2 : settings.channel_1;
-    triggerLevel->setUnit(unitOf(trigCh.source));
+    triggerLevel->setUnit(unitOf(usedSession.circuit(), trigCh));
     triggerLevel->setStep(std::max(1e-6, trigCh.volts_per_division * 0.1));
     delayKnob->setStep(std::max(1e-9, settings.seconds_per_division * 0.1));
 }
@@ -765,6 +778,11 @@ void OscilloscopePanel::updateNotices(const contracts::OscilloscopeSettings& set
                                       const instruments::OscilloscopeView& view)
 {
     QStringList notices;
+    for (std::size_t index = 0; index < channels.size(); ++index) {
+        if (channels[index].disconnectedProbe) {
+            notices.append(QString("CH%1: %2 not connected").arg(index + 1).arg(*channels[index].disconnectedProbe));
+        }
+    }
     if (view.isIncomplete) {
         notices.append("Incomplete view");
     }

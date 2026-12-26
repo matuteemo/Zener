@@ -17,6 +17,7 @@
 #include <QDockWidget>
 #include <QHBoxLayout>
 #include <QIcon>
+#include <QInputDialog>
 #include <QLabel>
 #include <QPixmap>
 #include <QSettings>
@@ -61,7 +62,10 @@ constexpr auto gestures = "Click: place, draw a wire, or select a component or a
                           "Space: open or close the selected switches\n"
                           "Hold a push button, or Space: keep it closed\n"
                           "Drag a potentiometer during a run: move its wiper\n"
-                          "Arrows: move the wiper of the selected potentiometers";
+                          "Arrows: move the wiper of the selected potentiometers\n\n"
+                          "Voltage / current probe buttons: place a probe on a wire or a two-pin component pin (also during a run)\n"
+                          "Drag a probe: move it (also during a run)\n"
+                          "Double click on a probe: edit its label";
 
 bool isActive(SimulationState state)
 {
@@ -112,6 +116,7 @@ MainWindow::MainWindow(session::ISession& session, QWidget* parent)
     addStatusLabels();
     connect(canvas, &SchematicCanvas::commandReady, this, &MainWindow::execute);
     connect(canvas, &SchematicCanvas::editRequested, this, &MainWindow::edit);
+    connect(canvas, &SchematicCanvas::placementRejected, this, &MainWindow::reportError);
     subscription = usedSession.subscribe([this](const session::Event& event) {
         if (event == session::Event::CircuitChanged) {
             showCircuit();
@@ -219,6 +224,15 @@ void MainWindow::addHeaderToolBar()
                                   [this] { execute(contracts::StopSimulation{}); });
     stopAction->setToolTip("Stop");
     tools->addSeparator();
+    auto* voltageProbeAction = tools->addAction(toolbarIcon(ToolbarIcon::VoltageProbe), "Voltage probe", this, [this] {
+        canvas->startProbePlacement(SchematicCanvas::ProbeKind::Voltage);
+    });
+    voltageProbeAction->setToolTip("Voltage probe");
+    auto* currentProbeAction = tools->addAction(toolbarIcon(ToolbarIcon::CurrentProbe), "Current probe", this, [this] {
+        canvas->startProbePlacement(SchematicCanvas::ProbeKind::Current);
+    });
+    currentProbeAction->setToolTip("Current probe");
+    tools->addSeparator();
     auto* clearAction = tools->addAction(toolbarIcon(ToolbarIcon::Clear), "Clear", this, &MainWindow::clear);
     clearAction->setToolTip("Clear");
     editingActions.append(clearAction);
@@ -297,6 +311,9 @@ void MainWindow::clear()
     contracts::DeleteElements deletion;
     std::ranges::transform(circuit.components, std::back_inserter(deletion.element_ids), &contracts::Component::id);
     std::ranges::transform(circuit.wires, std::back_inserter(deletion.element_ids), &contracts::Wire::id);
+    if (circuit.probes) {
+        std::ranges::transform(*circuit.probes, std::back_inserter(deletion.element_ids), &contracts::Probe::id);
+    }
     if (!deletion.element_ids.empty()) {
         execute(deletion);
     }
@@ -304,6 +321,22 @@ void MainWindow::clear()
 
 void MainWindow::edit(const std::string& componentId)
 {
+    if (const auto circuit = usedSession.circuit(); circuit.probes) {
+        if (const auto probe = std::ranges::find(*circuit.probes, componentId, &contracts::Probe::id);
+            probe != circuit.probes->end()) {
+            QInputDialog dialog(this);
+            dialog.setWindowTitle("Probe label");
+            dialog.setLabelText("Label for " + QString::fromStdString(probe->reference) + " (empty for default):");
+            dialog.setTextValue(QString::fromStdString(probe->label.value_or("")));
+            if (dialog.exec() == QDialog::Accepted) {
+                const auto nextLabel = dialog.textValue().toStdString();
+                if (nextLabel != probe->label.value_or("")) {
+                    execute(contracts::SetProbeLabel{.probe_id = probe->id, .label = nextLabel});
+                }
+            }
+            return;
+        }
+    }
     if (usedSession.oscilloscopeSettings(componentId)) {
         auto& panel = oscilloscopePanels[componentId];
         if (!panel) {
@@ -343,7 +376,15 @@ void MainWindow::edit(const std::string& componentId)
 
 void MainWindow::showCircuit()
 {
-    canvas->setCircuit(usedSession.circuit(), usedSession.nets());
+    const auto circuit = usedSession.circuit();
+    std::set<std::string> measurable;
+    for (const auto& component : circuit.components) {
+        if (usedSession.samples(session::ComponentCurrent{component.id})) {
+            measurable.insert(component.id);
+        }
+    }
+    canvas->setCurrentMeasurableComponents(std::move(measurable));
+    canvas->setCircuit(circuit, usedSession.nets());
     showChoices();
     syncInstrumentPanels();
     showOverloads();
@@ -451,7 +492,8 @@ void MainWindow::syncInstrumentPanels()
             entry.second->close();
             return true;
         }
-        entry.second->refreshSources();
+        entry.second->refreshSettings();
+        entry.second->refreshSpectra();
         return false;
     });
     std::erase_if(multimeterPanels, [&](const auto& entry) {
@@ -462,7 +504,7 @@ void MainWindow::syncInstrumentPanels()
             entry.second->close();
             return true;
         }
-        entry.second->refreshSources();
+        entry.second->refreshSettings();
         return false;
     });
 }

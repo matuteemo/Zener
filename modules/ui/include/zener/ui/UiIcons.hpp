@@ -11,6 +11,8 @@ enum class ToolbarIcon {
     Play,
     Pause,
     Stop,
+    VoltageProbe,
+    CurrentProbe,
     Clear,
     Help,
 };

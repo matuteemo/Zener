@@ -31,19 +31,19 @@
 
 ## 5. Canvas and window (`@antigravity`)
 
-- [ ] 5.1 Write the tests of the probe controls, placement, selection, movement, display, label and the window during a run; verify that they build and fail under `debug`
-- [ ] 5.2 Stop until `@developer` approves the tests of 5.1, and record it in the card
-- [ ] 5.3 Implement them and add the probes to the help text; verify that `debug` passes and that `@claude` finds no violation of the module boundaries
+- [x] 5.1 Write the tests of the probe controls, placement, selection, movement, display, label and the window during a run; verify that they build and fail under `debug`
+- [x] 5.2 Stop until `@developer` approves the tests of 5.1, and record it in the card
+- [x] 5.3 Implement them and add the probes to the help text; verify that `debug` passes and that `@claude` finds no violation of the module boundaries
 
 ## 6. Instrument panels (`@antigravity`)
 
-- [ ] 6.1 Write the tests of the source list and change the approved ones that `proposal.md` lists; verify that they build and that the new and changed ones fail under `debug`
-- [ ] 6.2 Stop until `@developer` approves the tests of 6.1, each changed value included, and record it in the card
-- [ ] 6.3 Implement the list; verify that `debug` passes and that the main graph keeps its complete list
+- [x] 6.1 Write the tests of the source list and change the approved ones that `proposal.md` lists; verify that they build and that the new and changed ones fail under `debug`
+- [x] 6.2 Stop until `@developer` approves the tests of 6.1, each changed value included, and record it in the card
+- [x] 6.3 Implement the list; verify that `debug` passes and that the main graph keeps its complete list
 
 ## 7. Integration
 
-- [ ] 7.1 Run the presets `debug`, `release`, `headless`, `asan` and `tsan`, and in `zener` read an RC circuit with one probe of each kind, move both during the run and check the oscilloscope and the multimeter; record the results in the card
+- [x] 7.1 Run the presets `debug`, `release`, `headless`, `asan` and `tsan`, and in `zener` read an RC circuit with one probe of each kind, move both during the run and check the oscilloscope and the multimeter; record the results in the card
 - [ ] 7.2 Open the pull request to `develop` and leave the audit note in `docs/sync/`; verify that the note links the pull request
 
 ## Workflow follow-up

@@ -1,6 +1,7 @@
 #include "HitTest.hpp"
 
 #include "Grid.hpp"
+#include "Probes.hpp"
 #include "Symbols.hpp"
 
 #include <QPolygonF>
@@ -83,6 +84,13 @@ std::set<std::string> elementsInside(const QRectF& box, const Circuit& circuit)
     for (const auto& wire : circuit.wires) {
         if (std::ranges::all_of(wire.points, [&box](Point point) { return box.contains(toScene(point)); })) {
             found.insert(wire.id);
+        }
+    }
+    if (circuit.probes) {
+        for (const auto& probe : *circuit.probes) {
+            if (const auto anchor = probeAnchor(probe, circuit); anchor && box.contains(toScene(*anchor))) {
+                found.insert(probe.id);
+            }
         }
     }
     return found;
