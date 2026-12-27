@@ -63,11 +63,11 @@ The main window SHALL drive every circuit edit, clear action, switch toggle and 
 - **THEN** the application reports a readable error naming the failure instead of failing silently
 
 ### Requirement: Component library panel
-The window SHALL offer all twenty-five shipped components in a dockable library panel docked on the left by default, grouped under *Sources*, *Passives*, *Switches*, *Semiconductors* and *Instruments* with distinct symbol icons and names. The panel SHALL be closable, movable, floatable and toggleable from the header. Clicking an entry SHALL start placement, and all entries SHALL be disabled while simulating.
+The window SHALL offer all twenty-seven shipped components in a dockable library panel docked on the left by default, grouped under *Sources*, *Passives*, *Switches*, *Semiconductors* and *Instruments* with distinct symbol icons and names. The panel SHALL be closable, movable, floatable and toggleable from the header. Clicking an entry SHALL start placement, and all entries SHALL be disabled while simulating.
 
 #### Scenario: Every component offered
 - **WHEN** the window opens with the default layout
-- **THEN** the component library panel is visible on the left side and contains all twenty-five shipped components across the five categories, each with a non-empty icon matching its canvas symbol
+- **THEN** the component library panel is visible on the left side and contains all twenty-seven shipped components across the five categories, each with a non-empty icon matching its canvas symbol
 
 #### Scenario: Close and reopen from header toggle
 - **WHEN** the user closes the component library panel and triggers the library toggle control
