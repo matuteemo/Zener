@@ -64,8 +64,15 @@ struct Overload {
     bool operator==(const Overload&) const = default;
 };
 
+struct ProjectView {
+    bool canUndo{};
+    bool canRedo{};
+
+    bool operator==(const ProjectView&) const = default;
+};
+
 enum class Event { CircuitChanged, SimulationStateChanged, SwitchChanged, WiperMoved, InstrumentChanged, SpectrumReady,
-                   OverloadsChanged };
+                   OverloadsChanged, ProjectChanged };
 
 using ChannelSpectra = std::array<std::optional<calc::Spectrum>, instruments::oscilloscopeChannels>;
 
@@ -82,6 +89,7 @@ public:
     virtual contracts::CircuitNets nets() const = 0;
     virtual SimulationView simulation() const = 0;
     virtual std::vector<Overload> overloads() const = 0;
+    virtual ProjectView project() const = 0;
     virtual std::optional<std::vector<Sample>> samples(const Signal& signal) const = 0;
 
     virtual std::optional<contracts::OscilloscopeSettings> oscilloscopeSettings(const std::string& id) const = 0;

@@ -213,16 +213,6 @@ void Session::Content::apply(const contracts::SetProbeLabel& command)
     change("invalid_probe", [&] { schematic.change(command); });
 }
 
-void Session::Content::apply(const contracts::Undo&)
-{
-    rejectUnavailable("undo");
-}
-
-void Session::Content::apply(const contracts::Redo&)
-{
-    rejectUnavailable("redo");
-}
-
 void Session::Content::apply(const contracts::NewProject&)
 {
     rejectUnavailable("new_project");
@@ -244,6 +234,7 @@ void Session::Content::configure(const Configuration& command, const Settings& c
     if (command.settings == currentSettings) {
         return;
     }
+    auto before = currentState();
     try {
         instruments::validate(command.settings);
         schematic.configure(command);
@@ -252,8 +243,10 @@ void Session::Content::configure(const Configuration& command, const Settings& c
     } catch (const schematic::InvalidCircuit& error) {
         throw Rejection{"invalid_setting", error.what()};
     }
+    const auto& component = requireComponent(command.component_id);
+    history.addSettings(std::move(before), component.id);
     if (isActive(simulator.state())) {
-        bench.configure(schematic.circuit(), requireComponent(command.component_id));
+        bench.configure(schematic.circuit(), component);
     }
     publish(Event::InstrumentChanged);
 }
@@ -396,7 +389,7 @@ void Session::Content::edit(const std::string& code, const std::function<void()>
 
 void Session::Content::change(const std::string& code, const std::function<void()>& edition)
 {
-    const auto before = schematic.circuit();
+    auto before = currentState();
     try {
         edition();
     } catch (const schematic::UnknownElement& error) {
@@ -404,7 +397,8 @@ void Session::Content::change(const std::string& code, const std::function<void(
     } catch (const schematic::InvalidCircuit& error) {
         throw Rejection{code, error.what()};
     }
-    if (schematic.circuit() != before) {
+    if (schematic.circuit() != before.circuit) {
+        history.addChange(std::move(before));
         forgetDeletedComponents();
         if (isActive(simulator.state())) {
             bench.observe(schematic.circuit());

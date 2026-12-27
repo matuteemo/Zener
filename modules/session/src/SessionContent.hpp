@@ -1,5 +1,6 @@
 #pragma once
 
+#include "History.hpp"
 #include "InstrumentBench.hpp"
 
 #include <zener/schematic/Schematic.hpp>
@@ -50,9 +51,11 @@ struct Session::Content {
     void apply(const contracts::SaveProject& command);
 
     void publishStateChange();
+    void publishProjectChange();
     void advanceInstruments();
     void collectOverloads();
     std::vector<Overload> overloads() const;
+    ProjectView project() const;
     const contracts::Component* findComponent(const std::string& id) const;
     std::optional<std::vector<Sample>> samplesOf(const NetVoltage& voltage) const;
     std::optional<std::vector<Sample>> samplesOf(const ComponentCurrent& current) const;
@@ -69,6 +72,8 @@ struct Session::Content {
     std::vector<std::weak_ptr<const Listener>> listeners{};
 
 private:
+    History history{};
+    ProjectView publishedProject{};
     std::vector<contracts::WatchedLimit> limits{};
     std::map<std::size_t, contracts::LimitExcess> excesses{};
 
@@ -83,6 +88,8 @@ private:
     void edit(const std::string& code, const std::function<void()>& edition);
     void change(const std::string& code, const std::function<void()>& edition);
     void requireInactive() const;
+    CircuitState currentState() const;
+    void restore(const CircuitState& target);
     std::vector<std::string> compile() const;
     const contracts::Component& requireComponent(const std::string& id) const;
     const contracts::Component& requireSwitch(const std::string& id) const;

@@ -51,6 +51,7 @@ public:
     MOCK_METHOD(contracts::CircuitNets, nets, (), (const, override));
     MOCK_METHOD(session::SimulationView, simulation, (), (const, override));
     MOCK_METHOD(std::vector<session::Overload>, overloads, (), (const, override));
+    MOCK_METHOD(session::ProjectView, project, (), (const, override));
     MOCK_METHOD(std::optional<std::vector<session::Sample>>, samples, (const session::Signal&), (const, override));
     MOCK_METHOD(std::optional<contracts::OscilloscopeSettings>, oscilloscopeSettings, (const std::string&),
                 (const, override));

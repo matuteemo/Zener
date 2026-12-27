@@ -21,6 +21,7 @@ public:
     contracts::CircuitNets nets() const override;
     SimulationView simulation() const override;
     std::vector<Overload> overloads() const override;
+    ProjectView project() const override;
     std::optional<std::vector<Sample>> samples(const Signal& signal) const override;
 
     std::optional<contracts::OscilloscopeSettings> oscilloscopeSettings(const std::string& id) const override;

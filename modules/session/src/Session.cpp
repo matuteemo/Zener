@@ -24,6 +24,7 @@ CommandResult Session::execute(const contracts::Command& command)
         return {.code = rejection.code, .message = rejection.message};
     }
     content->publishStateChange();
+    content->publishProjectChange();
     return {};
 }
 
@@ -69,6 +70,11 @@ SimulationView Session::simulation() const
 std::vector<Overload> Session::overloads() const
 {
     return content->overloads();
+}
+
+ProjectView Session::project() const
+{
+    return content->project();
 }
 
 std::optional<std::vector<Sample>> Session::samples(const Signal& signal) const

@@ -16,9 +16,9 @@ Groups 1 to 4 belong to `@claude`. Group 5 belongs to `@antigravity` and is requ
 
 ## 3. History (`session`)
 
-- [ ] 3.1 Write the tests of `session/history`, with the query `project()` and its event declared, and see them fail in `headless`
-- [ ] 3.2 Stop until `@developer` approves the tests of 3.1
-- [ ] 3.3 Keep the steps, execute `undo` and `redo`, merge the settings of an instrument and restore the positions, and verify that all the tests of `session` pass
+- [x] 3.1 Write the tests of `session/history`, with the query `project()` and its event declared, and see them fail in `headless`
+- [x] 3.2 Stop until `@developer` approves the tests of 3.1
+- [x] 3.3 Keep the steps, execute `undo` and `redo`, merge the settings of an instrument and restore the positions, and verify that all the tests of `session` pass
 
 ## 4. Project files (`contracts`, `session`)
 
