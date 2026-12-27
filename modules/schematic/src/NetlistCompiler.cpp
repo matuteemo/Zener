@@ -31,9 +31,13 @@ bool isGround(const Component& component)
     return component.library_id == "ground";
 }
 
-void requireSomethingToSimulate(const contracts::Circuit& circuit)
+void requireSomethingToSimulate(const contracts::Circuit& circuit, const contracts::IComponentResolver& resolver)
 {
-    if (std::ranges::none_of(circuit.components, isGround)) {
+    const auto providesGround = [&](const Component& component) {
+        const auto descriptor = resolver.resolve(component.library_id);
+        return isGround(component) || (descriptor && descriptor->provides_ground.value_or(false));
+    };
+    if (std::ranges::none_of(circuit.components, providesGround)) {
         throw InvalidCircuit("the circuit has no ground");
     }
     if (std::ranges::all_of(circuit.components, isGround)) {
@@ -222,7 +226,7 @@ std::set<std::size_t> findGroundedNets(const contracts::Circuit& circuit, const 
 std::vector<std::string> compileNetlist(const contracts::Circuit& circuit,
                                         const contracts::IComponentResolver& resolver, double maximumStep)
 {
-    requireSomethingToSimulate(circuit);
+    requireSomethingToSimulate(circuit, resolver);
     const auto components = connectInReferenceOrder(circuit);
     requireConnectedPins(components, resolver);
     const auto nodes = nodesOf(components, resolver);

@@ -231,8 +231,11 @@ private:
                                           .parameters = std::move(parameters),
                                           .pins = std::move(pins)});
         }
-        circuit.components.push_back(
-            {.library_id = "ground", .reference = "GND1", .pins = {{.name = "gnd", .position = {}}}});
+        const auto reachesTheGround = [](const Part& part) { return std::ranges::count(part.nodes, Node{0}) > 0; };
+        if (std::ranges::any_of(parts, reachesTheGround)) {
+            circuit.components.push_back(
+                {.library_id = "ground", .reference = "GND1", .pins = {{.name = "gnd", .position = {}}}});
+        }
         return circuit;
     }
 

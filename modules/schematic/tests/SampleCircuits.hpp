@@ -95,6 +95,12 @@ private:
           .model = {"R{ref} {pin.input} {pin.reference} 10meg"},
           .open_pins = {{"input"}},
           .grounded_pins = {{"reference"}}}},
+        {"supply",
+         {.id = "supply",
+          .pins = {{.name = "output", .position = {}}},
+          .parameters = {{"voltage", 5.0}},
+          .model = {"V{ref} {pin.output} 0 {param.voltage}"},
+          .provides_ground = true}},
         {"ground",
          {.id = "ground", .pins = {{.name = "gnd", .position = {}}}, .parameters = {}, .model = {}}}};
 };

@@ -9,7 +9,7 @@ target_compile_definitions(RealComponentTests PRIVATE
 
 zener_add_gtest(ComponentCircuitTests
     SOURCES InstrumentCircuitTests.cpp InstrumentationAmplifierTests.cpp OpAmpTests.cpp PassiveCircuitTests.cpp
-            SemiconductorTests.cpp
+            SemiconductorTests.cpp SupplyCircuitTests.cpp
     LABELS ngspice
     LIBRARIES library schematic sim)
 add_dependencies(ComponentCircuitTests zener-spice-worker)

@@ -28,6 +28,7 @@ struct Symbol {
     std::vector<Lead> leads;
     QRectF body;
     void (*drawBody)(QPainter& painter, const SymbolState& state);
+    bool uprightBody{};
 };
 
 const Symbol& symbolOf(std::string_view libraryId);

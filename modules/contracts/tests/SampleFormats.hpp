@@ -189,6 +189,7 @@ inline ComponentDescriptor descriptorWithEveryField()
     descriptor.light = Light{.source = "V{ref}_sense", .nominal_current = 0.02};
     descriptor.open_pins = {{"1"}};
     descriptor.grounded_pins = {{"2"}};
+    descriptor.provides_ground = true;
     descriptor.instrument = Instrument{.kind = "multimeter",
                                        .voltages = {"{ref}_v"},
                                        .currents = {"V{ref}_shunt", "V{ref}_test"},
