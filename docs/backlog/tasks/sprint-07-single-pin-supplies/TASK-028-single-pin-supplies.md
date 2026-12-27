@@ -1,0 +1,48 @@
+---
+id: TASK-028
+title: "Add DC and AC supplies with a single pin"
+phase: mvp
+sprint: sprint-07-single-pin-supplies
+module: schematic
+owner: claude
+auditor: antigravity
+status: in-progress
+updated: 2026-12-26
+signed_by: "@claude"
+depends_on: []
+openspec: add-single-pin-supplies
+created: 2026-12-26
+---
+
+# TASK-028 — Add DC and AC supplies with a single pin
+
+## Goal
+The user feeds an exact point of the circuit with one pin, and sets the polarity as a value.
+
+## Scope
+* **In scope:** the OpenSpec change `add-single-pin-supplies`. Group 3 belongs to `antigravity`.
+* **Out of scope:** what its `proposal.md` leaves out.
+
+## Target Files
+* `specs/schemas/component.json`
+* `assets/library/{dc_supply,ac_supply}.json`
+* `modules/{contracts,library,schematic,ui}/`
+
+## Test First
+* Test files: those of tasks 1.1, 2.1 and 3.1 of the change
+* Verification command: `cmake --preset headless && cmake --build --preset headless && ctest --preset headless --output-on-failure`
+
+## Acceptance Criteria
+* [ ] Every scenario of the change has a test that passes
+* [ ] The five presets pass
+* [ ] In the window of `zener`, the band-pass filter fed with the supplies has the same gain at 100 Hz as with two-pin sources, within 1 %
+
+## Audit Checklist
+* [ ] Respects `docs/Proposal.md` phase scope and module dependency graph
+* [ ] Core modules remain Qt-free and encapsulated (`AGENTS.md` §3)
+* [ ] Tests written first and untouched to force a pass (`AGENTS.md` §4), with the exceptions that `@developer` approves in the log
+* [ ] Zero code comments (`AGENTS.md` §4)
+
+## Status Log
+* 2026-12-26 | todo | @claude — `@developer` approved the change in chat with the four points of its proposal. The order to start is pending
+* 2026-12-26 | in-progress | @claude — `@developer` ordered to commit the proposal and start with the tests of task 1.1
