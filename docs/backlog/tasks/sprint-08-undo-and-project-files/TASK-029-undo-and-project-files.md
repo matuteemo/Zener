@@ -1,0 +1,47 @@
+---
+id: TASK-029
+title: "Undo, redo and project files"
+phase: mvp
+sprint: sprint-08-undo-and-project-files
+module: session
+owner: claude
+auditor: antigravity
+status: in-progress
+updated: 2026-12-27
+signed_by: "@claude"
+depends_on: []
+openspec: add-undo-and-project-files
+created: 2026-12-27
+---
+
+# TASK-029 — Undo, redo and project files
+
+## Goal
+The user reverts any change of the circuit, and starts, opens and saves projects without losing work.
+
+## Scope
+* **In scope:** the OpenSpec change `add-undo-and-project-files`. Group 5 belongs to `antigravity`.
+* **Out of scope:** what its `proposal.md` leaves out.
+
+## Target Files
+* `specs/schemas/{commands,project}.json`
+* `modules/{contracts,schematic,session,ui}/`
+* `apps/zener/`
+
+## Test First
+* Test files: those of tasks 1.1, 2.1, 3.1, 4.1 and 5.1 of the change
+* Verification command: `cmake --preset headless && cmake --build --preset headless && ctest --preset headless --output-on-failure`
+
+## Acceptance Criteria
+* [ ] Every critical scenario of the change has a test that passes
+* [ ] The five presets pass
+* [ ] In the window of `zener`, a saved project opens with the same circuit, and files changed outside are not overwritten without asking
+
+## Audit Checklist
+* [ ] Respects `docs/Proposal.md` phase scope and module dependency graph
+* [ ] Core modules remain Qt-free and encapsulated (`AGENTS.md` §3)
+* [ ] Tests written first and untouched to force a pass (`AGENTS.md` §4), with the exceptions that `@developer` approves in the log
+* [ ] Zero code comments (`AGENTS.md` §4)
+
+## Status Log
+* 2026-12-27 | in-progress | @claude — `@developer` approved the change in chat with the eight points of its proposal, and ordered to commit it and start with the tests
