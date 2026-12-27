@@ -48,6 +48,10 @@
       "type": "array",
       "items": { "type": "string" }
     },
+    "provides_ground": {
+      "description": "Whether its model joins the circuit to the ground, so that no ground component is needed.",
+      "type": "boolean"
+    },
     "instrument": { "$ref": "#/definitions/Instrument" },
     "part": { "$ref": "#/definitions/Part" },
     "limits": {

@@ -7,7 +7,7 @@ module: schematic
 owner: claude
 auditor: antigravity
 status: in-progress
-updated: 2026-12-26
+updated: 2026-12-27
 signed_by: "@claude"
 depends_on: []
 openspec: add-single-pin-supplies
@@ -46,3 +46,5 @@ The user feeds an exact point of the circuit with one pin, and sets the polarity
 ## Status Log
 * 2026-12-26 | todo | @claude — `@developer` approved the change in chat with the four points of its proposal. The order to start is pending
 * 2026-12-26 | in-progress | @claude — `@developer` ordered to commit the proposal and start with the tests of task 1.1
+* 2026-12-26 | in-progress | @claude — tests of task 1.1 written, waiting for `@developer`. Under `headless`, the 2 cases of the new ground rule fail. The other 1333 pass, 14 optional measurements included. Among them are 2 new ones that passed from the start: a descriptor without the field, whose code is generated from the schema, and the amplifier that is not a ground, which protects a behavior that must stay
+* 2026-12-27 | in-progress | @claude — `@developer` approved the tests of task 1.1 in chat. Task 1.3 is implemented without changing any test, and the 1321 tests of `headless` pass (the 14 optional measurements were not repeated)

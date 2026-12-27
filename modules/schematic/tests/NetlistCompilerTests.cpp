@@ -163,6 +163,41 @@ TEST_F(NetlistCompilerTests, EmptyCircuitFailsMentioningTheGround)
     EXPECT_THAT(message, HasSubstr("ground"));
 }
 
+TEST_F(NetlistCompilerTests, SuppliesWithTheirOwnGroundNeedNoGroundComponent)
+{
+    auto negative = placement(3, "V2", "supply", {.x = pinOffset, .y = 0});
+    negative.parameters = {{"voltage", -12.0}};
+    schematic.place(placement(1, "V1", "supply", {.x = -pinOffset, .y = 0}));
+    schematic.place(placement(2, "R1", "resistor"));
+    schematic.place(negative);
+
+    const auto netlist = compile();
+
+    EXPECT_THAT(netlist, Contains("RR1 1 2 1000"));
+    EXPECT_THAT(netlist, Contains("VV1 1 0 5"));
+    EXPECT_THAT(netlist, Contains("VV2 2 0 -12"));
+}
+
+TEST_F(NetlistCompilerTests, UnconnectedSupplyFailsNamingItsPin)
+{
+    schematic.place(placement(1, "V1", "supply"));
+
+    const auto message = compilationError();
+
+    EXPECT_THAT(message, HasSubstr("V1"));
+    EXPECT_THAT(message, HasSubstr("'output'"));
+}
+
+TEST_F(NetlistCompilerTests, AmplifierModelThatUsesNodeZeroIsNotAGround)
+{
+    schematic.place(placement(1, "V1", "source"));
+    placeLoad(placement(2, "U1", "amplifier"));
+
+    const auto message = compilationError();
+
+    EXPECT_THAT(message, HasSubstr("ground"));
+}
+
 TEST_F(NetlistCompilerTests, CircuitOfOnlyGroundsHasNothingToSimulate)
 {
     schematic.place(placement(1, "GND1", "ground"));

@@ -4,9 +4,9 @@ Groups 1 and 2 belong to `@claude`. Group 3 belongs to `@antigravity` and is req
 
 ## 1. Ground in the descriptor (`contracts`, `schematic`)
 
-- [ ] 1.1 Write the tests of the field `provides_ground` and of the modified ground rule, with the field in `specs/schemas/component.json`, and see the ones of the rule fail in `headless`
-- [ ] 1.2 Stop until `@developer` approves the tests of 1.1
-- [ ] 1.3 Accept in the netlist compiler a circuit with a component that provides the ground, and verify that all the tests of `contracts` and `schematic` pass
+- [x] 1.1 Write the tests of the field `provides_ground` and of the modified ground rule, with the field in `specs/schemas/component.json`, and see the ones of the rule fail in `headless`
+- [x] 1.2 Stop until `@developer` approves the tests of 1.1
+- [x] 1.3 Accept in the netlist compiler a circuit with a component that provides the ground, and verify that all the tests of `contracts` and `schematic` pass
 
 ## 2. Supplies (`library`)
 
