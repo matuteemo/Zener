@@ -20,6 +20,7 @@ public:
     void change(const contracts::SetProbeLabel& edition);
     void configure(const contracts::ConfigureOscilloscope& configuration);
     void configure(const contracts::ConfigureMultimeter& configuration);
+    void restore(const contracts::Circuit& saved);
 
     const contracts::Circuit& circuit() const;
 

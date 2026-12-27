@@ -10,9 +10,9 @@ Groups 1 to 4 belong to `@claude`. Group 5 belongs to `@antigravity` and is requ
 
 ## 2. Rebuilt circuit (`schematic`)
 
-- [ ] 2.1 Write the tests of the circuit rebuilt from its saved form and of the components that no longer match, and see them fail in `headless`
-- [ ] 2.2 Stop until `@developer` approves the tests of 2.1
-- [ ] 2.3 Rebuild a circuit by replaying its elements, and verify that all the tests of `schematic` pass
+- [x] 2.1 Write the tests of the circuit rebuilt from its saved form and of the components that no longer match, and see them fail in `headless`
+- [x] 2.2 Stop until `@developer` approves the tests of 2.1, the one of the default values included
+- [x] 2.3 Rebuild a circuit by replaying its elements, and verify that all the tests of `schematic` pass
 
 ## 3. History (`session`)
 

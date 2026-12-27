@@ -44,7 +44,7 @@ After a restore, a component that was already there keeps its current position, 
 `modified` compares the circuit and the positions with those last saved. A counter would be wrong after undoing to the saved state or merging settings.
 
 ### D5. A loaded circuit is replayed
-`schematic` rebuilds a saved circuit in an empty `Schematic` with the operations that already exist: place, add, change the text, label and configure. Every rule applies without a second validator. The result has to be equal to the saved one, which also detects a component whose pins changed in the library.
+`schematic` rebuilds a saved circuit in an empty `Schematic` with the operations that already exist: place, add, change the text, label and configure. Every rule applies without a second validator. The result has to be equal to the saved one, except for the parameters that the saved one does not have, which take their default value. This also detects a component whose pins changed in the library.
 
 The session checks the settings of the instruments with the functions of `configure_oscilloscope` and `configure_multimeter`, on the rebuilt circuit. Only when everything passes does it replace its own content. `new_project` uses the same replacement with an empty circuit and no lock.
 
