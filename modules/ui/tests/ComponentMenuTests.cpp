@@ -147,7 +147,8 @@ TEST_F(ComponentLibraryPanelTests, PanelListsAllCategoriesAndShippedComponents)
         }
     }
 
-    EXPECT_THAT(offered["Sources"], UnorderedElementsAre("dc_source", "ac_source", "pulse_source", "ground"));
+    EXPECT_THAT(offered["Sources"],
+                UnorderedElementsAre("dc_source", "ac_source", "pulse_source", "dc_supply", "ac_supply", "ground"));
     EXPECT_THAT(offered["Passives"], UnorderedElementsAre("resistor", "capacitor", "inductor", "potentiometer"));
     EXPECT_THAT(offered["Switches"], UnorderedElementsAre("switch", "push_button"));
     EXPECT_THAT(offered["Semiconductors"],
@@ -159,7 +160,7 @@ TEST_F(ComponentLibraryPanelTests, PanelListsAllCategoriesAndShippedComponents)
 TEST_F(ComponentLibraryPanelTests, ComponentIconsAreDistinctAndMatchSymbolIcons)
 {
     const auto items = allComponentItems();
-    ASSERT_EQ(items.size(), 25U);
+    ASSERT_EQ(items.size(), 27U);
 
     std::vector<QImage> rendered;
     for (auto* item : items) {
@@ -240,7 +241,7 @@ TEST_F(ComponentLibraryPanelTests, ClearingSearchRestoresEveryCategoryAndCompone
         EXPECT_FALSE(tree->topLevelItem(top)->isHidden());
     }
     const auto items = allComponentItems();
-    ASSERT_EQ(items.size(), 25U);
+    ASSERT_EQ(items.size(), 27U);
     for (auto* item : items) {
         EXPECT_FALSE(item->isHidden()) << item->text(0).toStdString();
     }
@@ -252,7 +253,7 @@ class ComponentLibraryStateTests : public ComponentLibraryPanelTests,
 TEST_P(ComponentLibraryStateTests, ActiveSimulationDisablesEveryComponent)
 {
     const auto items = allComponentItems();
-    ASSERT_EQ(items.size(), 25U);
+    ASSERT_EQ(items.size(), 27U);
 
     session.changeTo(GetParam());
 

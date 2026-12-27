@@ -1,5 +1,6 @@
 #include "CircuitPainter.hpp"
 
+#include "EngineeringText.hpp"
 #include "Grid.hpp"
 #include "HitTest.hpp"
 #include "NetColors.hpp"
@@ -38,6 +39,42 @@ constexpr double zoomOfSparseGrid = 0.5;
 constexpr int pitchesOfSparseGrid = 5;
 constexpr double symbolWidth = 2;
 constexpr double junctionRadius = 5;
+constexpr double supplyValueGap = 6;
+
+double parameterOrZero(const contracts::Component& component, const std::string& name)
+{
+    const auto found = component.parameters.find(name);
+    return found == component.parameters.end() ? 0.0 : found->second;
+}
+
+QString supplyValueText(const contracts::Component& component)
+{
+    if (component.library_id == "dc_supply") {
+        const auto text = engineeringText(parameterOrZero(component, "voltage"), "V");
+        return text == "0 V" || text.startsWith('-') ? text : "+" + text;
+    }
+    if (component.library_id == "ac_supply") {
+        return engineeringText(parameterOrZero(component, "amplitude"), "V") + " " +
+               engineeringText(parameterOrZero(component, "frequency"), "Hz");
+    }
+    return {};
+}
+
+QRectF supplyValueArea(const contracts::Component& component, const QString& text, const QFontMetricsF& metrics)
+{
+    const QSizeF size(metrics.horizontalAdvance(text), metrics.height());
+    const auto body = turnedBody(symbolOf(component.library_id), component.rotation);
+    const auto angle = ((component.rotation % 360) + 360) % 360;
+    QPointF offset(0, body.top() - supplyValueGap - size.height() / 2);
+    if (angle == 180) {
+        offset = {0, body.bottom() + supplyValueGap + size.height() / 2};
+    } else if (angle == 270) {
+        offset = {body.left() - supplyValueGap - size.width() / 2, 0};
+    }
+    QRectF area(QPointF(0, 0), size);
+    area.moveCenter(toScene(component.position) + offset);
+    return area;
+}
 
 QPen penOf(const QColor& color, double width)
 {
@@ -241,8 +278,12 @@ void CircuitPainter::drawComponent(const contracts::Component& component, const 
     painter.setPen(penOf(symbolColor, symbolWidth));
     painter.setBrush(Qt::NoBrush);
     drawSymbolBody(painter, symbol, center, component.rotation, state);
-    painter.drawText(referenceArea(component, QFontMetricsF(painter.font())), Qt::AlignCenter | Qt::TextDontClip,
+    const QFontMetricsF metrics(painter.font());
+    painter.drawText(referenceArea(component, metrics), Qt::AlignCenter | Qt::TextDontClip,
                      QString::fromStdString(component.reference));
+    if (const auto value = supplyValueText(component); !value.isEmpty()) {
+        painter.drawText(supplyValueArea(component, value, metrics), Qt::AlignCenter | Qt::TextDontClip, value);
+    }
     for (std::size_t pin = 0; pin < component.pins.size(); ++pin) {
         const auto start = toScene(component.pins[pin].position);
         const auto end = pin < symbol.leads.size() ? center + turn.map(symbol.leads[pin].end) : start;

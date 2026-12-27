@@ -49,6 +49,8 @@ const std::map<std::string_view, Symbol>& symbols()
         {"dc_source", {"V", sourceLeads(), sourceBody, drawDcSource}},
         {"ac_source", {"V", sourceLeads(), sourceBody, drawAcSource}},
         {"pulse_source", {"V", sourceLeads(), sourceBody, drawPulseSource}},
+        {"dc_supply", {"V", {{pinAt(0, 2), {0, 20}}}, sourceBody, drawDcSupply, true}},
+        {"ac_supply", {"V", {{pinAt(0, 2), {0, 20}}}, sourceBody, drawAcSupply, true}},
         {"ground", {"GND", {{{0, 0}, {0, 0}}}, {-12, 8, 24, 14}, drawGround}},
         {"resistor", {"R", horizontalLeads(20), {-20, -10, 40, 20}, drawResistor}},
         {"capacitor", {"C", horizontalLeads(4), {-10, -14, 20, 28}, drawCapacitor}},
@@ -130,7 +132,9 @@ void drawSymbolBody(QPainter& painter, const Symbol& symbol, QPointF center, std
 {
     painter.save();
     painter.translate(center);
-    painter.rotate(static_cast<double>(rotation));
+    if (!symbol.uprightBody) {
+        painter.rotate(static_cast<double>(rotation));
+    }
     symbol.drawBody(painter, state);
     painter.restore();
 }

@@ -22,7 +22,7 @@ using zener::ui::samples::GestureFixture;
 using zener::ui::samples::gridPoint;
 
 const std::vector<std::string> everyComponent{
-    "dc_source", "ac_source",  "pulse_source", "ground",   "resistor",  "capacitor",
+    "dc_source", "ac_source",  "pulse_source", "dc_supply", "ac_supply", "ground",   "resistor",  "capacitor",
     "inductor",  "potentiometer", "switch",    "push_button", "diode",  "led",
     "led_red",   "led_yellow", "led_green",    "led_blue", "led_white", "npn",
     "pnp",       "nmos",       "pmos",         "op_amp",   "instrumentation_amplifier",
@@ -167,6 +167,7 @@ TEST_P(ReferenceCanvasTests, NewComponentGetsTheFirstReferenceOfItsType)
 
 INSTANTIATE_TEST_SUITE_P(EveryNewComponent, ReferenceCanvasTests,
                          ::testing::Values(ReferenceCase{"ac_source", "V1"}, ReferenceCase{"pulse_source", "V1"},
+                                           ReferenceCase{"dc_supply", "V1"}, ReferenceCase{"ac_supply", "V1"},
                                            ReferenceCase{"capacitor", "C1"}, ReferenceCase{"inductor", "L1"},
                                            ReferenceCase{"potentiometer", "RV1"}, ReferenceCase{"push_button", "S1"},
                                            ReferenceCase{"diode", "D1"}, ReferenceCase{"led_red", "D1"},

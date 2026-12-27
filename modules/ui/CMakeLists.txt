@@ -84,7 +84,7 @@ zener_add_gtest(MainWindowTests
 qt_import_plugins(MainWindowTests INCLUDE Qt6::QOffscreenIntegrationPlugin)
 
 zener_add_gtest(ShippedComponentUiTests
-    SOURCES tests/ComponentMenuTests.cpp tests/ShippedComponentCanvasTests.cpp
+    SOURCES tests/ComponentMenuTests.cpp tests/ShippedComponentCanvasTests.cpp tests/SupplyCanvasTests.cpp
     LIBRARIES ui library schematic GTest::gmock
     ENVIRONMENT QT_QPA_PLATFORM=offscreen DISPLAY= WAYLAND_DISPLAY=)
 qt_import_plugins(ShippedComponentUiTests INCLUDE Qt6::QOffscreenIntegrationPlugin)

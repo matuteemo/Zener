@@ -136,6 +136,28 @@ void drawPulseSource(QPainter& painter, const SymbolState&)
     painter.drawPolyline(QPolygonF{{-12, 8}, {-6, 8}, {-6, -4}, {2, -4}, {2, 8}, {8, 8}, {8, -4}, {12, -4}});
 }
 
+void drawDcSupply(QPainter& painter, const SymbolState&)
+{
+    painter.drawEllipse(QPointF(0, 0), 20, 20);
+    painter.drawLine(QPointF(-10, -4), QPointF(10, -4));
+    painter.save();
+    painter.setBrush(painter.pen().color());
+    painter.setPen(Qt::NoPen);
+    for (const double x : {-8.0, 0.0, 8.0}) {
+        painter.drawEllipse(QPointF(x, 5), 2, 2);
+    }
+    painter.restore();
+}
+
+void drawAcSupply(QPainter& painter, const SymbolState&)
+{
+    painter.drawEllipse(QPointF(0, 0), 20, 20);
+    QPainterPath wave(QPointF(-12, 0));
+    wave.cubicTo(-8, -12, -4, -12, 0, 0);
+    wave.cubicTo(4, 12, 8, 12, 12, 0);
+    painter.drawPath(wave);
+}
+
 void drawGround(QPainter& painter, const SymbolState&)
 {
     painter.drawLine(QPointF(0, 2), QPointF(0, 10));

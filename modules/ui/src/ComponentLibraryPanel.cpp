@@ -35,6 +35,8 @@ const std::vector<ComponentCategory>& componentCategories()
          {{"DC source", "dc_source"},
           {"AC source", "ac_source"},
           {"Pulse source", "pulse_source"},
+          {"DC supply", "dc_supply"},
+          {"AC supply", "ac_supply"},
           {"Ground", "ground"}}},
         {"Passives",
          {{"Resistor", "resistor"},

@@ -16,15 +16,17 @@ Groups 1 and 2 belong to `@claude`. Group 3 belongs to `@antigravity` and is req
 
 ## 3. Interface (`ui`)
 
-- [ ] 3.1 Write the tests of the symbols, the value text and the entries of the library panel, with the changed assertions of `proposal.md` point 3, and see them fail in `debug`
-- [ ] 3.2 Stop until `@developer` approves the tests of 3.1
-- [ ] 3.3 Draw the two symbols and the value text, add both entries to the *Sources* category, and verify that all the tests of `debug` pass
+- [x] 3.1 Write the tests of the symbols, the value text and the entries of the library panel, with the changed assertions of `proposal.md` point 3, and see them fail in `debug`
+- [x] 3.2 Stop until `@developer` approves the tests of 3.1
+- [x] 3.3 Draw the two symbols and the value text, add both entries to the *Sources* category, and verify that all the tests of `debug` pass
+- [x] 3.4 Write the test of the upright marks, see it fail in `debug`, and stop until `@developer` approves it
+- [x] 3.5 Keep the line over three dots and the sine wave upright in every rotation, and verify that all the tests of `debug` pass
 
 ## 4. Integration
 
-- [ ] 4.1 Run the five presets and verify that every test passes
-- [ ] 4.2 Build the 100 Hz band-pass filter in the window of `zener` with two DC supplies and one AC supply, without a ground wire for them, and verify that its gain at 100 Hz is within 1 % of the same circuit with two-pin sources
-- [ ] 4.3 Review the boundaries of group 3 and request the audit of groups 1 and 2 in `docs/sync/`, and verify that no finding stays open
+- [x] 4.1 Run the five presets and verify that every test passes
+- [x] 4.2 Build the 100 Hz band-pass filter in the window of `zener` with two DC supplies and one AC supply, without a ground wire for them, and verify that its gain at 100 Hz is within 1 % of the same circuit with two-pin sources
+- [x] 4.3 Review the boundaries of group 3 and request the audit of groups 1 and 2 in `docs/sync/`, and verify that no finding stays open
 
 ## Workflow follow-up
 

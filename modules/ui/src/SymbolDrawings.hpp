@@ -7,6 +7,8 @@ namespace zener::ui {
 void drawDcSource(QPainter& painter, const SymbolState& state);
 void drawAcSource(QPainter& painter, const SymbolState& state);
 void drawPulseSource(QPainter& painter, const SymbolState& state);
+void drawDcSupply(QPainter& painter, const SymbolState& state);
+void drawAcSupply(QPainter& painter, const SymbolState& state);
 void drawGround(QPainter& painter, const SymbolState& state);
 void drawResistor(QPainter& painter, const SymbolState& state);
 void drawCapacitor(QPainter& painter, const SymbolState& state);
