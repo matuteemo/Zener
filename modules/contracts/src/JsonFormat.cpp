@@ -51,7 +51,8 @@ json parse(std::string_view text)
 std::string print(const json& document)
 {
     try {
-        return document.dump();
+        constexpr int indentation{2};
+        return document.dump(indentation);
     } catch (const json::exception& error) {
         throw InvalidFormat(error.what());
     }

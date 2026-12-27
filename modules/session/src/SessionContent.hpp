@@ -43,6 +43,11 @@ struct Session::Content {
     void apply(const contracts::PlaceProbe& command);
     void apply(const contracts::MoveProbe& command);
     void apply(const contracts::SetProbeLabel& command);
+    void apply(const contracts::Undo& command);
+    void apply(const contracts::Redo& command);
+    void apply(const contracts::NewProject& command);
+    void apply(const contracts::OpenProject& command);
+    void apply(const contracts::SaveProject& command);
 
     void publishStateChange();
     void advanceInstruments();

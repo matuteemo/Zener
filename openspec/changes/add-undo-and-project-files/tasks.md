@@ -4,9 +4,9 @@ Groups 1 to 4 belong to `@claude`. Group 5 belongs to `@antigravity` and is requ
 
 ## 1. Formats (`contracts`)
 
-- [ ] 1.1 Write the tests of the five commands, `project.json` and the readable text, and see them fail in `headless`
-- [ ] 1.2 Stop until `@developer` approves the tests of 1.1
-- [ ] 1.3 Add the commands to `commands.json`, create `project.json` in `specs/schemas/`, register it in the generator and indent the printed text, and verify that all the tests of `contracts` pass
+- [x] 1.1 Write the test of the readable text and see it fail in `headless`
+- [x] 1.2 Stop until `@developer` approves the tests of 1.1
+- [x] 1.3 Add the commands to `commands.json`, create `project.json` in `specs/schemas/`, register it in the generator and indent the printed text, and verify that all the tests of `contracts` pass
 
 ## 2. Rebuilt circuit (`schematic`)
 

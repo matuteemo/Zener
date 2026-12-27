@@ -3,10 +3,12 @@
 #include <gmock/gmock.h>
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <cstdint>
 #include <functional>
 #include <limits>
 #include <ostream>
+#include <sstream>
 #include <string>
 #include <variant>
 #include <vector>
@@ -85,6 +87,31 @@ TEST(ContractsJsonTests, CircuitReadsBackAsAnEqualValue)
     const auto readBack = readCircuit(toJson(circuit));
 
     EXPECT_EQ(readBack, circuit);
+}
+
+std::vector<std::string> linesOf(const std::string& text)
+{
+    std::istringstream stream{text};
+    std::vector<std::string> lines;
+    for (std::string line; std::getline(stream, line);) {
+        lines.push_back(line);
+    }
+    return lines;
+}
+
+TEST(ContractsJsonTests, ChangedValueChangesOnlyItsLine)
+{
+    auto circuit = samples::circuit();
+    auto expected = linesOf(toJson(circuit));
+    const auto changed = std::ranges::find_if(
+        expected, [](const std::string& line) { return line.ends_with("\"resistance\": 220.0"); });
+    ASSERT_NE(changed, expected.end());
+    changed->replace(changed->find("220.0"), 5, "470.0");
+
+    circuit.components.front().parameters["resistance"] = 470.0;
+    const auto lines = linesOf(toJson(circuit));
+
+    EXPECT_EQ(lines, expected);
 }
 
 TEST(ContractsJsonTests, PlainDescriptorReadsBackWithoutOptionalFields)

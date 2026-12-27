@@ -45,3 +45,5 @@ The user reverts any change of the circuit, and starts, opens and saves projects
 
 ## Status Log
 * 2026-12-27 | in-progress | @claude — `@developer` approved the change in chat with the eight points of its proposal, and ordered to commit it and start with the tests
+* 2026-12-27 | in-progress | @claude — test of task 1.1 written, waiting for `@developer`. Under `headless`, it is the only one of the 127 tests of `contracts` that fails. The commands and `project.json` get no test of their own: their code is generated from the schemas, so those tests would pass from the start
+* 2026-12-27 | in-progress | @claude — `@developer` approved the test of 1.1 and the five new samples of `everyCommand()` in `SampleFormats.hpp`. Group 1 is implemented, with `headless` and `debug` in green. Until groups 3 and 4, the session rejects the five commands with `command_unavailable`

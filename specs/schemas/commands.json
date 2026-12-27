@@ -19,7 +19,12 @@
     { "$ref": "#/definitions/ConfigureMultimeter" },
     { "$ref": "#/definitions/PlaceProbe" },
     { "$ref": "#/definitions/MoveProbe" },
-    { "$ref": "#/definitions/SetProbeLabel" }
+    { "$ref": "#/definitions/SetProbeLabel" },
+    { "$ref": "#/definitions/Undo" },
+    { "$ref": "#/definitions/Redo" },
+    { "$ref": "#/definitions/NewProject" },
+    { "$ref": "#/definitions/OpenProject" },
+    { "$ref": "#/definitions/SaveProject" }
   ],
   "definitions": {
     "Point": {
@@ -344,6 +349,60 @@
         "settings": { "$ref": "#/definitions/MultimeterSettings" }
       },
       "required": ["type", "component_id", "settings"],
+      "additionalProperties": false
+    },
+    "Undo": {
+      "description": "Reverts the last change of the circuit.",
+      "type": "object",
+      "properties": {
+        "type": { "const": "undo" }
+      },
+      "required": ["type"],
+      "additionalProperties": false
+    },
+    "Redo": {
+      "description": "Applies again the last change that was undone.",
+      "type": "object",
+      "properties": {
+        "type": { "const": "redo" }
+      },
+      "required": ["type"],
+      "additionalProperties": false
+    },
+    "NewProject": {
+      "description": "Starts an empty project without a folder.",
+      "type": "object",
+      "properties": {
+        "type": { "const": "new_project" }
+      },
+      "required": ["type"],
+      "additionalProperties": false
+    },
+    "OpenProject": {
+      "description": "Replaces the open project with the one of a folder.",
+      "type": "object",
+      "properties": {
+        "type": { "const": "open_project" },
+        "path": { "type": "string" }
+      },
+      "required": ["type", "path"],
+      "additionalProperties": false
+    },
+    "SaveProject": {
+      "description": "Writes the project to its folder.",
+      "type": "object",
+      "properties": {
+        "type": { "const": "save_project" },
+        "path": {
+          "description": "New folder of the project. Without it, the project is saved in its own.",
+          "type": "string"
+        },
+        "replace_outside_changes": {
+          "description": "Saves even if something else changed the files of the project.",
+          "type": "boolean"
+        }
+      },
+      "required": ["type"],
       "additionalProperties": false
     }
   }
