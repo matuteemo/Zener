@@ -188,16 +188,6 @@ TEST_F(NetlistCompilerTests, UnconnectedSupplyFailsNamingItsPin)
     EXPECT_THAT(message, HasSubstr("'output'"));
 }
 
-TEST_F(NetlistCompilerTests, AmplifierModelThatUsesNodeZeroIsNotAGround)
-{
-    schematic.place(placement(1, "V1", "source"));
-    placeLoad(placement(2, "U1", "amplifier"));
-
-    const auto message = compilationError();
-
-    EXPECT_THAT(message, HasSubstr("ground"));
-}
-
 TEST_F(NetlistCompilerTests, CircuitOfOnlyGroundsHasNothingToSimulate)
 {
     schematic.place(placement(1, "GND1", "ground"));

@@ -10,9 +10,9 @@ Groups 1 and 2 belong to `@claude`. Group 3 belongs to `@antigravity` and is req
 
 ## 2. Supplies (`library`)
 
-- [ ] 2.1 Write the tests of `dc_supply` and `ac_supply`: the descriptors in the shipped library and the simulated scenarios of the spec with `ngspice`, one of them without a ground component. See them fail in `headless`
-- [ ] 2.2 Stop until `@developer` approves the tests of 2.1
-- [ ] 2.3 Add `assets/library/dc_supply.json` and `assets/library/ac_supply.json`, and verify that all the tests of `headless` pass
+- [x] 2.1 Write the tests of `dc_supply` and `ac_supply`: the descriptors in the shipped library and the simulated scenarios of the spec with `ngspice`, one of them without a ground component. See them fail in `headless`
+- [x] 2.2 Stop until `@developer` approves the tests of 2.1
+- [x] 2.3 Add `assets/library/dc_supply.json` and `assets/library/ac_supply.json`, and verify that all the tests of `headless` pass
 
 ## 3. Interface (`ui`)
 

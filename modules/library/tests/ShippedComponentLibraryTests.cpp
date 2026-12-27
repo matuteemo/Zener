@@ -320,6 +320,51 @@ INSTANTIATE_TEST_SUITE_P(
         return name;
     });
 
+INSTANTIATE_TEST_SUITE_P(Supplies, ShippedComponentLibraryTests,
+                         ::testing::Values(ShippedComponent{"dc_supply", {{"output", {0, 5080000}}}},
+                                           ShippedComponent{"ac_supply", {{"output", {0, 5080000}}}}),
+                         [](const auto& tested) {
+                             auto name = tested.param.id;
+                             std::erase(name, '_');
+                             return name;
+                         });
+
+struct SupplyOfSource {
+    std::string supply;
+    std::string source;
+};
+
+std::ostream& operator<<(std::ostream& stream, const SupplyOfSource& pair)
+{
+    return stream << pair.supply;
+}
+
+class ShippedSupplyTests : public ::testing::TestWithParam<SupplyOfSource> {
+protected:
+    const ComponentLibrary library{ZENER_COMPONENTS_DIR};
+};
+
+TEST_P(ShippedSupplyTests, SupplyHasTheParametersOfItsSourceAndProvidesTheGround)
+{
+    const auto supply = library.resolve(GetParam().supply);
+    const auto source = library.resolve(GetParam().source);
+
+    ASSERT_TRUE(supply.has_value());
+    ASSERT_TRUE(source.has_value());
+    EXPECT_EQ(supply->parameters, source->parameters);
+    EXPECT_EQ(supply->positive, source->positive);
+    EXPECT_EQ(supply->provides_ground, true);
+}
+
+INSTANTIATE_TEST_SUITE_P(BothKinds, ShippedSupplyTests,
+                         ::testing::Values(SupplyOfSource{"dc_supply", "dc_source"},
+                                           SupplyOfSource{"ac_supply", "ac_source"}),
+                         [](const auto& tested) {
+                             auto name = tested.param.supply;
+                             std::erase(name, '_');
+                             return name;
+                         });
+
 TEST_F(DefaultsOfShippedComponentLibraryTests, OnlyTheGainPinsOfTheInstrumentationAmplifierCanBeOpen)
 {
     const auto amplifier = library.resolve("instrumentation_amplifier");

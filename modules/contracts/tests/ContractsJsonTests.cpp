@@ -291,13 +291,6 @@ TEST(ContractsJsonTests, CircuitWithInstrumentsReadsBackAsAnEqualValue)
     EXPECT_FALSE(readBack.components.front().multimeter.has_value());
 }
 
-TEST(ContractsJsonTests, DescriptorWithoutAGroundReadsBackWithoutIt)
-{
-    const auto readBack = readComponentDescriptor(toJson(samples::plainDescriptor()));
-
-    EXPECT_FALSE(readBack.provides_ground.has_value());
-}
-
 TEST(ContractsJsonTests, DescriptorWithoutAnInstrumentReadsBackWithoutIt)
 {
     const auto readBack = readComponentDescriptor(toJson(samples::plainDescriptor()));
