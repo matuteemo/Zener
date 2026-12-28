@@ -1,5 +1,6 @@
 #include <zener/contracts/Formats.hpp>
 #include <zener/library/ComponentLibrary.hpp>
+#include <zener/session/FileProjectStore.hpp>
 #include <zener/session/Session.hpp>
 #include <zener/sim/SpiceSimulator.hpp>
 #include <zener/ui/MainWindow.hpp>
@@ -75,7 +76,8 @@ int main(int argumentCount, char** arguments)
             [&] { library = std::make_unique<zener::library::ComponentLibrary>(libraryPath); });
     const bool hasLibrary = error.empty();
     zener::sim::SpiceSimulator simulator(workerPath);
-    zener::session::Session session(*library, simulator);
+    zener::session::FileProjectStore store;
+    zener::session::Session session(*library, simulator, store);
     if (hasLibrary) {
         attempt("cannot load the circuit " + circuitPath, [&] { loadCircuit(circuitPath, session); });
     }

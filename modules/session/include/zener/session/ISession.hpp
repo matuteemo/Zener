@@ -65,6 +65,8 @@ struct Overload {
 };
 
 struct ProjectView {
+    std::optional<std::string> path{};
+    bool modified{};
     bool canUndo{};
     bool canRedo{};
 

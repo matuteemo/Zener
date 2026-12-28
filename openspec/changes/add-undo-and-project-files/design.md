@@ -73,7 +73,7 @@ The printer of `contracts` writes indented text. Its keys are already sorted, an
 A push button is left out of `closed_switches`: it is only closed while it is held.
 
 ### D7. Storage behind a port
-`contracts` gets `IProjectStore`, which `docs/Proposal.md` already names, with three operations: lock a folder, read a project and write a project. `session` has the implementation with files, without Qt, and receives it in its constructor as it receives the simulator.
+`contracts` gets `IProjectStore`, which `docs/Proposal.md` already names, with four operations: create and lock the folder of a new project, lock an existing one, read a project and write a project. Creating is rejected when the folder has other content. `session` has the implementation with files, without Qt, and receives it in its constructor as it receives the simulator.
 
 Each file is written to a temporary one in the same folder, flushed to the disk and renamed over the old one. `schematic.json` goes first. A crash between both leaves complete files, at worst with positions of components that are not there, which are ignored when opening.
 

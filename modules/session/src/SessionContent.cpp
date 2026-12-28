@@ -38,16 +38,11 @@ contracts::Light lightOf(const Component& component, contracts::Light light)
     return light;
 }
 
-[[noreturn]] void rejectUnavailable(const std::string& command)
-{
-    throw Rejection{"command_unavailable", "the command '" + command + "' is not available yet"};
-}
-
 }
 
 Session::Content::Content(const contracts::IComponentResolver& componentResolver,
-                          contracts::ISimulator& usedSimulator)
-    : resolver{componentResolver}, simulator{usedSimulator}, schematic{componentResolver},
+                          contracts::ISimulator& usedSimulator, contracts::IProjectStore& usedStore)
+    : resolver{componentResolver}, simulator{usedSimulator}, store{usedStore}, schematic{componentResolver},
       bench{componentResolver, usedSimulator},
       publishedState{usedSimulator.state()}
 {
@@ -169,7 +164,11 @@ void Session::Content::apply(const contracts::SetWiper& command)
     if (wiperPositionOf(component) == command.position) {
         return;
     }
-    movedWipers[component.id] = command.position;
+    if (command.position == centeredWiper) {
+        movedWipers.erase(component.id);
+    } else {
+        movedWipers[component.id] = command.position;
+    }
     sendWiperOf(component);
     publish(Event::WiperMoved);
 }
@@ -211,21 +210,6 @@ void Session::Content::apply(const contracts::MoveProbe& command)
 void Session::Content::apply(const contracts::SetProbeLabel& command)
 {
     change("invalid_probe", [&] { schematic.change(command); });
-}
-
-void Session::Content::apply(const contracts::NewProject&)
-{
-    rejectUnavailable("new_project");
-}
-
-void Session::Content::apply(const contracts::OpenProject&)
-{
-    rejectUnavailable("open_project");
-}
-
-void Session::Content::apply(const contracts::SaveProject&)
-{
-    rejectUnavailable("save_project");
 }
 
 template <typename Configuration, typename Settings>

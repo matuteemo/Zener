@@ -24,8 +24,22 @@ struct Rejection {
     std::string message;
 };
 
+struct OpenFolder {
+    std::string path{};
+    contracts::ProjectLock lock{};
+    contracts::ProjectFiles files{};
+};
+
+struct SavedState {
+    contracts::Circuit circuit{};
+    contracts::ProjectSettings settings{.format_version = 1};
+
+    bool operator==(const SavedState&) const = default;
+};
+
 struct Session::Content {
-    Content(const contracts::IComponentResolver& componentResolver, contracts::ISimulator& usedSimulator);
+    Content(const contracts::IComponentResolver& componentResolver, contracts::ISimulator& usedSimulator,
+            contracts::IProjectStore& usedStore);
 
     void apply(const contracts::PlaceComponent& command);
     void apply(const contracts::AddWire& command);
@@ -50,6 +64,7 @@ struct Session::Content {
     void apply(const contracts::OpenProject& command);
     void apply(const contracts::SaveProject& command);
 
+    void takeAsInitialState();
     void publishStateChange();
     void publishProjectChange();
     void advanceInstruments();
@@ -64,6 +79,7 @@ struct Session::Content {
 
     const contracts::IComponentResolver& resolver;
     contracts::ISimulator& simulator;
+    contracts::IProjectStore& store;
     schematic::Schematic schematic;
     InstrumentBench bench;
     contracts::SimulationState publishedState;
@@ -74,6 +90,8 @@ struct Session::Content {
 private:
     History history{};
     ProjectView publishedProject{};
+    std::optional<OpenFolder> openFolder{};
+    SavedState saved{};
     std::vector<contracts::WatchedLimit> limits{};
     std::map<std::size_t, contracts::LimitExcess> excesses{};
 
@@ -90,6 +108,11 @@ private:
     void requireInactive() const;
     CircuitState currentState() const;
     void restore(const CircuitState& target);
+    void requireNoOutsideChanges() const;
+    contracts::ProjectSettings projectSettings() const;
+    void load(const contracts::Circuit& circuit, const contracts::ProjectSettings& settings);
+    void replaceProject(const contracts::Circuit& circuit, const contracts::ProjectSettings& settings,
+                        std::optional<OpenFolder> folder);
     std::vector<std::string> compile() const;
     const contracts::Component& requireComponent(const std::string& id) const;
     const contracts::Component& requireSwitch(const std::string& id) const;

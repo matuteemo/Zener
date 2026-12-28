@@ -22,10 +22,10 @@ Groups 1 to 4 belong to `@claude`. Group 5 belongs to `@antigravity` and is requ
 
 ## 4. Project files (`contracts`, `session`)
 
-- [ ] 4.1 Write the tests of `session/project-files` on temporary folders, with the port `IProjectStore` and the third argument of `Session` in the fixtures of `proposal.md` point 6, and see them fail in `headless`
-- [ ] 4.2 Stop until `@developer` approves the tests of 4.1
-- [ ] 4.3 Implement the storage with atomic writes and the lock, and verify that its tests pass, the one of the killed process included
-- [ ] 4.4 Execute `new_project`, `open_project` and `save_project`, reject the saves over files changed outside, report unsaved changes and take the circuit at startup, and verify that all the tests of `headless` pass
+- [x] 4.1 Write the tests of `session/project-files` on temporary folders, with the port `IProjectStore` and the third argument of `Session` in the fixtures of `proposal.md` point 6, and see them fail in `headless`
+- [x] 4.2 Stop until `@developer` approves the tests of 4.1
+- [x] 4.3 Implement the storage with atomic writes and the lock, and verify that its tests pass, the one of the killed process included
+- [x] 4.4 Execute `new_project`, `open_project` and `save_project`, reject the saves over files changed outside, report unsaved changes and take the circuit at startup, and verify that all the tests of `headless` pass
 
 ## 5. Window (`ui`, `apps/zener`)
 

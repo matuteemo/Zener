@@ -1,4 +1,5 @@
 #include <zener/library/ComponentLibrary.hpp>
+#include <zener/session/FileProjectStore.hpp>
 #include <zener/session/Session.hpp>
 #include <zener/sim/SpiceSimulator.hpp>
 
@@ -97,7 +98,8 @@ protected:
 
     const zener::library::ComponentLibrary library{ZENER_COMPONENTS_DIR};
     zener::sim::SpiceSimulator simulator{ZENER_SPICE_WORKER_PATH};
-    Session session{library, simulator};
+    zener::session::FileProjectStore store;
+    Session session{library, simulator, store};
 };
 
 TEST_F(LiveWiperTests, MovementDuringARunChangesTheVoltageWithoutARestart)

@@ -58,7 +58,10 @@ void Session::Content::restore(const CircuitState& target)
 
 ProjectView Session::Content::project() const
 {
-    return {.canUndo = history.previous() != nullptr, .canRedo = history.next() != nullptr};
+    return {.path = openFolder ? std::optional{openFolder->path} : std::nullopt,
+            .modified = saved != SavedState{.circuit = schematic.circuit(), .settings = projectSettings()},
+            .canUndo = history.previous() != nullptr,
+            .canRedo = history.next() != nullptr};
 }
 
 void Session::Content::publishProjectChange()

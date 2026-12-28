@@ -192,7 +192,7 @@ TEST_F(SessionHistoryTests, UndoPublishesTheProjectOnlyWhenItsValueChanges)
     session->execute(Undo{});
 
     EXPECT_EQ(events, (std::vector<Event>{Event::CircuitChanged, Event::ProjectChanged, Event::CircuitChanged}));
-    EXPECT_EQ(session->project(), (ProjectView{.canUndo = true, .canRedo = true}));
+    EXPECT_EQ(session->project(), (ProjectView{.modified = true, .canUndo = true, .canRedo = true}));
 }
 
 }

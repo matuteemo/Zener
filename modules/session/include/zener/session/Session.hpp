@@ -1,6 +1,7 @@
 #pragma once
 
 #include <zener/contracts/IComponentResolver.hpp>
+#include <zener/contracts/IProjectStore.hpp>
 #include <zener/contracts/ISimulator.hpp>
 #include <zener/session/ISession.hpp>
 
@@ -11,11 +12,13 @@ namespace zener::session {
 
 class Session final : public ISession {
 public:
-    Session(const contracts::IComponentResolver& resolver, contracts::ISimulator& simulator);
+    Session(const contracts::IComponentResolver& resolver, contracts::ISimulator& simulator,
+            contracts::IProjectStore& store);
     ~Session() override;
 
     CommandResult execute(const contracts::Command& command) override;
     void advance() override;
+    void takeAsInitialState();
 
     contracts::Circuit circuit() const override;
     contracts::CircuitNets nets() const override;

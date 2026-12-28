@@ -3,6 +3,7 @@
 #include <zener/contracts/IComponentResolver.hpp>
 #include <zener/contracts/ISimulator.hpp>
 #include <zener/contracts/TextComparison.hpp>
+#include <zener/session/FileProjectStore.hpp>
 #include <zener/session/Session.hpp>
 
 #include <gtest/gtest.h>
@@ -294,7 +295,8 @@ protected:
 
     const FakeResolver resolver;
     FakeSimulator simulator;
-    std::unique_ptr<Session> session{std::make_unique<Session>(resolver, simulator)};
+    FileProjectStore store;
+    std::unique_ptr<Session> session{std::make_unique<Session>(resolver, simulator, store)};
 };
 
 }

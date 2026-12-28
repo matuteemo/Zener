@@ -1,4 +1,5 @@
 #include <zener/library/ComponentLibrary.hpp>
+#include <zener/session/FileProjectStore.hpp>
 #include <zener/session/Session.hpp>
 #include <zener/sim/SpiceSimulator.hpp>
 
@@ -91,7 +92,8 @@ TEST_P(SensorCostMeasurementTests, SpeedAndQueryTimeOfAResistorChain)
     const auto chain = GetParam();
     const ChosenLibrary library{chain.hasSensors};
     zener::sim::SpiceSimulator simulator{ZENER_SPICE_WORKER_PATH};
-    zener::session::Session session{library, simulator};
+    zener::session::FileProjectStore store;
+    zener::session::Session session{library, simulator, store};
     ASSERT_NO_FATAL_FAILURE(drawChain(session, chain.resistors));
     const zener::session::Signal signal = zener::session::NetVoltage{session.nets().componentPins.at(0).at(0)};
     ASSERT_TRUE(session.execute(zener::contracts::StartSimulation{}).ok());
