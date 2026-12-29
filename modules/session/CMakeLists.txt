@@ -1,9 +1,13 @@
 add_library(session STATIC
     src/CircuitSignals.cpp
     src/ComponentNames.cpp
+    src/FileProjectStore.cpp
+    src/History.cpp
     src/InstrumentBench.cpp
     src/Session.cpp
     src/SessionContent.cpp
+    src/SessionHistory.cpp
+    src/SessionProject.cpp
     src/SpectrumWorker.cpp)
 target_include_directories(session PUBLIC include)
 target_compile_features(session PUBLIC cxx_std_20)
@@ -13,9 +17,12 @@ zener_add_gtest(SessionTests
     SOURCES
         tests/SessionCircuitTests.cpp
         tests/SessionEventTests.cpp
+        tests/SessionHistoryTests.cpp
         tests/SessionInstrumentTests.cpp
         tests/SessionOverloadTests.cpp
         tests/SessionProbeTests.cpp
+        tests/SessionProjectTests.cpp
+        tests/SessionSavedProjectTests.cpp
         tests/SessionSignalSamplesTests.cpp
         tests/SessionSimulationTests.cpp
         tests/SessionSpectrumTests.cpp

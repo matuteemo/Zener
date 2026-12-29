@@ -3,7 +3,8 @@ set(CONTRACTS_SCHEMAS_DIR ${PROJECT_SOURCE_DIR}/specs/schemas)
 set(CONTRACTS_SCHEMAS
     ${CONTRACTS_SCHEMAS_DIR}/commands.json
     ${CONTRACTS_SCHEMAS_DIR}/circuit.json
-    ${CONTRACTS_SCHEMAS_DIR}/component.json)
+    ${CONTRACTS_SCHEMAS_DIR}/component.json
+    ${CONTRACTS_SCHEMAS_DIR}/project.json)
 set(CONTRACTS_GENERATED_DIR ${CMAKE_CURRENT_BINARY_DIR}/generated)
 set(CONTRACTS_HEADER ${CONTRACTS_GENERATED_DIR}/include/zener/contracts/Formats.hpp)
 set(CONTRACTS_SOURCE ${CONTRACTS_GENERATED_DIR}/src/Formats.cpp)

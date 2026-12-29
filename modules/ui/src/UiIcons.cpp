@@ -39,6 +39,60 @@ QRectF boundsOf(const Symbol& symbol)
     return bounds;
 }
 
+void drawNewProjectIcon(QPainter& painter)
+{
+    painter.setPen(roundPen(inkColor));
+    painter.setBrush(Qt::NoBrush);
+    painter.drawPolygon(QPolygonF{{7, 5}, {19, 5}, {25, 11}, {25, 27}, {7, 27}});
+    painter.drawLine(QPointF(19, 5), QPointF(19, 11));
+    painter.drawLine(QPointF(19, 11), QPointF(25, 11));
+    painter.drawLine(QPointF(16, 15), QPointF(16, 23));
+    painter.drawLine(QPointF(12, 19), QPointF(20, 19));
+}
+
+void drawOpenProjectIcon(QPainter& painter)
+{
+    painter.setPen(roundPen(inkColor));
+    painter.setBrush(Qt::NoBrush);
+    painter.drawPolygon(QPolygonF{{4, 8}, {13, 8}, {16, 11}, {27, 11}, {27, 25}, {4, 25}});
+    painter.drawLine(QPointF(4, 14), QPointF(27, 14));
+}
+
+void drawSaveProjectIcon(QPainter& painter)
+{
+    painter.setPen(roundPen(inkColor));
+    painter.setBrush(Qt::NoBrush);
+    painter.drawPolygon(QPolygonF{{5, 5}, {23, 5}, {27, 9}, {27, 27}, {5, 27}});
+    painter.drawRect(QRectF(10, 5, 10, 8));
+    painter.drawRect(QRectF(9, 17, 14, 10));
+}
+
+void drawSaveProjectAsIcon(QPainter& painter)
+{
+    drawSaveProjectIcon(painter);
+    painter.setPen(roundPen(voltageProbeColor, 2.2));
+    painter.drawLine(QPointF(18, 25), QPointF(26, 17));
+    painter.drawLine(QPointF(23, 17), QPointF(26, 20));
+}
+
+void drawUndoIcon(QPainter& painter)
+{
+    painter.setPen(roundPen(inkColor));
+    painter.setBrush(Qt::NoBrush);
+    painter.drawArc(QRectF(8, 11, 18, 15), 0, 180 * 16);
+    painter.drawLine(QPointF(8, 11), QPointF(14, 7));
+    painter.drawLine(QPointF(8, 11), QPointF(14, 15));
+}
+
+void drawRedoIcon(QPainter& painter)
+{
+    painter.setPen(roundPen(inkColor));
+    painter.setBrush(Qt::NoBrush);
+    painter.drawArc(QRectF(6, 11, 18, 15), 0, 180 * 16);
+    painter.drawLine(QPointF(24, 11), QPointF(18, 7));
+    painter.drawLine(QPointF(24, 11), QPointF(18, 15));
+}
+
 void drawLibraryIcon(QPainter& painter)
 {
     painter.setPen(roundPen(inkColor));
@@ -128,6 +182,24 @@ QIcon toolbarIcon(ToolbarIcon kind)
     QPainter painter(&pixmap);
     painter.setRenderHint(QPainter::Antialiasing);
     switch (kind) {
+    case ToolbarIcon::NewProject:
+        drawNewProjectIcon(painter);
+        break;
+    case ToolbarIcon::OpenProject:
+        drawOpenProjectIcon(painter);
+        break;
+    case ToolbarIcon::SaveProject:
+        drawSaveProjectIcon(painter);
+        break;
+    case ToolbarIcon::SaveProjectAs:
+        drawSaveProjectAsIcon(painter);
+        break;
+    case ToolbarIcon::Undo:
+        drawUndoIcon(painter);
+        break;
+    case ToolbarIcon::Redo:
+        drawRedoIcon(painter);
+        break;
     case ToolbarIcon::Library:
         drawLibraryIcon(painter);
         break;

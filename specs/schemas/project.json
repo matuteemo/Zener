@@ -1,0 +1,21 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "ProjectSettings",
+  "description": "The version of the format of a project and the positions of the controls of its circuit.",
+  "type": "object",
+  "properties": {
+    "format_version": { "type": "integer", "enum": [1] },
+    "closed_switches": {
+      "description": "Switches that are closed. Push buttons are left out, because they are only closed while they are held.",
+      "type": "array",
+      "items": { "type": "string", "format": "uuid" }
+    },
+    "wiper_positions": {
+      "description": "Position from 0 to 1 of each moved wiper, by the UUID of its component.",
+      "type": "object",
+      "additionalProperties": { "type": "number" }
+    }
+  },
+  "required": ["format_version", "closed_switches", "wiper_positions"],
+  "additionalProperties": false
+}

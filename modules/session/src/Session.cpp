@@ -9,8 +9,9 @@
 
 namespace zener::session {
 
-Session::Session(const contracts::IComponentResolver& resolver, contracts::ISimulator& simulator)
-    : content{std::make_unique<Content>(resolver, simulator)}
+Session::Session(const contracts::IComponentResolver& resolver, contracts::ISimulator& simulator,
+                 contracts::IProjectStore& store)
+    : content{std::make_unique<Content>(resolver, simulator, store)}
 {
 }
 
@@ -24,6 +25,7 @@ CommandResult Session::execute(const contracts::Command& command)
         return {.code = rejection.code, .message = rejection.message};
     }
     content->publishStateChange();
+    content->publishProjectChange();
     return {};
 }
 
@@ -33,6 +35,12 @@ void Session::advance()
     content->collectOverloads();
     content->publishStateChange();
     content->advanceInstruments();
+}
+
+void Session::takeAsInitialState()
+{
+    content->takeAsInitialState();
+    content->publishProjectChange();
 }
 
 contracts::Circuit Session::circuit() const
@@ -69,6 +77,11 @@ SimulationView Session::simulation() const
 std::vector<Overload> Session::overloads() const
 {
     return content->overloads();
+}
+
+ProjectView Session::project() const
+{
+    return content->project();
 }
 
 std::optional<std::vector<Sample>> Session::samples(const Signal& signal) const

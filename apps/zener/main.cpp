@@ -1,5 +1,6 @@
 #include <zener/contracts/Formats.hpp>
 #include <zener/library/ComponentLibrary.hpp>
+#include <zener/session/FileProjectStore.hpp>
 #include <zener/session/Session.hpp>
 #include <zener/sim/SpiceSimulator.hpp>
 #include <zener/ui/MainWindow.hpp>
@@ -43,10 +44,19 @@ void loadCircuit(const std::string& path, zener::session::ISession& session)
     }
 }
 
+void allowMovingModalDialogs()
+{
+    constexpr auto disabledInterfaces = "QT_WAYLAND_DISABLED_INTERFACES";
+    if (!qEnvironmentVariableIsSet(disabledInterfaces)) {
+        qputenv(disabledInterfaces, "xdg_wm_dialog_v1");
+    }
+}
+
 }
 
 int main(int argumentCount, char** arguments)
 {
+    allowMovingModalDialogs();
     QApplication application(argumentCount, arguments);
     application.setOrganizationName("Zener");
     application.setApplicationName("Zener");
@@ -75,9 +85,13 @@ int main(int argumentCount, char** arguments)
             [&] { library = std::make_unique<zener::library::ComponentLibrary>(libraryPath); });
     const bool hasLibrary = error.empty();
     zener::sim::SpiceSimulator simulator(workerPath);
-    zener::session::Session session(*library, simulator);
+    zener::session::FileProjectStore store;
+    zener::session::Session session(*library, simulator, store);
     if (hasLibrary) {
-        attempt("cannot load the circuit " + circuitPath, [&] { loadCircuit(circuitPath, session); });
+        attempt("cannot load the circuit " + circuitPath, [&] {
+            loadCircuit(circuitPath, session);
+            session.takeAsInitialState();
+        });
     }
     attempt("cannot run the simulator " + workerPath, [&] {
         if (!std::filesystem::is_regular_file(workerPath)) {
@@ -89,6 +103,7 @@ int main(int argumentCount, char** arguments)
     window.resize(1200, 800);
     QSettings settings;
     window.restoreLayoutState(settings);
+    window.useSettings(settings);
     QObject::connect(&application, &QCoreApplication::aboutToQuit, &window,
                      [&] { window.saveLayoutState(settings); });
     window.show();

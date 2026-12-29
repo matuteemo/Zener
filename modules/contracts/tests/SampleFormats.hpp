@@ -81,7 +81,7 @@ inline std::ostream& operator<<(std::ostream& stream, const NamedCommand& sample
 
 inline std::vector<NamedCommand> everyCommand()
 {
-    static_assert(std::variant_size_v<Command> == 17);
+    static_assert(std::variant_size_v<Command> == 22);
     return {{"PlaceComponent", placeComponent()},
             {"AddWire", addWire()},
             {"MoveElements", moveElements()},
@@ -111,7 +111,14 @@ inline std::vector<NamedCommand> everyCommand()
             {"ConfigureOscilloscopeWithAProbe",
              ConfigureOscilloscope{.component_id = componentId, .settings = oscilloscopeSettingsWithAProbe()}},
             {"ConfigureMultimeterWithAProbe",
-             ConfigureMultimeter{.component_id = componentId, .settings = multimeterSettingsWithAProbe()}}};
+             ConfigureMultimeter{.component_id = componentId, .settings = multimeterSettingsWithAProbe()}},
+            {"Undo", Undo{}},
+            {"Redo", Redo{}},
+            {"NewProject", NewProject{}},
+            {"OpenProject", OpenProject{.path = "/projects/filter"}},
+            {"SaveProject", SaveProject{}},
+            {"SaveProjectWithEveryField",
+             SaveProject{.path = "/projects/filter", .replace_outside_changes = true}}};
 }
 
 inline Circuit circuit()

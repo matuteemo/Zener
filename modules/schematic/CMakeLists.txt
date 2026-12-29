@@ -7,6 +7,7 @@ add_library(schematic STATIC
     src/PinPlacement.cpp
     src/ProbeMovement.cpp
     src/Probes.cpp
+    src/Restoration.cpp
     src/Schematic.cpp
     src/WireEnd.cpp)
 target_include_directories(schematic PUBLIC include)
@@ -44,3 +45,7 @@ zener_add_gtest(ProbeTests
 zener_add_gtest(ProbeMovementTests
     SOURCES tests/ProbeMovementTests.cpp
     LIBRARIES schematic)
+
+zener_add_gtest(RestoredCircuitTests
+    SOURCES tests/RestoredCircuitTests.cpp
+    LIBRARIES schematic GTest::gmock)

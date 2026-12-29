@@ -41,8 +41,8 @@ contracts::Light lightOf(const Component& component, contracts::Light light)
 }
 
 Session::Content::Content(const contracts::IComponentResolver& componentResolver,
-                          contracts::ISimulator& usedSimulator)
-    : resolver{componentResolver}, simulator{usedSimulator}, schematic{componentResolver},
+                          contracts::ISimulator& usedSimulator, contracts::IProjectStore& usedStore)
+    : resolver{componentResolver}, simulator{usedSimulator}, store{usedStore}, schematic{componentResolver},
       bench{componentResolver, usedSimulator},
       publishedState{usedSimulator.state()}
 {
@@ -164,7 +164,11 @@ void Session::Content::apply(const contracts::SetWiper& command)
     if (wiperPositionOf(component) == command.position) {
         return;
     }
-    movedWipers[component.id] = command.position;
+    if (command.position == centeredWiper) {
+        movedWipers.erase(component.id);
+    } else {
+        movedWipers[component.id] = command.position;
+    }
     sendWiperOf(component);
     publish(Event::WiperMoved);
 }
@@ -214,6 +218,7 @@ void Session::Content::configure(const Configuration& command, const Settings& c
     if (command.settings == currentSettings) {
         return;
     }
+    auto before = currentState();
     try {
         instruments::validate(command.settings);
         schematic.configure(command);
@@ -222,10 +227,23 @@ void Session::Content::configure(const Configuration& command, const Settings& c
     } catch (const schematic::InvalidCircuit& error) {
         throw Rejection{"invalid_setting", error.what()};
     }
+    const auto& component = requireComponent(command.component_id);
+    history.addSettings(std::move(before), component.id);
+    if (hasSettingsOfTheLastStep(component)) {
+        history.removeSettings();
+    }
     if (isActive(simulator.state())) {
-        bench.configure(schematic.circuit(), requireComponent(command.component_id));
+        bench.configure(schematic.circuit(), component);
     }
     publish(Event::InstrumentChanged);
+}
+
+bool Session::Content::hasSettingsOfTheLastStep(const contracts::Component& instrument) const
+{
+    const auto& components = history.previous()->circuit.components;
+    const auto& before = *std::ranges::find(components, instrument.id, &contracts::Component::id);
+    return bench.oscilloscopeSettings(before) == bench.oscilloscopeSettings(instrument) &&
+           bench.multimeterSettings(before) == bench.multimeterSettings(instrument);
 }
 
 template <typename Channel>
@@ -366,7 +384,7 @@ void Session::Content::edit(const std::string& code, const std::function<void()>
 
 void Session::Content::change(const std::string& code, const std::function<void()>& edition)
 {
-    const auto before = schematic.circuit();
+    auto before = currentState();
     try {
         edition();
     } catch (const schematic::UnknownElement& error) {
@@ -374,7 +392,8 @@ void Session::Content::change(const std::string& code, const std::function<void(
     } catch (const schematic::InvalidCircuit& error) {
         throw Rejection{code, error.what()};
     }
-    if (schematic.circuit() != before) {
+    if (schematic.circuit() != before.circuit) {
+        history.addChange(std::move(before));
         forgetDeletedComponents();
         if (isActive(simulator.state())) {
             bench.observe(schematic.circuit());

@@ -1,5 +1,6 @@
 #pragma once
 
+#include "History.hpp"
 #include "InstrumentBench.hpp"
 
 #include <zener/schematic/Schematic.hpp>
@@ -23,8 +24,22 @@ struct Rejection {
     std::string message;
 };
 
+struct OpenFolder {
+    std::string path{};
+    contracts::ProjectLock lock{};
+    contracts::ProjectFiles files{};
+};
+
+struct SavedState {
+    contracts::Circuit circuit{};
+    contracts::ProjectSettings settings{.format_version = 1};
+
+    bool operator==(const SavedState&) const = default;
+};
+
 struct Session::Content {
-    Content(const contracts::IComponentResolver& componentResolver, contracts::ISimulator& usedSimulator);
+    Content(const contracts::IComponentResolver& componentResolver, contracts::ISimulator& usedSimulator,
+            contracts::IProjectStore& usedStore);
 
     void apply(const contracts::PlaceComponent& command);
     void apply(const contracts::AddWire& command);
@@ -43,11 +58,19 @@ struct Session::Content {
     void apply(const contracts::PlaceProbe& command);
     void apply(const contracts::MoveProbe& command);
     void apply(const contracts::SetProbeLabel& command);
+    void apply(const contracts::Undo& command);
+    void apply(const contracts::Redo& command);
+    void apply(const contracts::NewProject& command);
+    void apply(const contracts::OpenProject& command);
+    void apply(const contracts::SaveProject& command);
 
+    void takeAsInitialState();
     void publishStateChange();
+    void publishProjectChange();
     void advanceInstruments();
     void collectOverloads();
     std::vector<Overload> overloads() const;
+    ProjectView project() const;
     const contracts::Component* findComponent(const std::string& id) const;
     std::optional<std::vector<Sample>> samplesOf(const NetVoltage& voltage) const;
     std::optional<std::vector<Sample>> samplesOf(const ComponentCurrent& current) const;
@@ -56,6 +79,7 @@ struct Session::Content {
 
     const contracts::IComponentResolver& resolver;
     contracts::ISimulator& simulator;
+    contracts::IProjectStore& store;
     schematic::Schematic schematic;
     InstrumentBench bench;
     contracts::SimulationState publishedState;
@@ -64,11 +88,16 @@ struct Session::Content {
     std::vector<std::weak_ptr<const Listener>> listeners{};
 
 private:
+    History history{};
+    ProjectView publishedProject{};
+    std::optional<OpenFolder> openFolder{};
+    SavedState saved{};
     std::vector<contracts::WatchedLimit> limits{};
     std::map<std::size_t, contracts::LimitExcess> excesses{};
 
     template <typename Configuration, typename Settings>
     void configure(const Configuration& command, const Settings& currentSettings);
+    bool hasSettingsOfTheLastStep(const contracts::Component& instrument) const;
     template <typename Channel>
     void requireOneSource(const Channel& channel) const;
     void requireSource(const std::optional<contracts::ChannelSource>& source) const;
@@ -78,6 +107,13 @@ private:
     void edit(const std::string& code, const std::function<void()>& edition);
     void change(const std::string& code, const std::function<void()>& edition);
     void requireInactive() const;
+    CircuitState currentState() const;
+    void restore(const CircuitState& target);
+    void requireNoOutsideChanges() const;
+    contracts::ProjectSettings projectSettings() const;
+    void load(const contracts::Circuit& circuit, const contracts::ProjectSettings& settings);
+    void replaceProject(const contracts::Circuit& circuit, const contracts::ProjectSettings& settings,
+                        std::optional<OpenFolder> folder);
     std::vector<std::string> compile() const;
     const contracts::Component& requireComponent(const std::string& id) const;
     const contracts::Component& requireSwitch(const std::string& id) const;
