@@ -29,11 +29,11 @@ Groups 1 to 4 belong to `@claude`. Group 5 belongs to `@antigravity` and is requ
 
 ## 5. Window (`ui`, `apps/zener`)
 
-- [ ] 5.1 Write the tests of `ui/project` and see them fail in `debug`
-- [ ] 5.2 Stop until `@developer` approves the tests of 5.1
-- [ ] 5.3 Add the controls with their icons and shortcuts, the title, the dialogs, the recent projects and the questions about unsaved changes and changes made outside, and verify that all the tests of `debug` pass
-- [ ] 5.4 Inject the storage in `apps/zener`, take the circuit of `--circuit` as the initial state, and verify that `zener` starts without a mark of unsaved changes and closes without a question
-- [ ] 5.5 Add the new shortcuts to the help window, and verify that they are shown
+- [x] 5.1 Write the tests of `ui/project` and see them fail in `debug`
+- [x] 5.2 Stop until `@developer` approves the tests of 5.1
+- [x] 5.3 Add the controls with their icons and shortcuts, the title, the dialogs, the recent projects and the questions about unsaved changes and changes made outside, and verify that all the tests of `debug` pass
+- [x] 5.4 Inject the storage in `apps/zener`, take the circuit of `--circuit` as the initial state, and verify that `zener` starts without a mark of unsaved changes and closes without a question
+- [x] 5.5 Add the new shortcuts to the help window, and verify that they are shown
 
 ## 6. Integration
 

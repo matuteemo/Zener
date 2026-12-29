@@ -1,6 +1,7 @@
 #include <zener/ui/MainWindow.hpp>
 
 #include "OverloadText.hpp"
+#include "ProjectFiles.hpp"
 #include "SignalChoices.hpp"
 
 #include <zener/ui/ComponentLibraryPanel.hpp>
@@ -13,12 +14,17 @@
 #include <zener/ui/UiIcons.hpp>
 
 #include <QAction>
+#include <QCloseEvent>
 #include <QComboBox>
+#include <QDir>
 #include <QDockWidget>
+#include <QFileInfo>
 #include <QHBoxLayout>
 #include <QIcon>
 #include <QInputDialog>
+#include <QKeySequence>
 #include <QLabel>
+#include <QMenu>
 #include <QPixmap>
 #include <QSettings>
 #include <QSignalBlocker>
@@ -26,12 +32,15 @@
 #include <QStringList>
 #include <QTimer>
 #include <QToolBar>
+#include <QToolButton>
 #include <QVBoxLayout>
 
 #include <algorithm>
 #include <chrono>
+#include <filesystem>
 #include <iterator>
 #include <set>
+#include <system_error>
 #include <utility>
 
 namespace zener::ui {
@@ -66,6 +75,21 @@ constexpr auto gestures = "Click: place, draw a wire, or select a component or a
                           "Voltage / current probe buttons: place a probe on a wire or a two-pin component pin (also during a run)\n"
                           "Drag a probe: move it (also during a run)\n"
                           "Double click on a probe: edit its label";
+
+QString helpText()
+{
+    const auto shortcut = [](QKeySequence::StandardKey key) {
+        return QKeySequence(key).toString(QKeySequence::NativeText);
+    };
+    return QString("%1: New project\n"
+                   "%2: Open project\n"
+                   "%3: Save project\n"
+                   "%4: Save project as\n"
+                   "%5: Undo\n"
+                   "%6: Redo\n\n%7")
+        .arg(shortcut(QKeySequence::New), shortcut(QKeySequence::Open), shortcut(QKeySequence::Save),
+             shortcut(QKeySequence::SaveAs), shortcut(QKeySequence::Undo), shortcut(QKeySequence::Redo), gestures);
+}
 
 bool isActive(SimulationState state)
 {
@@ -129,6 +153,9 @@ MainWindow::MainWindow(session::ISession& session, QWidget* parent)
         } else if (event == session::Event::OverloadsChanged) {
             showOverloads();
             return;
+        } else if (event == session::Event::ProjectChanged) {
+            showProject();
+            return;
         } else if (event == session::Event::SimulationStateChanged) {
             showSimulation();
             showOverloads();
@@ -139,6 +166,7 @@ MainWindow::MainWindow(session::ISession& session, QWidget* parent)
     });
     showCircuit();
     showSimulation();
+    showProject();
     auto* frames = new QTimer(this);
     frames->setTimerType(Qt::PreciseTimer);
     connect(frames, &QTimer::timeout, this, &MainWindow::tick);
@@ -180,6 +208,22 @@ void MainWindow::restoreLayoutState(QSettings& settings)
     }
 }
 
+void MainWindow::useSettings(QSettings& settings)
+{
+    userSettings = &settings;
+    recentProjects = loadRecentProjects(settings);
+    rebuildRecentMenu();
+}
+
+void MainWindow::closeEvent(QCloseEvent* event)
+{
+    if (confirmUnsavedChanges()) {
+        event->accept();
+    } else {
+        event->ignore();
+    }
+}
+
 QString MainWindow::stateText() const
 {
     return stateLabel->text();
@@ -213,6 +257,48 @@ void MainWindow::addHeaderToolBar()
     auto* tools = addToolBar("Controls");
     tools->setObjectName("mainToolBar");
     tools->setToolButtonStyle(Qt::ToolButtonIconOnly);
+
+    auto* newAction = tools->addAction(toolbarIcon(ToolbarIcon::NewProject), "New", this, &MainWindow::newProject);
+    newAction->setToolTip("New project");
+    newAction->setShortcut(QKeySequence::New);
+    editingActions.append(newAction);
+
+    recentProjectsMenu = new QMenu("Recent projects", this);
+    recentProjectsMenu->setObjectName("recentProjectsMenu");
+    recentProjectsMenu->setToolTipsVisible(true);
+    rebuildRecentMenu();
+
+    auto* openAction =
+        tools->addAction(toolbarIcon(ToolbarIcon::OpenProject), "Open", this, &MainWindow::openProject);
+    openAction->setToolTip("Open project");
+    openAction->setShortcut(QKeySequence::Open);
+    openAction->setMenu(recentProjectsMenu);
+    if (auto* button = qobject_cast<QToolButton*>(tools->widgetForAction(openAction)); button != nullptr) {
+        button->setPopupMode(QToolButton::MenuButtonPopup);
+    }
+    editingActions.append(openAction);
+
+    auto* saveAction = tools->addAction(toolbarIcon(ToolbarIcon::SaveProject), "Save", this,
+                                        [this] { saveProject(); });
+    saveAction->setToolTip("Save project");
+    saveAction->setShortcut(QKeySequence::Save);
+    editingActions.append(saveAction);
+
+    auto* saveAsAction = tools->addAction(toolbarIcon(ToolbarIcon::SaveProjectAs), "Save as", this,
+                                          [this] { saveProjectAs(); });
+    saveAsAction->setToolTip("Save project as");
+    saveAsAction->setShortcut(QKeySequence::SaveAs);
+    editingActions.append(saveAsAction);
+
+    tools->addSeparator();
+    undoAction = tools->addAction(toolbarIcon(ToolbarIcon::Undo), "Undo", this, [this] { execute(contracts::Undo{}); });
+    undoAction->setToolTip("Undo");
+    undoAction->setShortcut(QKeySequence::Undo);
+    redoAction = tools->addAction(toolbarIcon(ToolbarIcon::Redo), "Redo", this, [this] { execute(contracts::Redo{}); });
+    redoAction->setToolTip("Redo");
+    redoAction->setShortcut(QKeySequence::Redo);
+
+    tools->addSeparator();
     tools->addAction(libraryPanel->toggleViewAction());
     tools->addSeparator();
     playAction = tools->addAction(toolbarIcon(ToolbarIcon::Play), "Play", this, &MainWindow::play);
@@ -269,7 +355,7 @@ void MainWindow::addSignalPanel()
 void MainWindow::openHelp()
 {
     if (!helpDialog) {
-        helpDialog = new HelpDialog(gestures, this);
+        helpDialog = new HelpDialog(helpText(), this);
     }
     helpDialog->show();
     helpDialog->raise();
@@ -294,6 +380,186 @@ void MainWindow::execute(const contracts::Command& command)
     const auto result = usedSession.execute(command);
     reportedError = QString::fromStdString(result.message);
     showSimulation();
+}
+
+void MainWindow::newProject()
+{
+    if (!confirmUnsavedChanges()) {
+        return;
+    }
+    execute(contracts::NewProject{});
+}
+
+void MainWindow::openProject()
+{
+    if (!confirmUnsavedChanges()) {
+        return;
+    }
+    const auto chosenFolder = chooseProjectToOpen(this, startingDirectory());
+    if (!chosenFolder) {
+        return;
+    }
+    openProjectAt(*chosenFolder, false);
+}
+
+void MainWindow::openRecentProject(const QString& path)
+{
+    if (!confirmUnsavedChanges()) {
+        return;
+    }
+    openProjectAt(path, true);
+}
+
+void MainWindow::openProjectAt(const QString& path, bool fromRecent)
+{
+    const auto result = usedSession.execute(contracts::OpenProject{.path = path.toStdString()});
+    reportedError = QString::fromStdString(result.message);
+    showSimulation();
+    if (result.ok()) {
+        if (const auto opened = usedSession.project().path; opened && !opened->empty()) {
+            rememberRecentProject(QString::fromStdString(*opened));
+        }
+    } else if (fromRecent) {
+        std::error_code statusError;
+        const bool exists = std::filesystem::exists(path.toStdString(), statusError);
+        if (!statusError && !exists) {
+            removeRecentProject(path);
+        }
+    }
+}
+
+bool MainWindow::saveProject()
+{
+    if (const auto path = usedSession.project().path; !path || path->empty()) {
+        return saveProjectAs();
+    }
+    const auto result = usedSession.execute(contracts::SaveProject{});
+    return handleSaveResult(result, std::nullopt);
+}
+
+bool MainWindow::saveProjectAs()
+{
+    const auto chosenFolder = chooseProjectToSaveAs(this, startingDirectory());
+    if (!chosenFolder) {
+        return false;
+    }
+    const auto path = chosenFolder->toStdString();
+    const auto result = usedSession.execute(contracts::SaveProject{.path = path});
+    return handleSaveResult(result, path);
+}
+
+bool MainWindow::handleSaveResult(const session::CommandResult& result, std::optional<std::string> targetPath)
+{
+    if (result.ok()) {
+        reportedError.clear();
+        showSimulation();
+        if (const auto saved = usedSession.project().path; saved && !saved->empty()) {
+            rememberRecentProject(QString::fromStdString(*saved));
+        }
+        return true;
+    }
+    if (result.code == "project_changed_outside") {
+        const auto choice = askOutsideChanges(this, !isActive(usedSession.simulation().state));
+        if (choice == OutsideChoice::Replace) {
+            const auto retry = usedSession.execute(
+                contracts::SaveProject{.path = std::move(targetPath), .replace_outside_changes = true});
+            reportedError = QString::fromStdString(retry.message);
+            showSimulation();
+            if (retry.ok()) {
+                if (const auto saved = usedSession.project().path; saved && !saved->empty()) {
+                    rememberRecentProject(QString::fromStdString(*saved));
+                }
+                return true;
+            }
+            return false;
+        }
+        if (choice == OutsideChoice::Load) {
+            if (const auto currentPath = usedSession.project().path; currentPath && !currentPath->empty()) {
+                openProjectAt(QString::fromStdString(*currentPath), false);
+            }
+        }
+        return false;
+    }
+    reportedError = QString::fromStdString(result.message);
+    showSimulation();
+    return false;
+}
+
+bool MainWindow::confirmUnsavedChanges()
+{
+    if (!usedSession.project().modified) {
+        return true;
+    }
+    switch (askUnsavedChanges(this)) {
+    case UnsavedChoice::Save:
+        return saveProject();
+    case UnsavedChoice::Discard:
+        return true;
+    case UnsavedChoice::Cancel:
+        return false;
+    }
+    return false;
+}
+
+void MainWindow::showProject()
+{
+    const auto project = usedSession.project();
+    const auto simulating = isActive(usedSession.simulation().state);
+    setWindowTitle(formatWindowTitle(project));
+    if (undoAction != nullptr) {
+        undoAction->setEnabled(!simulating && project.canUndo);
+    }
+    if (redoAction != nullptr) {
+        redoAction->setEnabled(!simulating && project.canRedo);
+    }
+    if (recentProjectsMenu != nullptr) {
+        recentProjectsMenu->setEnabled(!simulating);
+    }
+}
+
+void MainWindow::rebuildRecentMenu()
+{
+    if (recentProjectsMenu == nullptr) {
+        return;
+    }
+    recentProjectsMenu->clear();
+    if (recentProjects.isEmpty()) {
+        auto* empty = recentProjectsMenu->addAction("No recent projects");
+        empty->setEnabled(false);
+        return;
+    }
+    for (const auto& path : std::as_const(recentProjects)) {
+        auto* action = recentProjectsMenu->addAction(QFileInfo(path).fileName());
+        action->setData(path);
+        action->setToolTip(path);
+        connect(action, &QAction::triggered, this, [this, path] { openRecentProject(path); });
+    }
+}
+
+void MainWindow::rememberRecentProject(const QString& path)
+{
+    recentProjects = recordRecentProject(std::move(recentProjects), path);
+    if (userSettings) {
+        saveRecentProjects(*userSettings, recentProjects);
+    }
+    rebuildRecentMenu();
+}
+
+void MainWindow::removeRecentProject(const QString& path)
+{
+    recentProjects.removeAll(path);
+    if (userSettings) {
+        saveRecentProjects(*userSettings, recentProjects);
+    }
+    rebuildRecentMenu();
+}
+
+QString MainWindow::startingDirectory() const
+{
+    if (const auto path = usedSession.project().path; path && !path->empty()) {
+        return QFileInfo(QString::fromStdString(*path)).absolutePath();
+    }
+    return QDir::homePath();
 }
 
 void MainWindow::play()
@@ -438,6 +704,7 @@ void MainWindow::showSimulation()
     for (auto* action : std::as_const(editingActions)) {
         action->setEnabled(!simulating);
     }
+    showProject();
     libraryPanel->setPlacementEnabled(!simulating);
     stateLabel->setText(nameOf(view.state));
     speedLabel->setText(view.state == SimulationState::Running

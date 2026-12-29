@@ -18,7 +18,7 @@ The window SHALL offer *Undo* and *Redo* in the header and with the standard sho
 - **THEN** *Undo* is disabled
 
 ### Requirement: Project controls
-The window SHALL offer *New*, *Open*, *Save* and *Save as* in the header and with the standard shortcuts of the platform. *New* and *Open* SHALL be disabled while the simulation is running or paused.
+The window SHALL offer *New*, *Open*, *Save* and *Save as* in the header and with the standard shortcuts of the platform. All of them SHALL be disabled while the simulation is running or paused.
 
 #### Scenario: Save with a folder
 - **WHEN** the project has a folder and the user triggers *Save*
@@ -56,7 +56,7 @@ The window SHALL list the last 10 projects opened or saved, the latest first and
 - **THEN** the window shows the error and removes the project from the list
 
 ### Requirement: Question about changes made outside
-When the session rejects a save because the files changed outside, the window SHALL ask whether to load them, replace them or cancel, and say that loading discards the unsaved changes.
+When the session rejects a save because the files changed outside, the window SHALL ask whether to load them, replace them or cancel, and say that loading discards the unsaved changes. Loading SHALL be disabled while the simulation is running or paused.
 
 #### Scenario: Replace
 - **WHEN** the user chooses to replace them
@@ -65,6 +65,10 @@ When the session rejects a save because the files changed outside, the window SH
 #### Scenario: Load
 - **WHEN** the user chooses to load them
 - **THEN** the window executes `open_project` with the folder of the project, without another question
+
+#### Scenario: Question during a run
+- **WHEN** the user closes the window during a run, chooses to save and the files changed outside
+- **THEN** the question offers replacing and cancelling, and loading is disabled
 
 #### Scenario: Cancel while closing
 - **WHEN** the question appears because the user chose to save while closing the window, and the user cancels

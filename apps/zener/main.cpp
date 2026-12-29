@@ -79,7 +79,10 @@ int main(int argumentCount, char** arguments)
     zener::session::FileProjectStore store;
     zener::session::Session session(*library, simulator, store);
     if (hasLibrary) {
-        attempt("cannot load the circuit " + circuitPath, [&] { loadCircuit(circuitPath, session); });
+        attempt("cannot load the circuit " + circuitPath, [&] {
+            loadCircuit(circuitPath, session);
+            session.takeAsInitialState();
+        });
     }
     attempt("cannot run the simulator " + workerPath, [&] {
         if (!std::filesystem::is_regular_file(workerPath)) {
@@ -91,6 +94,7 @@ int main(int argumentCount, char** arguments)
     window.resize(1200, 800);
     QSettings settings;
     window.restoreLayoutState(settings);
+    window.useSettings(settings);
     QObject::connect(&application, &QCoreApplication::aboutToQuit, &window,
                      [&] { window.saveLayoutState(settings); });
     window.show();

@@ -28,6 +28,8 @@ add_library(ui STATIC
     src/OverloadText.cpp
     src/ParameterDialog.cpp
     src/Probes.cpp
+    src/ProjectFiles.cpp
+    src/ProjectFiles.hpp
     src/ReferenceText.cpp
     src/References.cpp
     src/RotaryKnob.cpp
@@ -78,6 +80,7 @@ zener_add_gtest(MainWindowTests
         tests/ComparisonSelectorTests.cpp
         tests/MainWindowLayoutTests.cpp
         tests/MainWindowProbeTests.cpp
+        tests/MainWindowProjectTests.cpp
         tests/MainWindowTests.cpp
     LIBRARIES ui GTest::gmock
     ENVIRONMENT QT_QPA_PLATFORM=offscreen DISPLAY= WAYLAND_DISPLAY=)

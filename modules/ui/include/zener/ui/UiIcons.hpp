@@ -7,6 +7,12 @@
 namespace zener::ui {
 
 enum class ToolbarIcon {
+    NewProject,
+    OpenProject,
+    SaveProject,
+    SaveProjectAs,
+    Undo,
+    Redo,
     Library,
     Play,
     Pause,

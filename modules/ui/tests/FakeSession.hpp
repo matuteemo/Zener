@@ -36,6 +36,7 @@ public:
         ON_CALL(*this, nets()).WillByDefault([this] { return shownNets; });
         ON_CALL(*this, simulation()).WillByDefault([this] { return view; });
         ON_CALL(*this, overloads()).WillByDefault([this] { return activeOverloads; });
+        ON_CALL(*this, project()).WillByDefault([this] { return projectView; });
         ON_CALL(*this, samples(_)).WillByDefault([this](const session::Signal& signal) { return historyOf(signal); });
         ON_CALL(*this, subscribe(_)).WillByDefault([this](std::function<void(const session::Event&)> listener) {
             const auto shared = std::make_shared<std::function<void(const session::Event&)>>(std::move(listener));
@@ -80,6 +81,12 @@ public:
         publish(session::Event::SimulationStateChanged);
     }
 
+    void setProject(session::ProjectView next)
+    {
+        projectView = std::move(next);
+        publish(session::Event::ProjectChanged);
+    }
+
     void removeComponent(const std::string& id, std::vector<std::vector<std::size_t>> newNets, std::size_t newGround)
     {
         std::erase_if(shownCircuit.components, [&](const auto& component) { return component.id == id; });
@@ -91,6 +98,7 @@ public:
     std::vector<contracts::Command> executed;
     session::CommandResult nextResult;
     session::SimulationView view{.switchClosed = {{"S1", false}}, .brightness = {{"D1", 0.0}}};
+    session::ProjectView projectView{};
     std::vector<session::Overload> activeOverloads;
     contracts::Circuit shownCircuit;
     contracts::CircuitNets shownNets;
