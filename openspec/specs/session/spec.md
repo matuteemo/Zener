@@ -4,6 +4,11 @@
 
 Single entry point to a Zener project for the interface, agents and tests: it executes commands, answers queries, publishes events and controls the live simulation.
 
+## Related Sections
+
+- [History](history/spec.md) — Undo and redo, steps of the instruments and restored positions.
+- [Project files](project-files/spec.md) — Saving, opening and starting projects, the lock of a folder and changes made outside.
+
 ## Requirements
 
 ### Requirement: Changes only through commands

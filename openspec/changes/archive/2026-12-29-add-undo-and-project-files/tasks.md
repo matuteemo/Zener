@@ -38,10 +38,10 @@ Groups 1 to 4 belong to `@claude`. Group 5 belongs to `@antigravity` and is requ
 
 ## 6. Integration
 
-- [ ] 6.1 Run the five presets and verify that every test passes
-- [ ] 6.2 In the window of `zener`, save the 100 Hz band-pass filter, close, open it and run it, and verify that the circuit is the same and its gain at 100 Hz does not change
-- [ ] 6.3 With that project open and changed in the window, change its files with `git checkout`, and verify that *Save* asks and that loading, replacing and cancelling do what they say
-- [ ] 6.4 Review the boundaries of group 5 and request the audit of groups 1 to 4 in `docs/sync/`, and verify that no finding stays open
+- [x] 6.1 Run the five presets and verify that every test passes
+- [x] 6.2 In the window of `zener`, save the 100 Hz band-pass filter, close, open it and run it, and verify that the circuit is the same and its gain at 100 Hz does not change
+- [x] 6.3 With that project open and changed in the window, change its files with `git checkout`, and verify that *Save* asks and that loading, replacing and cancelling do what they say
+- [x] 6.4 Review the boundaries of group 5 and request the audit of groups 1 to 4 in `docs/sync/`, and verify that no finding stays open
 
 ## Workflow follow-up
 

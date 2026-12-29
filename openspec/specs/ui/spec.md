@@ -12,6 +12,7 @@ To keep every document concise and under 500 lines, detailed requirements are or
 - [Components and editing](components-and-editing/spec.md) — Component symbols, parameter and reference editing, switches, LEDs, push buttons and potentiometers.
 - [Plots](plots/spec.md) — Signal graph rendering, engineering units and signal comparison selector.
 - [Instruments](instruments/spec.md) — Oscilloscope and multimeter panels, cursors and spectrum display.
+- [Project](project/spec.md) — Undo and redo controls, project controls, recent projects, title and questions about unsaved or outside changes.
 
 ## Requirements
 
