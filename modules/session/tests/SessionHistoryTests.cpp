@@ -128,6 +128,19 @@ TEST_F(SessionHistoryTests, UndoRevertsConsecutiveSettingsOfAnInstrumentTogether
     EXPECT_EQ(session->circuit(), before);
 }
 
+TEST_F(SessionHistoryTests, UndoSkipsSettingsThatReturnToTheirValue)
+{
+    const auto before = session->circuit();
+    ASSERT_TRUE(accepts(addLooseWire));
+    for (const double scale : {2.0, instruments::defaultOscilloscope().channel_1.volts_per_division}) {
+        ASSERT_TRUE(configure([&](auto& settings) { settings.channel_1.volts_per_division = scale; }).ok());
+    }
+
+    session->execute(Undo{});
+
+    EXPECT_EQ(session->circuit(), before);
+}
+
 TEST_F(SessionHistoryTests, UndoDeletionBringsBackThePositionsOfTheControls)
 {
     ASSERT_NO_FATAL_FAILURE(placePotentiometerAt(0.25));

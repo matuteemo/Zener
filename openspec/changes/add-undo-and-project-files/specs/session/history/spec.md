@@ -37,11 +37,15 @@ Every command that changes the circuit SHALL add one step, whatever its number o
 - **THEN** the component is back in its place and the switch is still closed
 
 ### Requirement: Settings of an instrument in the history
-Consecutive changes of the settings of the same instrument SHALL be one step.
+Consecutive changes of the settings of the same instrument SHALL be one step. When they return the settings to those before the step, the step SHALL be removed.
 
 #### Scenario: Knob turned several times
 - **WHEN** a wire is added, the same oscilloscope is configured three times and one `undo` is executed
 - **THEN** the oscilloscope has the settings that it had before the three changes and the wire is still there
+
+#### Scenario: Knob turned and returned
+- **WHEN** a wire is added, an oscilloscope is configured and then configured again as it was, and one `undo` is executed
+- **THEN** the wire is removed
 
 ### Requirement: Positions of restored components
 A switch or a potentiometer that comes back with `undo` or `redo` SHALL have the position that it had when it was removed.

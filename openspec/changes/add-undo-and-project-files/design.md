@@ -34,7 +34,7 @@ A circuit takes some hundreds of bytes for each element, so 100 steps of 500 ele
 After a restore, a component that was already there keeps its current position, and one that comes back takes the one of the step. Undoing a movement therefore never operates a switch.
 
 ### D3. Settings of an instrument are merged
-`configure()` adds no step when the last one is a configuration of the same instrument and nothing was undone since. The first step already has the settings before all of them.
+`configure()` adds no step when the last one is a configuration of the same instrument and nothing was undone since. The first step already has the settings before all of them. When the settings return to those of that step, the step is removed, because its `undo` would do nothing. The settings are compared, not the circuits: an instrument without settings uses the default ones.
 
 *Alternative:* settings outside the history. Rejected: undoing a deletion would not bring back the sources of the channels that it removed.
 

@@ -229,10 +229,21 @@ void Session::Content::configure(const Configuration& command, const Settings& c
     }
     const auto& component = requireComponent(command.component_id);
     history.addSettings(std::move(before), component.id);
+    if (hasSettingsOfTheLastStep(component)) {
+        history.removeSettings();
+    }
     if (isActive(simulator.state())) {
         bench.configure(schematic.circuit(), component);
     }
     publish(Event::InstrumentChanged);
+}
+
+bool Session::Content::hasSettingsOfTheLastStep(const contracts::Component& instrument) const
+{
+    const auto& components = history.previous()->circuit.components;
+    const auto& before = *std::ranges::find(components, instrument.id, &contracts::Component::id);
+    return bench.oscilloscopeSettings(before) == bench.oscilloscopeSettings(instrument) &&
+           bench.multimeterSettings(before) == bench.multimeterSettings(instrument);
 }
 
 template <typename Channel>

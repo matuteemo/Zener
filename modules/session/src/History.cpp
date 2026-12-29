@@ -27,6 +27,12 @@ void History::addSettings(CircuitState before, const std::string& instrumentId)
     lastInstrument = instrumentId;
 }
 
+void History::removeSettings()
+{
+    undoable.pop_back();
+    lastInstrument.reset();
+}
+
 const CircuitState* History::previous() const
 {
     return undoable.empty() ? nullptr : &undoable.back();

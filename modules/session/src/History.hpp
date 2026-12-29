@@ -21,6 +21,7 @@ class History {
 public:
     void addChange(CircuitState before);
     void addSettings(CircuitState before, const std::string& instrumentId);
+    void removeSettings();
 
     const CircuitState* previous() const;
     const CircuitState* next() const;

@@ -97,6 +97,7 @@ private:
 
     template <typename Configuration, typename Settings>
     void configure(const Configuration& command, const Settings& currentSettings);
+    bool hasSettingsOfTheLastStep(const contracts::Component& instrument) const;
     template <typename Channel>
     void requireOneSource(const Channel& channel) const;
     void requireSource(const std::optional<contracts::ChannelSource>& source) const;
