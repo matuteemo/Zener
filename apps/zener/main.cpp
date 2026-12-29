@@ -44,10 +44,19 @@ void loadCircuit(const std::string& path, zener::session::ISession& session)
     }
 }
 
+void allowMovingModalDialogs()
+{
+    constexpr auto disabledInterfaces = "QT_WAYLAND_DISABLED_INTERFACES";
+    if (!qEnvironmentVariableIsSet(disabledInterfaces)) {
+        qputenv(disabledInterfaces, "xdg_wm_dialog_v1");
+    }
+}
+
 }
 
 int main(int argumentCount, char** arguments)
 {
+    allowMovingModalDialogs();
     QApplication application(argumentCount, arguments);
     application.setOrganizationName("Zener");
     application.setApplicationName("Zener");
